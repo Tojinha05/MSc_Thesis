@@ -1,0 +1,13 @@
+# Ecoinvent database: proprietary, never commit (any spelling / copy)
+*Cumulative*LCIA*.xlsx
+*cumulative*lcia*.xlsx
+*Cumulative_LCIA*
+*ecoinvent*.xlsx
+*ecoinvent*.7z
+
+# Cache derived from the ecoinvent file
+.cache/
+*.pkl
+
+__pycache__/
+.ipynb_checkpoints/

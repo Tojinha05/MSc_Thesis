@@ -1,0 +1,102 @@
+# =============================================================================
+# baseline_turbine.yaml — IEA-15-240-RWT (Gaertner et al., 2020, NREL/TP-5000-75698)
+# =============================================================================
+# Material shares: INNWIND/DTU EIC scaling model (Abrahamsen, 2020).
+# =============================================================================
+
+
+# =========================================================================
+# BASELINE TURBINE
+# =========================================================================
+BASELINE:
+  name:                  "IEA-15-240-RWT"
+  power_kW:              15000
+  rotor_diameter_m:      240
+  max_tip_speed_m_s:     95
+  rated_torque_kNm:      21030
+  hub_height_m:          150
+  specific_power_W_m2:   332
+  rated_wind_speed_m_s:  10.59
+  rated_rotor_speed_rpm: 7.56
+  drivetrain:            "direct drive (PMSG)"
+  water_depth_m:         30
+
+
+# =========================================================================
+# DRIVETRAIN EFFICIENCY AT 100 % LOAD (reported only)
+# these values are coming from inwind
+# =========================================================================
+# DRIVETRAIN_EFFICIENCY:
+#  generator:         0.948453608247423
+#  power_electronics: 0.97
+
+
+# =========================================================================
+# COMPONENTS — baseline mass (kg)
+# =========================================================================
+
+COMPONENTS:
+  rotor:
+    1.1 Blades (Rotor):                  195750    # 3 x 65.25 t
+    1.2 Hub (Rotor):                     190000    # assumed: hub + pitch system + spinner
+  nacelle:
+    1.3 Main Shaft (Nacelle):            15734
+    1.4 TDO Shaft Bearing (Nacelle):     2230
+    1.5 SRB Shaft Bearing (Nacelle):     5664
+    1.6 Turret (Nacelle):                11394
+    1.7 Generator Stator (Nacelle):      226629
+    1.8 Generator Rotor (Nacelle):       144963
+    1.9 Bedplate (Nacelle):              70329
+    1.10 Flange (Nacelle):               3946
+    1.11 Yaw System (Nacelle):           100000
+    1.12 Misc Equipment (Nacelle):       50000    
+  tower:
+    1.13 Tower:                          860000    # includes 7 % outfitting
+  # substructure:                    # out of scope for now
+  #   Monopile:                          1218000
+  #   Transition piece:                  100000
+
+
+# =========================================================================
+# BILL OF MATERIALS — material mix (mass %); remainder to 100 % = "Unspecified"
+# these values are coming from inwind 
+# =========================================================================
+BILL_OF_MATERIALS:
+  blades:
+    components: [1.1 Blades (Rotor)]
+    shares:     {Resin: 26.5, Glass: 64.5, Carbon: 0, Foam/balsa: 9, Paint: 0, Steel: 0, Cu: 0}
+  hub_pitch:
+    components: [1.2 Hub (Rotor)]
+    shares:     {Steel: 97, Resin: 1.2, Glass: 1.2, Carbon: 0}
+  nacelle:
+    components: [1.3 Main Shaft (Nacelle), 1.4 TDO Shaft Bearing (Nacelle), 1.5 SRB Shaft Bearing (Nacelle),
+                 1.7 Generator Stator (Nacelle), 1.8 Generator Rotor (Nacelle), 1.9 Bedplate (Nacelle),
+                 1.11 Yaw System (Nacelle), 1.12 Misc Equipment (Nacelle)]
+    shares:     {Steel: 88.5, Cu: 3, NdFeB: 0.5, Resin: 4, Glass: 4, Carbon: 0}
+  tower:
+    components: [1.13 Tower, 1.6 Turret (Nacelle), 1.10 Flange (Nacelle)]
+    shares:     {Steel: 100}
+
+
+# =========================================================================
+# LCA EXPORT — non-turbine inputs (DISABLED for now: only turbine Materials is run)
+# =========================================================================
+# LCA_EXPORT_ZEROED:
+#   DISTANCE_TO_SHORE_KM:            0
+#   PORT_DISTANCE_CTV_KM:            0
+#   PORT_DISTANCE_HLV_KM:            0
+#   PORT_DISTANCE_FSV_KM:            0
+#   SUBSTRUCTURE_MONOPILE_STEEL_T:   0
+#   SUBSTRUCTURE_TRANSITION_STEEL_T: 0
+# LCA_EXPORT_ZEROED_DICTS:
+#   N_INTERVENTIONS:
+#     power_converter:        0
+#     electrical_system:      0
+#     hydraulic_pitch_system: 0
+#     yaw_system:             0
+#     rotor_blades:           0
+#     generator:              0
+#     drive_train:            0
+#   VESSEL_HOURS_BY_TYPE:
+#     CTV:                    0
+#     LCN:                    0

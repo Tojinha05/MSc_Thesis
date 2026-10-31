@@ -1,0 +1,92 @@
+# =============================================================================
+# upscaling_parameters.yaml — target sizes, scaling laws and wind farm
+# =============================================================================
+
+
+SCENARIO: "excel_baseline"       # label written to every output row
+
+
+# =========================================================================
+# SCALING SETTINGS
+# =========================================================================
+SCALING:
+  target_power_MW: [15, 22]
+  rotor_diameter_rule: constant_specific_power   # D = D_base * sqrt(P / P_base)
+  tip_speed_rule: constant                       
+
+
+# =========================================================================
+# MASS SCALING LAWS — mass = m0 * shape(x) / shape(x0)
+# =========================================================================
+
+# Laws from Harden (2025), DTU MSc thesis. P = rated power [MW], D = rotor diameter [m]
+# Components without a law are not upscaled: they keep their baseline mass.
+
+SCALING_LAWS:
+  rotor:
+    1.1 Blades (Rotor):                {driver: D, exponent: 2.32}     # eq 6.3, blade length ∝ D
+    # 1.2 Hub (Rotor):
+  nacelle:
+    1.3 Main Shaft (Nacelle):          {driver: P, exponent: 1.5}      # eq 6.7
+    1.4 TDO Shaft Bearing (Nacelle):   {driver: main_bearing}          # eq 6.8
+    1.5 SRB Shaft Bearing (Nacelle):   {driver: main_bearing}          # eq 6.8
+    # 1.6 Turret (Nacelle):
+    # 1.7 Generator Stator (Nacelle):
+    # 1.8 Generator Rotor (Nacelle):
+    1.9 Bedplate (Nacelle):            {driver: D, exponent: 1.953}    # eq 6.9
+    # 1.10 Flange (Nacelle):
+    1.11 Yaw System (Nacelle):         {driver: D, exponent: 3.314}    # eq 6.13
+    1.12 Misc Equipment (Nacelle):     {driver: P, exponent: 1.5}      # brake + cover, eq 6.10-6.11
+  tower:
+    1.13 Tower:                        {driver: D, exponent: 2.25}     # eq 6.2
+
+
+# Special drivers: shape f(D) used instead of a power law
+SPECIAL_DRIVERS:
+  main_bearing: {a: 0.013333333333333334, b: 0.033, exponent: 2.5}   # f(D) = (a·D − b)·D^exponent, a = 8/600
+
+
+# =========================================================================
+# WIND FARM
+# =========================================================================
+FARM:
+  farm_capacity_MW:          605
+  wind_farm_capacity_factor: 0.413609711509328
+  project_lifetime_y:        25
+
+
+# =========================================================================
+# NOT USED IN v1
+# =========================================================================
+NOT_USED_V1:
+  hub_height_m:            106
+  rated_wind_speed_m_s:    11.5
+  design_wind_speed_m_s:   9
+  support_structure_model: 5
+  water_depth_m:           18
+
+# =========================================================================
+# REAL RESULTS — reference turbine masses (kg) to validate the upscaling
+# =========================================================================
+REAL_RESULTS:
+  IEA 22 MW:
+    rated_power_MW: 22
+    rotor_diameter_m: 284
+    water_depth_m: 34
+    components:
+      rotor:
+        1.1 Blades (Rotor):                  246903    # 3 x 82.301 t, excl. ~5 % adhesives
+        1.2 Hub (Rotor):                     120000    # hub + pitch system + spinner
+      nacelle:
+        1.3 Main Shaft (Nacelle):            4100
+        1.4 TDO Shaft Bearing (Nacelle):     42600     # upwind bearing (CARB)
+        1.5 SRB Shaft Bearing (Nacelle):     12400     # downwind bearing (SRB)
+        1.6 Turret (Nacelle):                6000
+        1.7 Generator Stator (Nacelle):      254000
+        1.8 Generator Rotor (Nacelle):       254000
+        1.9 Bedplate (Nacelle):              75100
+        1.10 Flange (Nacelle):               null      # not reported
+        1.11 Yaw System (Nacelle):           37500     # report text gives 28.741 t
+        1.12 Misc Equipment (Nacelle):       172600    # brake + converter + transformer + HVAC + platform + cover
+      tower:
+        1.13 Tower:                          1574000   # no outfitting

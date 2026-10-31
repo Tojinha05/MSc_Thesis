@@ -1,0 +1,12 @@
+# Ecoinvent database (proprietary) and anything derived from it
+*Cumulative*LCIA*.xlsx
+*cumulative*lcia*.xlsx
+*Cumulative_LCIA*
+*ecoinvent*.xlsx
+*ecoinvent*.7z
+03_environmental/.cache/
+*.pkl
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/

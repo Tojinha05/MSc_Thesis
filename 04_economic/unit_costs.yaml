@@ -1,0 +1,32 @@
+# Unit costs - IEA 15 MW turbine, EUR 2025 (source: Costs.xlsx)
+
+price_year: 2025
+currency: EUR
+
+# EUR/kg x component mass
+per_kg:
+  # 1.1 Blades (Rotor):
+  # 1.2 Hub (Rotor):
+  1.3 Main Shaft (Nacelle): 14.48
+  1.4 TDO Shaft Bearing (Nacelle): 5.48
+  1.5 SRB Shaft Bearing (Nacelle): 5.48
+  1.6 Turret (Nacelle): 3.53         # bedplate rate
+  # 1.7 Generator Stator (Nacelle):
+  # 1.8 Generator Rotor (Nacelle):
+  1.9 Bedplate (Nacelle): 3.53
+  # 1.10 Flange (Nacelle):
+  1.11 Yaw System (Nacelle): 10.10
+  # 1.12 Misc Equipment (Nacelle):
+  1.13 Tower: 3.53
+
+# EUR/kg x material mass (1.7 Generator Stator, 1.8 Generator Rotor)
+generator_per_material:
+  Steel: 3.08
+  Electrical steel: 7.36
+  Cu: 16.46
+  NdFeB: 71.82
+
+# EUR/kW x rated power
+per_kw:
+  electrical: 50.92
+  controls: 25.73

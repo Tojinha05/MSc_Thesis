@@ -1,0 +1,176 @@
+# =============================================================================
+# config.yaml — Wind Farm LCA Project Configuration (thesis model v1)
+# =============================================================================
+# Some input parameters are provided by the upscaling model (technical_output.py);
+# others are specific to this LCA study. This file lists the additional input
+# parameters required by the LCA module.
+#
+# v1 scope: turbine only, Materials + Manufacturing. Every non-turbine
+# parameter below is set to 0 for now.
+# =============================================================================
+
+
+
+# =========================================================================
+# ECOINVENT
+# =========================================================================
+
+# --- ECOINVENT DATABASE ---
+ECOINVENT_FILE:        "Cut-off Cumulative LCIA v3.12.xlsx"
+ECOINVENT_SHEET:       "LCIA"
+ECOINVENT_HEADER_ROW:  3
+UID_COLUMN:            "Activity UUID_Product UUID"
+PROCESS_NAME_COLUMN:   "Activity Name"
+REF_UNIT_COLUMN:       "Reference Product Unit"
+REF_AMOUNT_COLUMN:     "Reference Product Amount"
+
+# --- IMPACT CATEGORIES ---
+IMPACT_COLUMNS:
+  "GWP100 (kg CO2-Eq)":
+    method:    "IMPACT World+ v2.1, footprint"
+    category:  "climate change"
+    indicator: "carbon footprint"
+    unit:      "kg CO2-Eq"
+
+# =========================================================================
+# MATERIALS - PARAMETERS
+# =========================================================================
+
+# --- ARRAY CABLE LENGTHS (km) ---
+# Set a size's length to 0 if that cable type is not used in the project.
+ARRAY_CABLE_120MM2_LENGTH_KM:      0.0
+ARRAY_CABLE_240MM2_LENGTH_KM:      0.0
+ARRAY_CABLE_500MM2_LENGTH_KM:      0.0
+ARRAY_CABLE_630MM2_LENGTH_KM:      0.0
+ARRAY_CABLE_800MM2_LENGTH_KM:      0.0
+ARRAY_CABLE_1000MM2_LENGTH_KM:     0.0
+
+# --- ARRAY CABLE MATERIAL FRACTIONS (kg material / kg cable) ---
+CABLE_FRACTION_COPPER:             0.0
+CABLE_FRACTION_POLYETHYLENE:       0.0
+CABLE_FRACTION_LEAD:               0.0
+CABLE_FRACTION_STEEL:              0.0
+CABLE_FRACTION_GLASS:              0.0
+
+# --- ARRAY CABLE LINEAR MASS DENSITY (kg/m) ---
+CABLE_KGM_120MM2:                  0.0
+CABLE_KGM_240MM2:                  0.0
+CABLE_KGM_500MM2:                  0.0
+CABLE_KGM_630MM2:                  0.0
+CABLE_KGM_800MM2:                  0.0
+CABLE_KGM_1000MM2:                 0.0
+
+# --- OFFSHORE SUBSTATION MATERIALS (tonnes) ---
+OSS_STEEL_UNALLOYED_T:             0   # 1.1 Unalloyed steel
+OSS_STEEL_HIGHLY_ALLOYED_T:        0   # 1.2 Highly alloyed steel
+OSS_CAST_IRON_T:                   0   # 1.3 Cast iron
+OSS_ALUMINIUM_T:                   0   # 2.1 Aluminium
+OSS_COPPER_T:                      0   # 3.1 Copper
+OSS_ZINC_ALLOYS_T:                 0   # 3.2 Zinc alloys
+OSS_POLYMER_T:                     0   # 4. Polymer
+OSS_ORGANIC_MATERIALS_T:           0   # 5.1 Modified organic natural materials
+OSS_CERAMIC_GLASS_T:               0   # 5.2 Ceramic/glass
+OSS_CONCRETE_T:                    0   # 5.3 Concrete
+OSS_SF6_GAS_T:                     0   # 5.4 SF6 gas
+OSS_ELECTRONICS_T:                 0   # 6.1 Electronics
+OSS_ELECTRICS_T:                   0   # 6.2 Electrics
+OSS_LUBRICANTS_T:                  0   # 7.1 Other fuels and auxiliary
+OSS_NOT_SPECIFIED_T:               0   # 8. Not specified
+
+# --- ONSHORE SUBSTATION MATERIALS (tonnes) ---
+ONS_STEEL_UNALLOYED_T:             0   # 1.1 Unalloyed steel
+ONS_STEEL_HIGHLY_ALLOYED_T:        0   # 1.2 Highly alloyed steel
+ONS_CAST_IRON_T:                   0   # 1.3 Cast iron
+ONS_ALUMINIUM_T:                   0   # 2.1 Aluminium
+ONS_COPPER_T:                      0   # 3.1 Copper
+ONS_ZINC_ALLOYS_T:                 0   # 3.2 Zinc alloys
+ONS_POLYMER_T:                     0   # 4. Polymer
+ONS_ORGANIC_MATERIALS_T:           0   # 5.1 Modified organic natural materials
+ONS_CERAMIC_GLASS_T:               0   # 5.2 Ceramic/glass
+ONS_CONCRETE_T:                    0   # 5.3 Concrete
+ONS_SF6_GAS_T:                     0   # 5.4 SF6 gas
+ONS_ELECTRONICS_T:                 0   # 6.1 Electronics
+ONS_ELECTRICS_T:                   0   # 6.2 Electrics
+ONS_LUBRICANTS_T:                  0   # 7.1 Other fuels and auxiliary
+ONS_NOT_SPECIFIED_T:               0   # 8. Not specified
+
+
+# =========================================================================
+# INSTALLATION AND DECOMMISSIONING
+# =========================================================================
+
+ENERGY_CONTENT_FUEL_MJ_PER_KG: 0
+
+# Fuel consumption rate (tonnes/day) and duration (days) per activity: [t_per_day, days]
+INSTALLATION_ACTIVITIES:
+  "Site preparation":                      [0, 0]
+  "Export — Landfall (HDD)":               [0, 0]
+  "Export — Cable laying":                 [0, 0]
+  "Export — Trenching":                    [0, 0]
+  "Export — Pull-in":                      [0, 0]
+  "Export — Testing":                      [0, 0]
+  "Inter-array — Route preparation":       [0, 0]
+  "Inter-array — Cable laying":            [0, 0]
+  "Inter-array — Trenching":               [0, 0]
+  "Inter-array — Testing":                 [0, 0]
+  "Inter-array — Tower prep & pull-in":    [0, 0]
+  "Offshore substation — Topside+jacket":  [0, 0]
+  "Offshore substation — Commissioning":   [0, 0]
+  "Foundation — Monopile installation":    [0, 0]
+  "Foundation — Secondary structure":      [0, 0]
+  "Foundation — Scour protection":         [0, 0]
+  "Wind turbine — Installation":           [0, 0]
+  "Wind turbine — Commissioning":          [0, 0]
+  "Other — General site logistics":        [0, 0]
+  "Other — Wind turbine crew transfer":    [0, 0]
+
+# --- EXPORT CABLE MATERIAL MASS DENSITIES (t/km) ---
+EXPORT_CABLE_MASSES_T_PER_KM:
+  Copper:  0
+  Lead:    0
+  Steel:   0
+  Polyethylene: 0
+
+
+# =========================================================================
+# OPERATION AND MAINTENANCE
+# =========================================================================
+
+# --- VESSEL PARAMETERS ---
+VESSEL_PARAMETERS:
+  CTV:
+    fuel_use_transiting_l_per_h: 0
+    fuel_use_loitering_l_per_h: 0
+    fraction_transiting: 0
+    fraction_loitering: 0
+    energy_content_fuel_MJ_per_kg: 0
+    density_kg_per_L: 0
+  LLCN:
+    fuel_use_transiting_l_per_h: 0
+    fuel_use_loitering_l_per_h: 0
+    fraction_transiting: 0
+    fraction_loitering: 0
+    energy_content_fuel_MJ_per_kg: 0
+    density_kg_per_L: 0
+
+
+# =========================================================================
+# END OF LIFE
+# =========================================================================
+
+# End of life factors (format: factor_id: {recovered, recycled, incineration, landfill})
+EOL_FACTORS:
+  1:  {recovered: 1.00, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # Large mono-material steel/iron parts (tower, monopile, TP)
+  2:  {recovered: 1.00, recycled: 0.95, incineration: 0.00, landfill: 0.05}  # Complex metal components (generator, gearbox, yaw, transformers)
+  3:  {recovered: 1.00, recycled: 0.92, incineration: 0.00, landfill: 0.08}  # Generic steel/aluminium/copper not component-specific
+  4:  {recovered: 1.00, recycled: 0.00, incineration: 0.50, landfill: 0.50}  # Polymers/plastics
+  5:  {recovered: 1.00, recycled: 0.00, incineration: 1.00, landfill: 0.00}  # Fluids/lubricating oil
+  6:  {recovered: 1.00, recycled: 0.00, incineration: 0.50, landfill: 0.50}  # Blade composites/glass fibre composites
+  7:  {recovered: 1.00, recycled: 0.00, incineration: 0.00, landfill: 1.00}  # Other materials
+  8:  {recovered: 1.00, recycled: 1.00, incineration: 0.00, landfill: 0.00}  # Array/site cables
+  9:  {recovered: 0.68, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # Monopile (32% left in seabed)
+  10: {recovered: 1.00, recycled: 0.95, incineration: 0.00, landfill: 0.05}  # Offshore substation topside
+  11: {recovered: 0.20, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # Jacket/pin piles (80% left in seabed)
+  12: {recovered: 1.00, recycled: 0.54, incineration: 0.00, landfill: 0.46}  # Concrete
+  13: {recovered: 1.00, recycled: 0.00, incineration: 0.00, landfill: 1.00}  # Other materials (ceramic/glass)
+
