@@ -7,7 +7,8 @@
 #   - codes: inputs/inventory_codes.yaml; masses: build_inventory_masses(tech)
 #   - merge_inventories / calculate_impacts / aggregate_by_stage per scope
 #   - tidy result tables (long results, summary, not-assessed list)
-# Only the Materials life stage is run for now (turbine only).
+# Life stages run: those passed by the caller (run_emissions.py: Materials and
+# Transport); default Materials.
 # =============================================================================
 
 import contextlib
@@ -200,7 +201,7 @@ def results_long(run, scenario, P_MW):
 
     Returns:
         DataFrame: scenario, P_MW, scope, life_stage, lca_component, material,
-                   component_name, quantity, unit, ef_kgCO2e_per_unit, gwp_kgCO2e
+                   component_name, path, quantity, unit, ef_kgCO2e_per_unit, gwp_kgCO2e
     """
     leaves = {l["leaf"]: l for l in turbine_leaves(run["codes"], run["masses"])}
     gwp = gwp_label()
@@ -221,6 +222,7 @@ def results_long(run, scenario, P_MW):
                 "lca_component":      lca_component,
                 "material":           material,
                 "component_name":     name,
+                "path":               comp["path"],
                 "quantity":           comp["quantity"],
                 "unit":               comp["unit"],
                 "ef_kgCO2e_per_unit": run["resolved_efs"][comp["process_code"]][gwp],
@@ -260,33 +262,42 @@ def summary_row(run, scenario, P_MW, D_m):
     """
     One summary row for one rated power.
 
+    Whole-farm results (every life stage run), plus the turbine and
+    substructure masses per turbine for reference.
+
     Returns:
         dict: scenario, P_MW, D_m, n_turbines, turbine_mass_t, turbine_mass_t_per_MW,
-              gwp_materials_per_turbine, gwp_per_turbine, gwp_per_MW, gwp_farm,
-              gwp_g_per_kWh, not_assessed_kg_per_turbine, not_assessed_pct_of_mass
+              substructure_mass_t, gwp_farm, gwp_farm_<stage> (one per stage run),
+              gwp_per_MW_installed, gwp_g_per_kWh, not_assessed_kg_per_turbine,
+              not_assessed_pct_of_mass (of the turbine mass)
     """
     tech = run["tech"]
     gwp = gwp_label()
     res = run["results"]
-    pt_stage = res["per_turbine"]["by_stage"] if "per_turbine" in res else {}
-    mat = pt_stage.get("Materials", {}).get(gwp, 0.0)
+    ff = res.get("full_farm")
+    gwp_farm = ff["grand_total"][gwp] if ff else None
     total_kg = sum(l["kg_per_turbine"] for l in turbine_leaves(run["codes"], run["masses"]))
     na_kg = not_assessed_df(tech, scenario, P_MW, run["codes"], run["masses"])["kg_per_turbine"].sum()
-    return {
+    row = {
         "scenario":                    scenario,
         "P_MW":                        P_MW,
         "D_m":                         D_m,
         "n_turbines":                  tech["N_TURBINES"],
         "turbine_mass_t":              total_kg / KG_PER_T,
         "turbine_mass_t_per_MW":       total_kg / KG_PER_T / P_MW,
-        "gwp_materials_per_turbine":   mat,
-        "gwp_per_turbine":             mat,
-        "gwp_per_MW":                  mat / P_MW,
-        "gwp_farm":                    res["full_farm"]["grand_total"][gwp] if "full_farm" in res else None,
+        "substructure_mass_t":         (tech.get("SUBSTRUCTURE_MONOPILE_STEEL_T", 0.0)
+                                        + tech.get("SUBSTRUCTURE_TRANSITION_STEEL_T", 0.0)),
+        "gwp_farm":                    gwp_farm,
+    }
+    for stage in run["stages"]:
+        row[f"gwp_farm_{stage}"] = ff["by_stage"].get(stage, {}).get(gwp, 0.0) if ff else None
+    row.update({
+        "gwp_per_MW_installed":        gwp_farm / tech["TOTAL_FARM_SIZE_MW"] if ff else None,
         "gwp_g_per_kWh":               res["per_FU"]["grand_total"][gwp] * G_PER_KG if "per_FU" in res else None,
         "not_assessed_kg_per_turbine": na_kg,
         "not_assessed_pct_of_mass":    na_kg / total_kg * 100 if total_kg else 0.0,
-    }
+    })
+    return row
 
 
 def run_lca_for_powers(techs, diameters, ecoinvent_db, scenario, stages=None, scopes=None, verbose=True):

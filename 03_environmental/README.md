@@ -1,14 +1,26 @@
 # 03_environmental/ — Offshore Wind Turbine Life Cycle Assessment (thesis model v1)
 
 Adapted copy of the LCA module from the DTU special course (the original, untouched, is in
-`Special Course - LCA/winpact/LCA_module/`). Same files and same logic as the original; the only
-difference is where the turbine masses come from: the upscaling model instead of WinPACT.
+`Special Course - LCA/winpact/LCA_module/`). Same files and same engine as the original; the
+inputs come from the thesis model instead of WinPACT: the turbine from the upscaling
+(`02_upscaling/`) and the balance of plant from ORBIT (`07_Orbit/`, through
+`01_inputs/export_from_orbit.yaml`).
 It reports GWP100 (IMPACT World+ v2.1 footprint, climate change, carbon footprint, kg CO2-Eq) in
 three scopes: **per turbine**, **full farm**, and **per functional unit** (1 kWh of net electricity).
 
-**Current scope:** turbine only, life stage **Materials** only. The other life stages and the
-non-turbine materials (substructure, cables, substations) are commented out ("DISABLED for now")
-in `inputs/inventory_codes.yaml` and `inventory_masses.py`, to be reintegrated one at a time.
+**Current scope** (15 MW and 22 MW):
+
+| Life stage | Parts | Quantity from |
+|---|---|---|
+| **Materials** | Turbine | upscaling (`COMPONENT_MATERIALS_KG`) |
+| | Substructure (monopile, transition piece) | ORBIT |
+| | Array cables (185 and 630 mm², 66 kV), export cables | ORBIT length / mass × material fractions (`config.yaml`) |
+| | Offshore and onshore substation | special course tonnages (`config.yaml`), 748 MW farm, not upscaled |
+| **Transport** | Turbine, substructure, array and export cables, offshore substation | mass × ORBIT port → site distance (t·km) |
+| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days × fuel rate (`01_inputs/baseline_turbine.yaml`, placeholders) × 42.7 MJ/kg |
+
+Manufacturing, O&M, Decommissioning and End of life are still commented out
+("DISABLED for now") in `inputs/inventory_codes.yaml` and `inventory_masses.py`.
 
 ---
 
@@ -16,8 +28,9 @@ in `inputs/inventory_codes.yaml` and `inventory_masses.py`, to be reintegrated o
 
 ```
 inputs/technical_output_<P>MW.py ► inventory_masses.py ──► INVENTORY_MASSES ─┐
-   (upscaled masses)               ▲                                     ├─► lca_engine.py ─► results
-inputs/inventory_codes.yaml ───────┴─────────────────► INVENTORY_CODES ──┘        ▲
+ (turbine + ORBIT values)          ▲  ▲                                  ├─► lca_engine.py ─► results
+inputs/config.yaml ────────────────┘  │                                  │        ▲
+inputs/inventory_codes.yaml ──────────┴──────────────► INVENTORY_CODES ──┘        │
                                                                Cut-off Cumulative LCIA v3.12.xlsx
 ```
 
@@ -26,12 +39,12 @@ masses are **built from `inventory_codes.yaml`**, so both trees always have the 
 
 | File | Role |
 |---|---|
-| `inputs/technical_output_<P>MW.py` | One per target power, **generated** by `05_run_model/run_upscaling.py`: `COMPONENT_MASSES_KG` (whole component) and `COMPONENT_MATERIALS_KG` (`{component: {material: kg per turbine}}`). Do not edit by hand. |
-| `inputs/inventory_codes.yaml` | Leaf → ecoinvent UID. `Materials > 1. Wind Turbine` only. |
-| `inputs/config.yaml` | Ecoinvent file settings and `IMPACT_COLUMNS` (the other values belong to disabled stages). |
+| `inputs/technical_output_<P>MW.py` | One per target power, **generated** by `05_run_model/run_upscaling.py` (also read by `04_economic/`). Turbine: `COMPONENT_MASSES_KG`, `COMPONENT_MATERIALS_KG`. From ORBIT: `SUBSTRUCTURE_*_STEEL_T`, `ARRAY_CABLE_<size>MM2_LENGTH_KM`, `CABLE_KGM_<size>MM2`, `EXPORT_CABLE_MASS_T`, `VESSEL_TRANSPORT_DISTANCE_KM`, `INSTALLATION_DAYS`; plus `INSTALLATION_VESSEL_FUEL_T_PER_DAY`. Do not edit by hand. |
+| `inputs/inventory_codes.yaml` | Leaf → ecoinvent UID, for Materials (all parts), Transport and Installation. |
+| `inputs/config.yaml` | Ecoinvent file settings, `IMPACT_COLUMNS`, cable material fractions, offshore and onshore substation tonnages, fuel energy content and the vessel time counted for installation fuel. |
 | `inventory_masses.py` | Leaf → quantity, `build_inventory_masses(tech)` so `05_run_model/` can run several turbine sizes. |
 | `lca_engine.py` | Calculation. **Unchanged** from the original module. |
-| `lca_analysis.ipynb` | Single-size analysis (tick only Materials). |
+| `lca_analysis.ipynb` | Single-size analysis (15 MW); every available life stage is ticked by default. |
 
 ---
 
@@ -44,9 +57,11 @@ COMPONENTS` (e.g. `"1.9 Bedplate (Nacelle)"`). Each has one leaf per material, n
 ```yaml
 1.9 Bedplate (Nacelle):
   1.9.1 Bedplate Steel: "be165311-..."   # market for steel, low-alloyed, hot rolled
-  1.9.5 Bedplate Glass: null             # no process chosen yet
+  1.9.5 Bedplate Glass: "616ccbc9-..."   # market for glass fibre
+1.2 Hub (Rotor):
+  1.2.10 Hub Unspecified: null           # no process chosen yet
 1.10 Flange (Nacelle):
-  1.10.1 Flange Steel: null
+  1.10.1 Flange Steel: "be165311-..."
   1.10.x:                                # mass not read by a material leaf
 ```
 
@@ -95,10 +110,13 @@ changes. `lca_analysis.ipynb` always reads the Excel file (several minutes).
 
 ## Running
 
+- **Whole model:** `python 05_run_model/run_all.py` (ORBIT → upscaling → emissions → costs).
 - **Every turbine size:** `python 05_run_model/run_emissions.py` (after `run_upscaling.py`), through
-  `05_run_model/lca_runner.py` (same steps as `lca_analysis.ipynb`).
+  `05_run_model/lca_runner.py` (same steps as `lca_analysis.ipynb`). It prints, for the whole farm,
+  GWP per life stage and per life stage × part × component for each size, and a comparison
+  between the sizes.
 - **This module alone:** open `lca_analysis.ipynb` from `03_environmental/`. It uses the exported
-  file of the smallest target power.
+  file of the smallest target power. Its "not assessed" table needs `jinja2` in the notebook kernel.
 
 All environmental code loads its files with paths relative to `__file__`, so it runs both from the
 repo root and from `03_environmental/`.
@@ -145,6 +163,9 @@ matching the exact method / category / indicator / unit strings in the ecoinvent
 
 ## TODO
 
-- Reintegrate the other life stages and the non-turbine materials (commented out).
-- UIDs for the `null` leaves in `inputs/inventory_codes.yaml` (Glass, Foam/balsa, Unspecified and
-  the generator, flange and misc equipment materials).
+- Reintegrate Manufacturing, O&M, Decommissioning and End of life (commented out; their code
+  still uses old turbine component and cable names).
+- Literature fuel rates for the installation vessels (placeholders in
+  `01_inputs/baseline_turbine.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`).
+- UID for `1.2.10 Hub Unspecified` (the only `null` turbine leaf).
+- Scour protection rock (designed by ORBIT) has no Materials or Transport leaf yet.

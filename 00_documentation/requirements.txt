@@ -5,3 +5,6 @@ pyyaml
 matplotlib
 ipywidgets
 jupyter
+jinja2          # pandas .style tables in 03_environmental/lca_analysis.ipynb
+# ORBIT (07_Orbit/, NREL) is installed from the project root with:
+#   pip install -e 07_Orbit

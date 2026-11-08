@@ -1,0 +1,74 @@
+# =============================================================================
+# orbit_parameters.yaml — ORBIT inputs for the thesis wind farm
+# =============================================================================
+# ORBIT config format (see 07_Orbit/examples/configs/example_fixed_project.yaml).
+# run_orbit.py adds the values that come from the thesis inputs, so they are
+# NOT set here:
+#   site.depth            <- 01_inputs/baseline_turbine.yaml (water_depth_m)
+#   plant.num_turbines    <- farm_capacity_MW / P, rounded (ORBIT needs an integer)
+#   turbine               <- ORBIT 15MW_generic file, with rotor diameter, hub
+#                            height, rated wind speed, rating and component
+#                            masses replaced by the thesis values
+#
+# String values (vessels, cables) are file names in 07_Orbit/thesis/library/
+# first, then in the ORBIT library (07_Orbit/library/).
+#
+# PLACEHOLDER = value not specific to the thesis site, taken from the special
+# course or the ORBIT example project (kept for now, decided 2026-11-08).
+# =============================================================================
+
+# --- Site -------------------------------------------------------------------
+site:
+  distance: 100              # km, installation port -> site. PLACEHOLDER: special course HLV port distance
+  distance_to_landfall: 110  # km, offshore substation -> shore. PLACEHOLDER: special course DISTANCE_TO_SHORE_KM
+  mean_windspeed: 9          # m/s, used by MonopileDesign. PLACEHOLDER: ORBIT example value
+
+# --- Plant layout -----------------------------------------------------------
+plant:
+  layout: grid               # grid | ring | custom
+  turbine_spacing: 7         # rotor diameters between turbines in a string
+  row_spacing: 7             # rotor diameters between strings
+  substation_distance: 1     # km, only used by the ring layout
+
+# --- Vessels (ORBIT example vessels) ------------------------------------------
+wtiv: example_wtiv
+array_cable_install_vessel: example_cable_lay_vessel
+export_cable_install_vessel: example_cable_lay_vessel
+export_cable_bury_vessel: example_cable_lay_vessel
+oss_install_vessel: example_heavy_lift_vessel
+spi_vessel: example_scour_protection_vessel
+
+OffshoreSubstationInstallation:
+  feeder: example_heavy_feeder
+  num_feeders: 1
+
+# --- Design modules ---------------------------------------------------------
+array_system_design:
+  cables:                    # ORBIT picks the thinnest cable at the end of each string
+  - XLPE_185mm_66kV
+  - XLPE_630mm_66kV
+export_system_design:
+  cables: XLPE_1000mm_220kV
+  percent_added_length: 0.0
+  landfall:
+    interconnection_distance: 3   # km, onshore part
+    trench_length: 2              # km
+scour_protection_design:
+  cost_per_tonne: 40
+  scour_protection_depth: 1
+
+design_phases:
+- MonopileDesign
+- ScourProtectionDesign
+- ArraySystemDesign
+- ExportSystemDesign
+- OffshoreSubstationDesign
+
+# --- Installation phases (start time in hours, all in parallel from 0) --------
+install_phases:
+  MonopileInstallation: 0
+  ScourProtectionInstallation: 0
+  TurbineInstallation: 0
+  ArrayCableInstallation: 0
+  ExportCableInstallation: 0
+  OffshoreSubstationInstallation: 0

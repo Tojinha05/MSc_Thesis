@@ -5,7 +5,7 @@ currency: EUR
 
 # EUR/kg x component mass
 per_kg:
-  # 1.1 Blades (Rotor):
+  1.1 Blades (Rotor): 14.45          # 11.88 USD2015/kg x 1.2167 (CPI 2025/2015, ECB 2025 FX)
   # 1.2 Hub (Rotor):
   1.3 Main Shaft (Nacelle): 14.48
   1.4 TDO Shaft Bearing (Nacelle): 5.48

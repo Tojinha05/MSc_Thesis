@@ -79,24 +79,18 @@ BILL_OF_MATERIALS:
 
 
 # =========================================================================
-# LCA EXPORT — non-turbine inputs (DISABLED for now: only turbine Materials is run)
+# INSTALLATION VESSEL FUEL — fuel consumption per ORBIT vessel (t/day)
 # =========================================================================
-# LCA_EXPORT_ZEROED:
-#   DISTANCE_TO_SHORE_KM:            0
-#   PORT_DISTANCE_CTV_KM:            0
-#   PORT_DISTANCE_HLV_KM:            0
-#   PORT_DISTANCE_FSV_KM:            0
-#   SUBSTRUCTURE_MONOPILE_STEEL_T:   0
-#   SUBSTRUCTURE_TRANSITION_STEEL_T: 0
-# LCA_EXPORT_ZEROED_DICTS:
-#   N_INTERVENTIONS:
-#     power_converter:        0
-#     electrical_system:      0
-#     hydraulic_pitch_system: 0
-#     yaw_system:             0
-#     rotor_blades:           0
-#     generator:              0
-#     drive_train:            0
-#   VESSEL_HOURS_BY_TYPE:
-#     CTV:                    0
-#     LCN:                    0
+# Installation fuel = ORBIT vessel days per phase x these rates x energy content
+# (03_environmental/inputs/config.yaml). Names = ORBIT vessels (agents in
+# 01_inputs/export_from_orbit.yaml > INSTALLATION, numbered ones without the number).
+# !!! PLACEHOLDERS — special course values, NOT VALID: replace with literature values !!!
+INSTALLATION_VESSEL_FUEL_T_PER_DAY:
+  WTIV:                              17    # monopile + turbine installation (special course: 17 monopile / 15 turbine)
+  SPI Vessel:                        10    # scour protection (special course "Foundation — Scour protection")
+  Array Cable Installation Vessel:   10    # special course "Inter-array — Cable laying"
+  Export Cable Installation Vessel:  10    # special course "Export — Cable laying"
+  Export Cable Burial Vessel:        10    # special course "Export — Trenching"
+  Heavy Lift Vessel:                 20    # offshore substation (special course "Offshore substation — Topside+jacket")
+  Feeder:                            20    # offshore substation feeder (same as heavy lift vessel)
+  Onshore Construction:              0     # ORBIT onshore works of the export cable, not a vessel (0 h)

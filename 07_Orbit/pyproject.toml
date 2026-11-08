@@ -1,0 +1,164 @@
+[build-system]
+requires = ["setuptools", "setuptools-scm"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orbit-nrel"
+dynamic = ["version"]
+authors = [
+  {name = "Nick Riccobono", email = "nicholas.riccobono@nlr.gov"},
+  {name = "Rob Hammond", email = "rob.hammond@nlr.gov"},
+  {name = "Jake Nunemaker", email = "jacob.nunemaker@nlr.gov"},
+]
+readme = {file = "README.md", content-type = "text/markdown"}
+description = "Offshore Renewables Balance of system and Installation Tool"
+requires-python = ">=3.11, <3.16"
+license = {file = "LICENSE"}
+dependencies = [
+  "numpy",
+  "simpy",
+  "marmot-agents>=0.2.5",
+  "scipy",
+  "pandas",
+  "pyyaml",
+  "python-benedict",
+  "statsmodels",
+  "matplotlib",
+]
+keywords = [
+  "python3",
+  "wind-energy",
+  "balance-of-system",
+  "wind-installation",
+  "discrete-event-simulation",
+  "simulation",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Other Audience",
+  "License :: OSI Approved :: Apache Software License",
+  "Natural Language :: English",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.urls]
+source = "https://github.com/NLRWindSystems/ORBIT"
+documentation = "https://nlrwindsystems.github.io/ORBIT/"
+issues = "https://github.com/NLRWindSystems/ORBIT/issues"
+changelog = "https://github.com/NLRWindSystems/ORBIT/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = [
+  "pre-commit",
+  "isort",
+  "pytest>=9",
+  "pytest-cov",
+  "ruff",
+]
+
+docs = [
+  "jupyter-book>=1,<2",
+  "myst-nb>=0.16",
+  "myst-parser>=0.17",
+  "linkify-it-py>=2",
+  "sphinx-autodoc-typehints",
+  "sphinxcontrib-autoyaml",
+  "sphinxcontrib-bibtex>=2.4",
+  "sphinxcontrib-spelling>=7",
+  "nbformat>=5.0.0",
+]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["ORBIT", "library", "*.yaml", "*.csv"]
+exclude = ["*.tests", "*.tests.*", "tests.*", "tests"]
+
+[tool.setuptools.dynamic]
+version = {attr = "ORBIT.__version__"}
+
+[tool.isort]
+multi_line_output = 3
+include_trailing_comma = true
+force_grid_wrap = 0
+use_parentheses = true
+line_length = 79
+sections = [
+  "FUTURE",
+  "STDLIB",
+  "THIRDPARTY",
+  "FIRSTPARTY",
+  "LOCALFOLDER",
+]
+known_first_party = [
+  "ORBIT",
+  "tests",
+  "library",
+]
+length_sort = "1"
+
+[tool.ruff]
+line-length = 79
+target-version = "py311"
+exclude = [
+  ".git",
+  "__pycache__",
+  "old",
+  "build",
+  "dist",
+  "^tests/",
+  ".ruff_cache",
+  "misc/"
+]
+
+[tool.ruff.lint]
+fixable = ["ALL"]
+unfixable = []
+select = [
+  "F",
+  "E",
+  "W",
+  "C4",
+  "D",
+  "UP",
+  "BLE",
+  "B",
+  "A",
+  "NPY",
+  "PD",
+  "PTH",
+  "PERF",
+  "Q",
+]
+ignore = [
+  "C901",
+  "D202",
+  "D205",
+  "D212",
+  "D301",
+  "D401",
+  "E731",
+  "E402",
+  "PD011",
+  "PERF203",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*/__init__.py" = ["D104", "F401"]
+"tests/*" = ["D100", "D101", "D102", "D103"]
+"**/*.ipynb" = ["E501", "D102", "D103", "PD010"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"

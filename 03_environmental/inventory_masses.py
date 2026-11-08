@@ -10,9 +10,11 @@
 # and inputs/inventory_codes.yaml. lca_engine.py joins the masses and the codes
 # on (life_stage, component_name).
 #
-# Only the turbine Materials are run for now. The other life stages and the
-# non-turbine materials are kept commented out ("DISABLED for now") to be
-# reintegrated one at a time.
+# Life stages run for now: Materials (turbine; substructure and cables from
+# ORBIT through technical_output; offshore and onshore substations from
+# config.yaml), Transport and Installation (ORBIT vessel days x fuel rate).
+# The other life stages are kept commented out
+# ("DISABLED for now") to be reintegrated one at a time.
 #
 # Materials > "1. Wind Turbine":
 # - The leaves are built from inventory_codes.yaml, so both trees always match.
@@ -41,62 +43,55 @@ import os
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
-# DISABLED for now: only turbine Materials is run.
-# _cfg_path = os.path.join(_HERE, "inputs", "config.yaml")
-# with open(_cfg_path, "r", encoding="utf-8") as _f:
-#     _cfg = yaml.safe_load(_f)
+# LCA-specific inputs (offshore and onshore substation materials, ...)
+_cfg_path = os.path.join(_HERE, "inputs", "config.yaml")
+with open(_cfg_path, "r", encoding="utf-8") as _f:
+    _cfg = yaml.safe_load(_f)
 
 # The turbine leaves are built from the codes (the engine reads the codes itself)
 _codes_path = os.path.join(_HERE, "inputs", "inventory_codes.yaml")
 with open(_codes_path, "r", encoding="utf-8") as _f:
     _codes = yaml.safe_load(_f)
 
-# DISABLED for now: only turbine Materials is run.
+# DISABLED for now: the other life stages are not run yet.
 # EOL_FACTORS                    = _cfg["EOL_FACTORS"]
-# INSTALLATION_ACTIVITIES        = _cfg["INSTALLATION_ACTIVITIES"]
-# ENERGY_CONTENT_FUEL_MJ_PER_KG  = _cfg["ENERGY_CONTENT_FUEL_MJ_PER_KG"]
-# ARRAY_CABLE_120MM2_LENGTH_KM   = _cfg["ARRAY_CABLE_120MM2_LENGTH_KM"]
-# ARRAY_CABLE_240MM2_LENGTH_KM   = _cfg["ARRAY_CABLE_240MM2_LENGTH_KM"]
-# ARRAY_CABLE_500MM2_LENGTH_KM   = _cfg["ARRAY_CABLE_500MM2_LENGTH_KM"]
-# ARRAY_CABLE_630MM2_LENGTH_KM   = _cfg["ARRAY_CABLE_630MM2_LENGTH_KM"]
-# ARRAY_CABLE_800MM2_LENGTH_KM   = _cfg["ARRAY_CABLE_800MM2_LENGTH_KM"]
-# ARRAY_CABLE_1000MM2_LENGTH_KM  = _cfg["ARRAY_CABLE_1000MM2_LENGTH_KM"]
-# CABLE_FRACTION_COPPER          = _cfg["CABLE_FRACTION_COPPER"]
-# CABLE_FRACTION_POLYETHYLENE    = _cfg["CABLE_FRACTION_POLYETHYLENE"]
-# CABLE_FRACTION_LEAD            = _cfg["CABLE_FRACTION_LEAD"]
-# CABLE_FRACTION_STEEL           = _cfg["CABLE_FRACTION_STEEL"]
-# CABLE_FRACTION_GLASS           = _cfg["CABLE_FRACTION_GLASS"]
-# CABLE_KGM_120MM2               = _cfg["CABLE_KGM_120MM2"]
-# CABLE_KGM_240MM2               = _cfg["CABLE_KGM_240MM2"]
-# CABLE_KGM_500MM2               = _cfg["CABLE_KGM_500MM2"]
-# CABLE_KGM_630MM2               = _cfg["CABLE_KGM_630MM2"]
-# CABLE_KGM_800MM2               = _cfg["CABLE_KGM_800MM2"]
-# CABLE_KGM_1000MM2              = _cfg["CABLE_KGM_1000MM2"]
-# OSS_STEEL_UNALLOYED_T          = _cfg["OSS_STEEL_UNALLOYED_T"]
-# OSS_STEEL_HIGHLY_ALLOYED_T     = _cfg["OSS_STEEL_HIGHLY_ALLOYED_T"]
-# OSS_CAST_IRON_T                = _cfg["OSS_CAST_IRON_T"]
-# OSS_ALUMINIUM_T                = _cfg["OSS_ALUMINIUM_T"]
-# OSS_COPPER_T                   = _cfg["OSS_COPPER_T"]
-# OSS_ZINC_ALLOYS_T              = _cfg["OSS_ZINC_ALLOYS_T"]
-# OSS_POLYMER_T                  = _cfg["OSS_POLYMER_T"]
-# OSS_ORGANIC_MATERIALS_T        = _cfg["OSS_ORGANIC_MATERIALS_T"]
-# OSS_CERAMIC_GLASS_T            = _cfg["OSS_CERAMIC_GLASS_T"]
-# OSS_CONCRETE_T                 = _cfg["OSS_CONCRETE_T"]
-# OSS_SF6_GAS_T                  = _cfg["OSS_SF6_GAS_T"]
-# OSS_LUBRICANTS_T               = _cfg["OSS_LUBRICANTS_T"]
-# ONS_STEEL_UNALLOYED_T          = _cfg["ONS_STEEL_UNALLOYED_T"]
-# ONS_STEEL_HIGHLY_ALLOYED_T     = _cfg["ONS_STEEL_HIGHLY_ALLOYED_T"]
-# ONS_CAST_IRON_T                = _cfg["ONS_CAST_IRON_T"]
-# ONS_ALUMINIUM_T                = _cfg["ONS_ALUMINIUM_T"]
-# ONS_COPPER_T                   = _cfg["ONS_COPPER_T"]
-# ONS_ZINC_ALLOYS_T              = _cfg["ONS_ZINC_ALLOYS_T"]
-# ONS_POLYMER_T                  = _cfg["ONS_POLYMER_T"]
-# ONS_ORGANIC_MATERIALS_T        = _cfg["ONS_ORGANIC_MATERIALS_T"]
-# ONS_CERAMIC_GLASS_T            = _cfg["ONS_CERAMIC_GLASS_T"]
-# ONS_CONCRETE_T                 = _cfg["ONS_CONCRETE_T"]
-# ONS_SF6_GAS_T                  = _cfg["ONS_SF6_GAS_T"]
-# ONS_LUBRICANTS_T               = _cfg["ONS_LUBRICANTS_T"]
-# EXPORT_CABLE_MASSES_T_PER_KM   = _cfg["EXPORT_CABLE_MASSES_T_PER_KM"]
+# (original module: INSTALLATION_ACTIVITIES = _cfg["INSTALLATION_ACTIVITIES"], [t/day, days] per
+#  activity; replaced by ORBIT vessel days per phase x fuel rate per phase)
+# Installation fuel: energy content and vessel time counted (the fuel rate per
+# vessel comes from 01_inputs through technical_output)
+ENERGY_CONTENT_FUEL_MJ_PER_KG  = _cfg["ENERGY_CONTENT_FUEL_MJ_PER_KG"]
+INSTALLATION_FUEL_TIME         = _cfg["INSTALLATION_FUEL_TIME"]
+# Cable material fractions (lengths, kg/m and export mass come from ORBIT through technical_output)
+CABLE_FRACTION_COPPER          = _cfg["CABLE_FRACTION_COPPER"]
+CABLE_FRACTION_POLYETHYLENE    = _cfg["CABLE_FRACTION_POLYETHYLENE"]
+CABLE_FRACTION_LEAD            = _cfg["CABLE_FRACTION_LEAD"]
+CABLE_FRACTION_STEEL           = _cfg["CABLE_FRACTION_STEEL"]
+CABLE_FRACTION_GLASS           = _cfg["CABLE_FRACTION_GLASS"]
+OSS_STEEL_UNALLOYED_T          = _cfg["OSS_STEEL_UNALLOYED_T"]
+OSS_STEEL_HIGHLY_ALLOYED_T     = _cfg["OSS_STEEL_HIGHLY_ALLOYED_T"]
+OSS_CAST_IRON_T                = _cfg["OSS_CAST_IRON_T"]
+OSS_ALUMINIUM_T                = _cfg["OSS_ALUMINIUM_T"]
+OSS_COPPER_T                   = _cfg["OSS_COPPER_T"]
+OSS_ZINC_ALLOYS_T              = _cfg["OSS_ZINC_ALLOYS_T"]
+OSS_POLYMER_T                  = _cfg["OSS_POLYMER_T"]
+OSS_ORGANIC_MATERIALS_T        = _cfg["OSS_ORGANIC_MATERIALS_T"]
+OSS_CERAMIC_GLASS_T            = _cfg["OSS_CERAMIC_GLASS_T"]
+OSS_CONCRETE_T                 = _cfg["OSS_CONCRETE_T"]
+OSS_SF6_GAS_T                  = _cfg["OSS_SF6_GAS_T"]
+OSS_LUBRICANTS_T               = _cfg["OSS_LUBRICANTS_T"]
+ONS_STEEL_UNALLOYED_T          = _cfg["ONS_STEEL_UNALLOYED_T"]
+ONS_STEEL_HIGHLY_ALLOYED_T     = _cfg["ONS_STEEL_HIGHLY_ALLOYED_T"]
+ONS_CAST_IRON_T                = _cfg["ONS_CAST_IRON_T"]
+ONS_ALUMINIUM_T                = _cfg["ONS_ALUMINIUM_T"]
+ONS_COPPER_T                   = _cfg["ONS_COPPER_T"]
+ONS_ZINC_ALLOYS_T              = _cfg["ONS_ZINC_ALLOYS_T"]
+ONS_POLYMER_T                  = _cfg["ONS_POLYMER_T"]
+ONS_ORGANIC_MATERIALS_T        = _cfg["ONS_ORGANIC_MATERIALS_T"]
+ONS_CERAMIC_GLASS_T            = _cfg["ONS_CERAMIC_GLASS_T"]
+ONS_CONCRETE_T                 = _cfg["ONS_CONCRETE_T"]
+ONS_SF6_GAS_T                  = _cfg["ONS_SF6_GAS_T"]
+ONS_LUBRICANTS_T               = _cfg["ONS_LUBRICANTS_T"]
+EXPORT_CABLE_FRACTIONS         = _cfg["EXPORT_CABLE_FRACTIONS"]
 # VESSEL_PARAMETERS              = _cfg["VESSEL_PARAMETERS"]
 
 
@@ -104,14 +99,13 @@ with open(_codes_path, "r", encoding="utf-8") as _f:
 # Factors
 # =============================================================================
 
-# DISABLED for now: only turbine Materials is run.
-# # Unit conversion factor
-# TON_TO_KG = 1000
+# Unit conversion factor
+TON_TO_KG = 1000
 
-# DISABLED for now: only turbine Materials is run.
-# # Split factors for non-turbine components (unchanged from v0)
-# ORGANIC_KRAFT_PAPER_FRACTION   = 0.91
-# ORGANIC_VEGETAL_OIL_FRACTION   = 0.09
+# Split factors for non-turbine components (unchanged from v0)
+ORGANIC_KRAFT_PAPER_FRACTION   = 0.91
+ORGANIC_VEGETAL_OIL_FRACTION   = 0.09
+# DISABLED for now: export cables come from ORBIT (number of cables and length)
 # N_EXPORT_CABLES                = 4
 
 
@@ -122,6 +116,16 @@ with open(_codes_path, "r", encoding="utf-8") as _f:
 # Folder of the exported technical_output_<P>MW.py files
 TECHNICAL_OUTPUT_DIR = os.path.join(_HERE, "inputs")
 TURBINE_KEY = "1. Wind Turbine"
+
+# Installation leaf of every ORBIT installation phase (same names in inventory_codes.yaml)
+INSTALLATION_LEAVES = {
+    "MonopileInstallation":           "1. Monopile Installation",
+    "ScourProtectionInstallation":    "2. Scour Protection Installation",
+    "TurbineInstallation":            "3. Turbine Installation",
+    "ArrayCableInstallation":         "4. Array Cable Installation",
+    "ExportCableInstallation":        "5. Export Cable Installation",
+    "OffshoreSubstationInstallation": "6. Offshore Substation Installation",
+}
 
 # DISABLED for now: only turbine Materials is run.
 # # Turbine materials feeding each Manufacturing entry (other materials have no
@@ -222,8 +226,19 @@ def build_inventory_masses(tech):
     # PORT_DISTANCE_CTV_KM            = tech["PORT_DISTANCE_CTV_KM"]
     # PORT_DISTANCE_HLV_KM            = tech["PORT_DISTANCE_HLV_KM"]
     # PORT_DISTANCE_FSV_KM            = tech["PORT_DISTANCE_FSV_KM"]
-    # SUBSTRUCTURE_MONOPILE_STEEL_T   = tech["SUBSTRUCTURE_MONOPILE_STEEL_T"]
-    # SUBSTRUCTURE_TRANSITION_STEEL_T = tech["SUBSTRUCTURE_TRANSITION_STEEL_T"]
+    SUBSTRUCTURE_MONOPILE_STEEL_T   = tech["SUBSTRUCTURE_MONOPILE_STEEL_T"]
+    SUBSTRUCTURE_TRANSITION_STEEL_T = tech["SUBSTRUCTURE_TRANSITION_STEEL_T"]
+    # Cables from ORBIT: array cable length (km, whole farm) and linear density (kg/m)
+    # per size, export cable total mass (t)
+    ARRAY_CABLE_185MM2_LENGTH_KM    = tech["ARRAY_CABLE_185MM2_LENGTH_KM"]
+    ARRAY_CABLE_630MM2_LENGTH_KM    = tech["ARRAY_CABLE_630MM2_LENGTH_KM"]
+    CABLE_KGM_185MM2                = tech["CABLE_KGM_185MM2"]
+    CABLE_KGM_630MM2                = tech["CABLE_KGM_630MM2"]
+    EXPORT_CABLE_MASS_T             = tech["EXPORT_CABLE_MASS_T"]
+    # Installation: vessel days per ORBIT phase and vessel
+    # {phase: {vessel: {operating, mobilization, delay}}} and fuel rate per vessel (t/day)
+    INSTALLATION_DAYS                  = tech["INSTALLATION_DAYS"]
+    INSTALLATION_VESSEL_FUEL_T_PER_DAY = tech["INSTALLATION_VESSEL_FUEL_T_PER_DAY"]
     COMPONENT_MATERIALS_KG          = tech["COMPONENT_MATERIALS_KG"]
 
     # FU factor (ENERGY_NET_KWH from the farm CF and lifetime in 01_inputs)
@@ -273,350 +288,245 @@ def build_inventory_masses(tech):
         # Leaves the upscaling does not provide get 0 kg.
         "1. Wind Turbine": _turbine_leaves(),
 
-        # DISABLED for now: only turbine Materials is run.
-        # "2. Substructure": {
-        #     "2.1 Monopile": {
-        #         "2.1.1 Monopile Steel": {
-        #             "per_turbine": (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG,             "kg"),
-        #             "full_farm":   (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG * N_TURBINES,        "kg"),
-        #             "per_FU":      (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG * N_TURBINES * FU_FACTOR,  "kg"),
-        #         },
-        #     },
-        #     "2.2 Transitioning piece": {
-        #         "2.2.1 Transitioning piece Steel": {
-        #             "per_turbine": (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG,             "kg"),
-        #             "full_farm":   (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG * N_TURBINES,        "kg"),
-        #             "per_FU":      (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG * N_TURBINES * FU_FACTOR,  "kg"),
-        #         },
-        #     },
-        # },
-        # "3. Electrical Infrastructure": {
-        #     "3.1 Array Cables 120mm2 (66kV)": {
-        #         "3.1.1 Copper": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_COPPER,             "kg"),
-        #             "per_FU":      (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_COPPER * FU_FACTOR,       "kg"),
-        #         },
-        #         "3.1.2 Polyethylene": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_POLYETHYLENE,       "kg"),
-        #             "per_FU":      (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
-        #         },
-        #         "3.1.3 Lead": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_LEAD,               "kg"),
-        #             "per_FU":      (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_LEAD * FU_FACTOR,         "kg"),
-        #         },
-        #         "3.1.4 Steel": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_STEEL,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_STEEL * FU_FACTOR,        "kg"),
-        #         },
-        #         "3.1.5 Glass": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_GLASS,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_120MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_120MM2 * CABLE_FRACTION_GLASS * FU_FACTOR,        "kg"),
-        #         },
-        #     },
-        #     "3.2 Array Cables 240mm2 (66kV)": {
-        #         "3.2.1 Copper": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_COPPER,             "kg"),
-        #             "per_FU":      (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_COPPER * FU_FACTOR,       "kg"),
-        #         },
-        #         "3.2.2 Polyethylene": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_POLYETHYLENE,       "kg"),
-        #             "per_FU":      (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
-        #         },
-        #         "3.2.3 Lead": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_LEAD,               "kg"),
-        #             "per_FU":      (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_LEAD * FU_FACTOR,         "kg"),
-        #         },
-        #         "3.2.4 Steel": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_STEEL,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_STEEL * FU_FACTOR,        "kg"),
-        #         },
-        #         "3.2.5 Glass": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_GLASS,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_240MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_240MM2 * CABLE_FRACTION_GLASS * FU_FACTOR,        "kg"),
-        #         },
-        #     },
-        #     "3.3 Array Cables 500mm2 (66kV)": {
-        #         "3.3.1 Copper": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_COPPER,             "kg"),
-        #             "per_FU":      (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_COPPER * FU_FACTOR,       "kg"),
-        #         },
-        #         "3.3.2 Polyethylene": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_POLYETHYLENE,       "kg"),
-        #             "per_FU":      (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
-        #         },
-        #         "3.3.3 Lead": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_LEAD,               "kg"),
-        #             "per_FU":      (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_LEAD * FU_FACTOR,         "kg"),
-        #         },
-        #         "3.3.4 Steel": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_STEEL,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_STEEL * FU_FACTOR,        "kg"),
-        #         },
-        #         "3.3.5 Glass": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_GLASS,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_500MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_500MM2 * CABLE_FRACTION_GLASS * FU_FACTOR,        "kg"),
-        #         },
-        #     },
-        #     "3.4 Array Cables 630mm2 (66kV)": {
-        #         "3.4.1 Copper": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_COPPER,             "kg"),
-        #             "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_COPPER * FU_FACTOR,       "kg"),
-        #         },
-        #         "3.4.2 Polyethylene": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_POLYETHYLENE,       "kg"),
-        #             "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
-        #         },
-        #         "3.4.3 Lead": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LEAD,               "kg"),
-        #             "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LEAD * FU_FACTOR,         "kg"),
-        #         },
-        #         "3.4.4 Steel": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_STEEL,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_STEEL * FU_FACTOR,        "kg"),
-        #         },
-        #         "3.4.5 Glass": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_GLASS,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_GLASS * FU_FACTOR,        "kg"),
-        #         },
-        #     },
-        #     "3.5 Array Cables 800mm2 (66kV)": {
-        #         "3.5.1 Copper": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_COPPER,             "kg"),
-        #             "per_FU":      (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_COPPER * FU_FACTOR,       "kg"),
-        #         },
-        #         "3.5.2 Polyethylene": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_POLYETHYLENE,       "kg"),
-        #             "per_FU":      (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
-        #         },
-        #         "3.5.3 Lead": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_LEAD,               "kg"),
-        #             "per_FU":      (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_LEAD * FU_FACTOR,         "kg"),
-        #         },
-        #         "3.5.4 Steel": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_STEEL,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_STEEL * FU_FACTOR,        "kg"),
-        #         },
-        #         "3.5.5 Glass": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_GLASS,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_800MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_800MM2 * CABLE_FRACTION_GLASS * FU_FACTOR,        "kg"),
-        #         },
-        #     },
-        #     "3.6 Array Cables 1000mm2 (66kV)": {
-        #         "3.6.1 Copper": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_COPPER,             "kg"),
-        #             "per_FU":      (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_COPPER * FU_FACTOR,       "kg"),
-        #         },
-        #         "3.6.2 Polyethylene": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_POLYETHYLENE,       "kg"),
-        #             "per_FU":      (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
-        #         },
-        #         "3.6.3 Lead": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_LEAD,               "kg"),
-        #             "per_FU":      (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_LEAD * FU_FACTOR,         "kg"),
-        #         },
-        #         "3.6.4 Steel": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_STEEL,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_STEEL * FU_FACTOR,        "kg"),
-        #         },
-        #         "3.6.5 Glass": {
-        #             "per_turbine": (None,                                                                                        "kg"),
-        #             "full_farm":   (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_GLASS,              "kg"),
-        #             "per_FU":      (ARRAY_CABLE_1000MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_1000MM2 * CABLE_FRACTION_GLASS * FU_FACTOR,        "kg"),
-        #         },
-        #     },
-        #     "3.7 Export Cables": {
-        #         "3.7.1 Copper": {
-        #             "per_turbine": (None, "kg"),
-        #             "full_farm":   (EXPORT_CABLE_MASSES_T_PER_KM["Copper"]  * DISTANCE_TO_SHORE_KM * TON_TO_KG * N_EXPORT_CABLES, "kg"),
-        #             "per_FU":      (EXPORT_CABLE_MASSES_T_PER_KM["Copper"]  * DISTANCE_TO_SHORE_KM * TON_TO_KG * N_EXPORT_CABLES * FU_FACTOR, "kg"),
-        #         },
-        #         "3.7.2 Lead": {
-        #             "per_turbine": (None, "kg"),
-        #             "full_farm":   (EXPORT_CABLE_MASSES_T_PER_KM["Lead"]    * DISTANCE_TO_SHORE_KM * TON_TO_KG * N_EXPORT_CABLES, "kg"),
-        #             "per_FU":      (EXPORT_CABLE_MASSES_T_PER_KM["Lead"]    * DISTANCE_TO_SHORE_KM * TON_TO_KG * N_EXPORT_CABLES * FU_FACTOR, "kg"),
-        #         },
-        #         "3.7.3 Steel": {
-        #             "per_turbine": (None, "kg"),
-        #             "full_farm":   (EXPORT_CABLE_MASSES_T_PER_KM["Steel"]   * DISTANCE_TO_SHORE_KM * TON_TO_KG * N_EXPORT_CABLES, "kg"),
-        #             "per_FU":      (EXPORT_CABLE_MASSES_T_PER_KM["Steel"]   * DISTANCE_TO_SHORE_KM * TON_TO_KG * N_EXPORT_CABLES * FU_FACTOR, "kg"),
-        #         },
-        #         "3.7.4 Polyethylene": {
-        #             "per_turbine": (None, "kg"),
-        #             "full_farm":   (EXPORT_CABLE_MASSES_T_PER_KM["Polyethylene"] * DISTANCE_TO_SHORE_KM * TON_TO_KG * N_EXPORT_CABLES, "kg"),
-        #             "per_FU":      (EXPORT_CABLE_MASSES_T_PER_KM["Polyethylene"] * DISTANCE_TO_SHORE_KM * TON_TO_KG * N_EXPORT_CABLES * FU_FACTOR, "kg"),
-        #         },
-        #     },
-        # },
-        # "4. Offshore Substation": {
-        #     "4.1 Steel": {
-        #         "per_turbine": (None,                                                                    "kg"),
-        #         "full_farm":   ((OSS_STEEL_UNALLOYED_T + OSS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG,            "kg"),
-        #         "per_FU":      ((OSS_STEEL_UNALLOYED_T + OSS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG * FU_FACTOR,      "kg"),
-        #     },
-        #     "4.2 Copper": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (OSS_COPPER_T * TON_TO_KG,            "kg"),
-        #         "per_FU":      (OSS_COPPER_T * TON_TO_KG * FU_FACTOR,      "kg"),
-        #     },
-        #     "4.3 Aluminium": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (OSS_ALUMINIUM_T * TON_TO_KG,         "kg"),
-        #         "per_FU":      (OSS_ALUMINIUM_T * TON_TO_KG * FU_FACTOR,   "kg"),
-        #     },
-        #     "4.4 Polyethylene": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (OSS_POLYMER_T * TON_TO_KG,           "kg"),
-        #         "per_FU":      (OSS_POLYMER_T * TON_TO_KG * FU_FACTOR,     "kg"),
-        #     },
-        #     "4.5 Lubricating oil": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (OSS_LUBRICANTS_T * TON_TO_KG,        "kg"),
-        #         "per_FU":      (OSS_LUBRICANTS_T * TON_TO_KG * FU_FACTOR,  "kg"),
-        #     },
-        #     "4.6 Cast Iron": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (OSS_CAST_IRON_T * TON_TO_KG,         "kg"),
-        #         "per_FU":      (OSS_CAST_IRON_T * TON_TO_KG * FU_FACTOR,   "kg"),
-        #     },
-        #     "4.7 Modified organic natural materials": {
-        #         "4.7.1 Kraft paper": {
-        #             "per_turbine": (None,                                                                                   "kg"),
-        #             "full_farm":   (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION,                    "kg"),
-        #             "per_FU":      (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION * FU_FACTOR,        "kg"),
-        #         },
-        #         "4.7.2 Vegetable oil methyl ester": {
-        #             "per_turbine": (None,                                                                                   "kg"),
-        #             "full_farm":   (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION,                    "kg"),
-        #             "per_FU":      (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION * FU_FACTOR,        "kg"),
-        #         },
-        #     },
-        #     "4.8 Ceramic / glass": {
-        #         "per_turbine": (None,                                "kg"),
-        #         "full_farm":   (OSS_CERAMIC_GLASS_T * TON_TO_KG,         "kg"),
-        #         "per_FU":      (OSS_CERAMIC_GLASS_T * TON_TO_KG * FU_FACTOR,   "kg"),
-        #     },
-        #     "4.9 SF6 Gas": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (OSS_SF6_GAS_T * TON_TO_KG,           "kg"),
-        #         "per_FU":      (OSS_SF6_GAS_T * TON_TO_KG * FU_FACTOR,     "kg"),
-        #     },
-        #     "4.10 Zinc alloys": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (OSS_ZINC_ALLOYS_T * TON_TO_KG,       "kg"),
-        #         "per_FU":      (OSS_ZINC_ALLOYS_T * TON_TO_KG * FU_FACTOR, "kg"),
-        #     },
-        # },
-        # "5. Onshore Substation": {
-        #     "5.1 Steel": {
-        #         "per_turbine": (None,                                                                    "kg"),
-        #         "full_farm":   ((ONS_STEEL_UNALLOYED_T + ONS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG,            "kg"),
-        #         "per_FU":      ((ONS_STEEL_UNALLOYED_T + ONS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG * FU_FACTOR,      "kg"),
-        #     },
-        #     "5.2 Copper": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (ONS_COPPER_T * TON_TO_KG,            "kg"),
-        #         "per_FU":      (ONS_COPPER_T * TON_TO_KG * FU_FACTOR,      "kg"),
-        #     },
-        #     "5.3 Aluminium": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (ONS_ALUMINIUM_T * TON_TO_KG,         "kg"),
-        #         "per_FU":      (ONS_ALUMINIUM_T * TON_TO_KG * FU_FACTOR,   "kg"),
-        #     },
-        #     "5.4 Polyethylene": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (ONS_POLYMER_T * TON_TO_KG,           "kg"),
-        #         "per_FU":      (ONS_POLYMER_T * TON_TO_KG * FU_FACTOR,     "kg"),
-        #     },
-        #     "5.5 Lubricating oil": {
-        #         "per_turbine": (None,                                        "kg"),
-        #         "full_farm":   (ONS_LUBRICANTS_T * TON_TO_KG,               "kg"),
-        #         "per_FU":      (ONS_LUBRICANTS_T * TON_TO_KG * FU_FACTOR,   "kg"),
-        #     },
-        #     "5.6 Cast Iron": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (ONS_CAST_IRON_T * TON_TO_KG,         "kg"),
-        #         "per_FU":      (ONS_CAST_IRON_T * TON_TO_KG * FU_FACTOR,   "kg"),
-        #     },
-        #     "5.7 Modified organic natural materials": {
-        #         "5.7.1 Kraft paper": {
-        #             "per_turbine": (None,                                                                                   "kg"),
-        #             "full_farm":   (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION,                    "kg"),
-        #             "per_FU":      (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION * FU_FACTOR,        "kg"),
-        #         },
-        #         "5.7.2 Vegetable oil methyl ester": {
-        #             "per_turbine": (None,                                                                                   "kg"),
-        #             "full_farm":   (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION,                    "kg"),
-        #             "per_FU":      (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION * FU_FACTOR,        "kg"),
-        #         },
-        #     },
-        #     "5.8 Ceramic / glass": {
-        #         "per_turbine": (None,                                "kg"),
-        #         "full_farm":   (ONS_CERAMIC_GLASS_T * TON_TO_KG,         "kg"),
-        #         "per_FU":      (ONS_CERAMIC_GLASS_T * TON_TO_KG * FU_FACTOR,   "kg"),
-        #     },
-        #     "5.9 SF6 Gas": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (ONS_SF6_GAS_T * TON_TO_KG,           "kg"),
-        #         "per_FU":      (ONS_SF6_GAS_T * TON_TO_KG * FU_FACTOR,     "kg"),
-        #     },
-        #     "5.10 Concrete": {
-        #         "per_turbine": (None,                            "kg"),
-        #         "full_farm":   (ONS_CONCRETE_T * TON_TO_KG,          "kg"),
-        #         "per_FU":      (ONS_CONCRETE_T * TON_TO_KG * FU_FACTOR,    "kg"),
-        #     },
-        # },
+        # Substructure steel from ORBIT (technical_output <- 01_inputs/export_from_orbit.yaml)
+        "2. Substructure": {
+            "2.1 Monopile": {
+                "2.1.1 Monopile Steel": {
+                    "per_turbine": (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG,             "kg"),
+                    "full_farm":   (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG * N_TURBINES,        "kg"),
+                    "per_FU":      (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG * N_TURBINES * FU_FACTOR,  "kg"),
+                },
+            },
+            "2.2 Transitioning piece": {
+                "2.2.1 Transitioning piece Steel": {
+                    "per_turbine": (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG,             "kg"),
+                    "full_farm":   (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG * N_TURBINES,        "kg"),
+                    "per_FU":      (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG * N_TURBINES * FU_FACTOR,  "kg"),
+                },
+            },
+        },
+        # Cables from ORBIT (technical_output <- 01_inputs/export_from_orbit.yaml):
+        # array cables: length (km) x linear density (kg/m) x material fraction (config.yaml);
+        # km x 1000 (m/km, written TON_TO_KG) x kg/m = kg. Only the sizes ORBIT uses have a leaf.
+        # Export cables: total mass (t) x material fraction (config.yaml > EXPORT_CABLE_FRACTIONS).
+        "3. Electrical Infrastructure": {
+            "3.1 Array Cables 185mm2 (66kV)": {
+                "3.1.1 Copper": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_COPPER, "kg"),
+                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_COPPER * FU_FACTOR, "kg"),
+                },
+                "3.1.2 Polyethylene": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_POLYETHYLENE, "kg"),
+                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
+                },
+                "3.1.3 Lead": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_LEAD, "kg"),
+                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_LEAD * FU_FACTOR, "kg"),
+                },
+                "3.1.4 Steel": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_STEEL, "kg"),
+                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_STEEL * FU_FACTOR, "kg"),
+                },
+                "3.1.5 Glass": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_GLASS, "kg"),
+                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_GLASS * FU_FACTOR, "kg"),
+                },
+            },
+            "3.2 Array Cables 630mm2 (66kV)": {
+                "3.2.1 Copper": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_COPPER, "kg"),
+                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_COPPER * FU_FACTOR, "kg"),
+                },
+                "3.2.2 Polyethylene": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_POLYETHYLENE, "kg"),
+                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
+                },
+                "3.2.3 Lead": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LEAD, "kg"),
+                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LEAD * FU_FACTOR, "kg"),
+                },
+                "3.2.4 Steel": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_STEEL, "kg"),
+                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_STEEL * FU_FACTOR, "kg"),
+                },
+                "3.2.5 Glass": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_GLASS, "kg"),
+                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_GLASS * FU_FACTOR, "kg"),
+                },
+            },
+            "3.3 Export Cables": {
+                "3.3.1 Copper": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Copper"], "kg"),
+                    "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Copper"] * FU_FACTOR, "kg"),
+                },
+                "3.3.2 Lead": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Lead"], "kg"),
+                    "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Lead"] * FU_FACTOR, "kg"),
+                },
+                "3.3.3 Steel": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Steel"], "kg"),
+                    "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Steel"] * FU_FACTOR, "kg"),
+                },
+                "3.3.4 Polyethylene": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Polyethylene"], "kg"),
+                    "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Polyethylene"] * FU_FACTOR, "kg"),
+                },
+            },
+        },
+        "4. Offshore Substation": {
+            "4.1 Steel": {
+                "per_turbine": (None,                                                                    "kg"),
+                "full_farm":   ((OSS_STEEL_UNALLOYED_T + OSS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG,            "kg"),
+                "per_FU":      ((OSS_STEEL_UNALLOYED_T + OSS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "4.2 Copper": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_COPPER_T * TON_TO_KG,            "kg"),
+                "per_FU":      (OSS_COPPER_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "4.3 Aluminium": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_ALUMINIUM_T * TON_TO_KG,         "kg"),
+                "per_FU":      (OSS_ALUMINIUM_T * TON_TO_KG * FU_FACTOR,   "kg"),
+            },
+            "4.4 Polyethylene": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_POLYMER_T * TON_TO_KG,           "kg"),
+                "per_FU":      (OSS_POLYMER_T * TON_TO_KG * FU_FACTOR,     "kg"),
+            },
+            "4.5 Lubricating oil": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_LUBRICANTS_T * TON_TO_KG,        "kg"),
+                "per_FU":      (OSS_LUBRICANTS_T * TON_TO_KG * FU_FACTOR,  "kg"),
+            },
+            "4.6 Cast Iron": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_CAST_IRON_T * TON_TO_KG,         "kg"),
+                "per_FU":      (OSS_CAST_IRON_T * TON_TO_KG * FU_FACTOR,   "kg"),
+            },
+            "4.7 Modified organic natural materials": {
+                "4.7.1 Kraft paper": {
+                    "per_turbine": (None,                                                                                   "kg"),
+                    "full_farm":   (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION,                    "kg"),
+                    "per_FU":      (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION * FU_FACTOR,        "kg"),
+                },
+                "4.7.2 Vegetable oil methyl ester": {
+                    "per_turbine": (None,                                                                                   "kg"),
+                    "full_farm":   (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION,                    "kg"),
+                    "per_FU":      (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION * FU_FACTOR,        "kg"),
+                },
+            },
+            "4.8 Ceramic / glass": {
+                "per_turbine": (None,                                "kg"),
+                "full_farm":   (OSS_CERAMIC_GLASS_T * TON_TO_KG,         "kg"),
+                "per_FU":      (OSS_CERAMIC_GLASS_T * TON_TO_KG * FU_FACTOR,   "kg"),
+            },
+            "4.9 SF6 Gas": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_SF6_GAS_T * TON_TO_KG,           "kg"),
+                "per_FU":      (OSS_SF6_GAS_T * TON_TO_KG * FU_FACTOR,     "kg"),
+            },
+            "4.10 Zinc alloys": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_ZINC_ALLOYS_T * TON_TO_KG,       "kg"),
+                "per_FU":      (OSS_ZINC_ALLOYS_T * TON_TO_KG * FU_FACTOR, "kg"),
+            },
+        },
+        "5. Onshore Substation": {
+            "5.1 Steel": {
+                "per_turbine": (None,                                                                    "kg"),
+                "full_farm":   ((ONS_STEEL_UNALLOYED_T + ONS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG,            "kg"),
+                "per_FU":      ((ONS_STEEL_UNALLOYED_T + ONS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "5.2 Copper": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_COPPER_T * TON_TO_KG,            "kg"),
+                "per_FU":      (ONS_COPPER_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "5.3 Aluminium": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_ALUMINIUM_T * TON_TO_KG,         "kg"),
+                "per_FU":      (ONS_ALUMINIUM_T * TON_TO_KG * FU_FACTOR,   "kg"),
+            },
+            "5.4 Polyethylene": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_POLYMER_T * TON_TO_KG,           "kg"),
+                "per_FU":      (ONS_POLYMER_T * TON_TO_KG * FU_FACTOR,     "kg"),
+            },
+            "5.5 Lubricating oil": {
+                "per_turbine": (None,                                        "kg"),
+                "full_farm":   (ONS_LUBRICANTS_T * TON_TO_KG,               "kg"),
+                "per_FU":      (ONS_LUBRICANTS_T * TON_TO_KG * FU_FACTOR,   "kg"),
+            },
+            "5.6 Cast Iron": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_CAST_IRON_T * TON_TO_KG,         "kg"),
+                "per_FU":      (ONS_CAST_IRON_T * TON_TO_KG * FU_FACTOR,   "kg"),
+            },
+            "5.7 Modified organic natural materials": {
+                "5.7.1 Kraft paper": {
+                    "per_turbine": (None,                                                                                   "kg"),
+                    "full_farm":   (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION,                    "kg"),
+                    "per_FU":      (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION * FU_FACTOR,        "kg"),
+                },
+                "5.7.2 Vegetable oil methyl ester": {
+                    "per_turbine": (None,                                                                                   "kg"),
+                    "full_farm":   (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION,                    "kg"),
+                    "per_FU":      (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION * FU_FACTOR,        "kg"),
+                },
+            },
+            "5.8 Ceramic / glass": {
+                "per_turbine": (None,                                "kg"),
+                "full_farm":   (ONS_CERAMIC_GLASS_T * TON_TO_KG,         "kg"),
+                "per_FU":      (ONS_CERAMIC_GLASS_T * TON_TO_KG * FU_FACTOR,   "kg"),
+            },
+            "5.9 SF6 Gas": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_SF6_GAS_T * TON_TO_KG,           "kg"),
+                "per_FU":      (ONS_SF6_GAS_T * TON_TO_KG * FU_FACTOR,     "kg"),
+            },
+            "5.10 Concrete": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_CONCRETE_T * TON_TO_KG,          "kg"),
+                "per_FU":      (ONS_CONCRETE_T * TON_TO_KG * FU_FACTOR,    "kg"),
+            },
+        },
     }
 
     # =========================================================================
     # Preliminary calculations - Materials (accessors)
     # =========================================================================
 
-    # DISABLED for now: only turbine Materials is run.
-    # # Shorthand accessors to keep Manufacturing references concise
-    # _T   = _MAT["1. Wind Turbine"]
-    # _SUB = _MAT["2. Substructure"]
-    # _EI  = _MAT["3. Electrical Infrastructure"]
-    # _OSS = _MAT["4. Offshore Substation"]
-    # _ONS = _MAT["5. Onshore Substation"]
+    # Shorthand accessors to keep Transport / Manufacturing references concise
+    _T   = _MAT["1. Wind Turbine"]
+    _SUB = _MAT["2. Substructure"]
+    _EI  = _MAT["3. Electrical Infrastructure"]
+    _OSS = _MAT["4. Offshore Substation"]
+    _ONS = _MAT["5. Onshore Substation"]
 
-    # DISABLED for now: only turbine Materials is run.
-    # def _ff(d):
-    #     """Return the full_farm numeric value from a leaf materials entry."""
-    #     return d["full_farm"][0]
+    def _ff(d):
+        """Return the full_farm numeric value from a leaf materials entry."""
+        return d["full_farm"][0]
 
-    # def _pt(d):
-    #     """Return the per_turbine numeric value from a leaf materials entry."""
-    #     return d["per_turbine"][0]
+    def _pt(d):
+        """Return the per_turbine numeric value from a leaf materials entry."""
+        return d["per_turbine"][0]
 
+    # DISABLED for now: End of life not run yet.
     # # Flat lookup: leaf key name → leaf mass dict, built from turbine and substructure materials
     # _MAT_FLAT = {}
     # def _build_mat_flat(d):
@@ -630,91 +540,61 @@ def build_inventory_masses(tech):
     # _build_mat_flat(_OSS)
     # _build_mat_flat(_ONS)
 
-    # DISABLED for now: only Materials is run. Reintegrate the other life stages one at a time.
-    # # =========================================================================
-    # # Preliminary calculations - installation/decommissioning
-    # # =========================================================================
+    # =========================================================================
+    # Preliminary calculations - installation/decommissioning
+    # =========================================================================
 
-    # # Total installation/decommissioning energy (MJ): sum of t/day × days × kg/t × MJ/kg across all activities
-    # INSTALLATION_ENERGY_TOTAL_MJ = sum(
-    #     t_per_day * days * TON_TO_KG * ENERGY_CONTENT_FUEL_MJ_PER_KG
-    #     for t_per_day, days in INSTALLATION_ACTIVITIES.values()
-    # )
+    # Installation fuel energy (MJ) per ORBIT phase: sum over its vessels of
+    # vessel days (time types in INSTALLATION_FUEL_TIME) × vessel t/day × kg/t × MJ/kg
+    # (original module: sum over INSTALLATION_ACTIVITIES of t/day × days × kg/t × MJ/kg)
+    INSTALLATION_ENERGY_MJ = {
+        phase: sum(sum(days[t] for t in INSTALLATION_FUEL_TIME) * INSTALLATION_VESSEL_FUEL_T_PER_DAY[vessel]
+                   for vessel, days in INSTALLATION_DAYS.get(phase, {}).items())
+               * TON_TO_KG * ENERGY_CONTENT_FUEL_MJ_PER_KG
+        for phase in INSTALLATION_LEAVES
+    }
+    INSTALLATION_ENERGY_TOTAL_MJ = sum(INSTALLATION_ENERGY_MJ.values())
 
-    # # =========================================================================
-    # # Preliminary calculations - Transport
-    # # =========================================================================
+    # =========================================================================
+    # Preliminary calculations - Transport
+    # =========================================================================
 
-    # # Vessel travel distance: the furthest any vessel sails from port to the site
-    # VESSEL_TRANSPORT_DISTANCE_KM = max(PORT_DISTANCE_CTV_KM, PORT_DISTANCE_HLV_KM, PORT_DISTANCE_FSV_KM)
+    # Vessel travel distance: installation port -> site, from ORBIT (site.distance)
+    # (original module: max(PORT_DISTANCE_CTV_KM, PORT_DISTANCE_HLV_KM, PORT_DISTANCE_FSV_KM))
+    VESSEL_TRANSPORT_DISTANCE_KM = tech["VESSEL_TRANSPORT_DISTANCE_KM"]
 
-    # # Turbine transport mass (kg): total of the turbine Materials leaves
-    # _TRANSPORT_WT_PT_KG = sum(_pt(leaf) for comp in _T.values() for leaf in comp.values())
-    # _TRANSPORT_WT_KG    = _TRANSPORT_WT_PT_KG * N_TURBINES
+    # Turbine transport mass (kg): total of the turbine Materials leaves
+    _TRANSPORT_WT_PT_KG = sum(_pt(leaf) for comp in _T.values() for leaf in comp.values())
+    _TRANSPORT_WT_KG    = _TRANSPORT_WT_PT_KG * N_TURBINES
 
-    # _TRANSPORT_SUB_KG = (
-    #     _ff(_SUB["2.1 Monopile"]["2.1.1 Monopile Steel"])                                     +
-    #     _ff(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"])
-    # )
+    _TRANSPORT_SUB_KG = (
+        _ff(_SUB["2.1 Monopile"]["2.1.1 Monopile Steel"])                                     +
+        _ff(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"])
+    )
 
-    # _TRANSPORT_ARRAY_KG = (
-    #     _ff(_EI["3.1 Array Cables 120mm2 (66kV)"]["3.1.1 Copper"])                            +
-    #     _ff(_EI["3.1 Array Cables 120mm2 (66kV)"]["3.1.2 Polyethylene"])                      +
-    #     _ff(_EI["3.1 Array Cables 120mm2 (66kV)"]["3.1.3 Lead"])                              +
-    #     _ff(_EI["3.1 Array Cables 120mm2 (66kV)"]["3.1.4 Steel"])                             +
-    #     _ff(_EI["3.1 Array Cables 120mm2 (66kV)"]["3.1.5 Glass"])                             +
-    #     _ff(_EI["3.2 Array Cables 240mm2 (66kV)"]["3.2.1 Copper"])                            +
-    #     _ff(_EI["3.2 Array Cables 240mm2 (66kV)"]["3.2.2 Polyethylene"])                      +
-    #     _ff(_EI["3.2 Array Cables 240mm2 (66kV)"]["3.2.3 Lead"])                              +
-    #     _ff(_EI["3.2 Array Cables 240mm2 (66kV)"]["3.2.4 Steel"])                             +
-    #     _ff(_EI["3.2 Array Cables 240mm2 (66kV)"]["3.2.5 Glass"])                             +
-    #     _ff(_EI["3.3 Array Cables 500mm2 (66kV)"]["3.3.1 Copper"])                            +
-    #     _ff(_EI["3.3 Array Cables 500mm2 (66kV)"]["3.3.2 Polyethylene"])                      +
-    #     _ff(_EI["3.3 Array Cables 500mm2 (66kV)"]["3.3.3 Lead"])                              +
-    #     _ff(_EI["3.3 Array Cables 500mm2 (66kV)"]["3.3.4 Steel"])                             +
-    #     _ff(_EI["3.3 Array Cables 500mm2 (66kV)"]["3.3.5 Glass"])                             +
-    #     _ff(_EI["3.4 Array Cables 630mm2 (66kV)"]["3.4.1 Copper"])                            +
-    #     _ff(_EI["3.4 Array Cables 630mm2 (66kV)"]["3.4.2 Polyethylene"])                      +
-    #     _ff(_EI["3.4 Array Cables 630mm2 (66kV)"]["3.4.3 Lead"])                              +
-    #     _ff(_EI["3.4 Array Cables 630mm2 (66kV)"]["3.4.4 Steel"])                             +
-    #     _ff(_EI["3.4 Array Cables 630mm2 (66kV)"]["3.4.5 Glass"])                             +
-    #     _ff(_EI["3.5 Array Cables 800mm2 (66kV)"]["3.5.1 Copper"])                            +
-    #     _ff(_EI["3.5 Array Cables 800mm2 (66kV)"]["3.5.2 Polyethylene"])                      +
-    #     _ff(_EI["3.5 Array Cables 800mm2 (66kV)"]["3.5.3 Lead"])                              +
-    #     _ff(_EI["3.5 Array Cables 800mm2 (66kV)"]["3.5.4 Steel"])                             +
-    #     _ff(_EI["3.5 Array Cables 800mm2 (66kV)"]["3.5.5 Glass"])                             +
-    #     _ff(_EI["3.6 Array Cables 1000mm2 (66kV)"]["3.6.1 Copper"])                           +
-    #     _ff(_EI["3.6 Array Cables 1000mm2 (66kV)"]["3.6.2 Polyethylene"])                     +
-    #     _ff(_EI["3.6 Array Cables 1000mm2 (66kV)"]["3.6.3 Lead"])                             +
-    #     _ff(_EI["3.6 Array Cables 1000mm2 (66kV)"]["3.6.4 Steel"])                            +
-    #     _ff(_EI["3.6 Array Cables 1000mm2 (66kV)"]["3.6.5 Glass"])
-    # )
+    # Cable transport masses (kg): every material leaf of the array cables / export cables
+    _TRANSPORT_ARRAY_KG = sum(_ff(leaf) for name, cable in _EI.items() if "Array Cables" in name
+                              for leaf in cable.values())
+    _TRANSPORT_EXPORT_KG = sum(_ff(leaf) for leaf in _EI["3.3 Export Cables"].values())
 
-    # _TRANSPORT_EXPORT_KG = (
-    #     _ff(_EI["3.7 Export Cables"]["3.7.1 Copper"])                                         +
-    #     _ff(_EI["3.7 Export Cables"]["3.7.2 Lead"])                                           +
-    #     _ff(_EI["3.7 Export Cables"]["3.7.3 Steel"])                                          +
-    #     _ff(_EI["3.7 Export Cables"]["3.7.4 Polyethylene"])
-    # )
+    _TRANSPORT_OSS_KG = (
+        _ff(_OSS["4.1 Steel"])                                                                +
+        _ff(_OSS["4.2 Copper"])                                                               +
+        _ff(_OSS["4.3 Aluminium"])                                                            +
+        _ff(_OSS["4.4 Polyethylene"])                                                         +
+        _ff(_OSS["4.5 Lubricating oil"])                                                      +
+        _ff(_OSS["4.6 Cast Iron"])                                                            +
+        _ff(_OSS["4.7 Modified organic natural materials"]["4.7.1 Kraft paper"])              +
+        _ff(_OSS["4.7 Modified organic natural materials"]["4.7.2 Vegetable oil methyl ester"]) +
+        _ff(_OSS["4.8 Ceramic / glass"])                                                      +
+        _ff(_OSS["4.9 SF6 Gas"])                                                              +
+        _ff(_OSS["4.10 Zinc alloys"])
+    )
 
-    # _TRANSPORT_OSS_KG = (
-    #     _ff(_OSS["4.1 Steel"])                                                                +
-    #     _ff(_OSS["4.2 Copper"])                                                               +
-    #     _ff(_OSS["4.3 Aluminium"])                                                            +
-    #     _ff(_OSS["4.4 Polyethylene"])                                                         +
-    #     _ff(_OSS["4.5 Lubricating oil"])                                                      +
-    #     _ff(_OSS["4.6 Cast Iron"])                                                            +
-    #     _ff(_OSS["4.7 Modified organic natural materials"]["4.7.1 Kraft paper"])              +
-    #     _ff(_OSS["4.7 Modified organic natural materials"]["4.7.2 Vegetable oil methyl ester"]) +
-    #     _ff(_OSS["4.8 Ceramic / glass"])                                                      +
-    #     _ff(_OSS["4.9 SF6 Gas"])                                                              +
-    #     _ff(_OSS["4.10 Zinc alloys"])
-    # )
-
-    # _TRANSPORT_SUB_PT_KG = (
-    #     _pt(_SUB["2.1 Monopile"]["2.1.1 Monopile Steel"])                                     +
-    #     _pt(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"])
-    # )
+    _TRANSPORT_SUB_PT_KG = (
+        _pt(_SUB["2.1 Monopile"]["2.1.1 Monopile Steel"])                                     +
+        _pt(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"])
+    )
 
     # # =========================================================================
     # # Preliminary calculations - Operation and Maintenance
@@ -861,7 +741,7 @@ def build_inventory_masses(tech):
 
         "Materials": _MAT,
 
-        # DISABLED for now: only Materials is run. Reintegrate the other life stages one at a time.
+        # DISABLED for now: only Materials, Transport and Installation are run. Reintegrate the other life stages one at a time.
         # # =========================================================================
         # # MANUFACTURING
         # # =========================================================================
@@ -961,47 +841,49 @@ def build_inventory_masses(tech):
         #     },
         # },
 
-        # # =========================================================================
-        # # TRANSPORT
-        # # =========================================================================
-        # "Transport": {
-        #     "1. Wind Turbine": {
-        #         "per_turbine": (_TRANSPORT_WT_PT_KG  * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
-        #         "full_farm":   (_TRANSPORT_WT_KG     * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
-        #         "per_FU":      (_TRANSPORT_WT_KG     * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,        "metric ton*km"),
-        #     },
-        #     "2. Substructure": {
-        #         "per_turbine": (_TRANSPORT_SUB_PT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
-        #         "full_farm":   (_TRANSPORT_SUB_KG    * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
-        #         "per_FU":      (_TRANSPORT_SUB_KG    * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,        "metric ton*km"),
-        #     },
-        #     "3.1 Array Cables": {
-        #         "per_turbine": (None,                                                                             "metric ton*km"),
-        #         "full_farm":   (_TRANSPORT_ARRAY_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                  "metric ton*km"),
-        #         "per_FU":      (_TRANSPORT_ARRAY_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,      "metric ton*km"),
-        #     },
-        #     "3.2 Export Cables": {
-        #         "per_turbine": (None,                                                                             "metric ton*km"),
-        #         "full_farm":   (_TRANSPORT_EXPORT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                 "metric ton*km"),
-        #         "per_FU":      (_TRANSPORT_EXPORT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,     "metric ton*km"),
-        #     },
-        #     "3.3 Offshore Substation": {
-        #         "per_turbine": (None,                                                                             "metric ton*km"),
-        #         "full_farm":   (_TRANSPORT_OSS_KG   * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                  "metric ton*km"),
-        #         "per_FU":      (_TRANSPORT_OSS_KG   * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,      "metric ton*km"),
-        #     },
-        # },
+        # =========================================================================
+        # TRANSPORT
+        # =========================================================================
+        "Transport": {
+            "1. Wind Turbine": {
+                "per_turbine": (_TRANSPORT_WT_PT_KG  * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
+                "full_farm":   (_TRANSPORT_WT_KG     * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
+                "per_FU":      (_TRANSPORT_WT_KG     * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,        "metric ton*km"),
+            },
+            "2. Substructure": {
+                "per_turbine": (_TRANSPORT_SUB_PT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
+                "full_farm":   (_TRANSPORT_SUB_KG    * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
+                "per_FU":      (_TRANSPORT_SUB_KG    * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,        "metric ton*km"),
+            },
+            "3.1 Array Cables": {
+                "per_turbine": (None,                                                                             "metric ton*km"),
+                "full_farm":   (_TRANSPORT_ARRAY_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                  "metric ton*km"),
+                "per_FU":      (_TRANSPORT_ARRAY_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,      "metric ton*km"),
+            },
+            "3.2 Export Cables": {
+                "per_turbine": (None,                                                                             "metric ton*km"),
+                "full_farm":   (_TRANSPORT_EXPORT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                 "metric ton*km"),
+                "per_FU":      (_TRANSPORT_EXPORT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,     "metric ton*km"),
+            },
+            "3.3 Offshore Substation": {
+                "per_turbine": (None,                                                                             "metric ton*km"),
+                "full_farm":   (_TRANSPORT_OSS_KG   * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                  "metric ton*km"),
+                "per_FU":      (_TRANSPORT_OSS_KG   * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,      "metric ton*km"),
+            },
+        },
 
-        # # =========================================================================
-        # # INSTALLATION
-        # # =========================================================================
-        # "Installation": {
-        #     "1. Total Vessel Fuel Consumption": {
-        #         "per_turbine": (None,                                           "MJ"),
-        #         "full_farm":   (INSTALLATION_ENERGY_TOTAL_MJ,                   "MJ"),
-        #         "per_FU":      (INSTALLATION_ENERGY_TOTAL_MJ * FU_FACTOR,       "MJ"),
-        #     },
-        # },
+        # =========================================================================
+        # INSTALLATION — vessel fuel per ORBIT installation phase
+        # (original module: one leaf "1. Total Vessel Fuel Consumption")
+        # =========================================================================
+        "Installation": {
+            leaf: {
+                "per_turbine": (None,                                           "MJ"),
+                "full_farm":   (INSTALLATION_ENERGY_MJ[phase],                  "MJ"),
+                "per_FU":      (INSTALLATION_ENERGY_MJ[phase] * FU_FACTOR,      "MJ"),
+            }
+            for phase, leaf in INSTALLATION_LEAVES.items()
+        },
 
         # # =========================================================================
         # # OPERATION

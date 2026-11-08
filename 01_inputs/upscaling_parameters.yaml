@@ -12,14 +12,17 @@ SCENARIO: "excel_baseline"       # label written to every output row
 SCALING:
   target_power_MW: [15, 22]
   rotor_diameter_rule: constant_specific_power   # D = D_base * sqrt(P / P_base)
-  tip_speed_rule: constant                       
+  tip_speed_rule: constant
+  hub_height_rule: constant_tip_clearance        # hub = D/2 + (hub_base - D_base/2): same blade-tip clearance (used by ORBIT)
+  rated_wind_speed_rule: constant                # same as the baseline: same specific power -> same rated wind speed (used by ORBIT)
 
 
-# =========================================================================
-# MASS SCALING LAWS — mass = m0 * shape(x) / shape(x0)
-# =========================================================================
+# =====================================================================
+# MASS SCALING LAWS - mass = m0 * shape(x) / shape(x0)
+# =====================================================================
 
 # Laws from Harden (2025), DTU MSc thesis. P = rated power [MW], D = rotor diameter [m]
+# Generator law from the INNWIND-EIC scaling model (Abrahamsen, 2020): direct-drive generator mass ∝ torque^0.606
 # Components without a law are not upscaled: they keep their baseline mass.
 
 SCALING_LAWS:
@@ -31,8 +34,8 @@ SCALING_LAWS:
     1.4 TDO Shaft Bearing (Nacelle):   {driver: main_bearing}          # eq 6.8
     1.5 SRB Shaft Bearing (Nacelle):   {driver: main_bearing}          # eq 6.8
     # 1.6 Turret (Nacelle):
-    # 1.7 Generator Stator (Nacelle):
-    # 1.8 Generator Rotor (Nacelle):
+    1.7 Generator Stator (Nacelle):    {driver: generator_torque}      # added from INNWIND: DD generator, m ∝ T^0.606
+    1.8 Generator Rotor (Nacelle):     {driver: generator_torque}      # added from INNWIND: DD generator, m ∝ T^0.606
     1.9 Bedplate (Nacelle):            {driver: D, exponent: 1.953}    # eq 6.9
     # 1.10 Flange (Nacelle):
     1.11 Yaw System (Nacelle):         {driver: D, exponent: 3.314}    # eq 6.13
@@ -41,18 +44,18 @@ SCALING_LAWS:
     1.13 Tower:                        {driver: D, exponent: 2.25}     # eq 6.2
 
 
-# Special drivers: shape f(D) used instead of a power law
+# Special drivers: shape f(...) used instead of a power law
 SPECIAL_DRIVERS:
-  main_bearing: {a: 0.013333333333333334, b: 0.033, exponent: 2.5}   # f(D) = (a·D − b)·D^exponent, a = 8/600
-
+  main_bearing: {a: 0.013333333333333334, b: 0.033, exponent: 2.5}   # f(D) = (a·D - b)·D^exponent, ...
+  generator_torque: {exponent: 0.606}   # added from INNWIND: f(P, D) = (P·D)^exponent, torque T = P/Ω ∝ P·D at constant tip speed
 
 # =========================================================================
 # WIND FARM
 # =========================================================================
 FARM:
-  farm_capacity_MW:          605
-  wind_farm_capacity_factor: 0.413609711509328
-  project_lifetime_y:        25
+  farm_capacity_MW:          748     # special course farm (34 x 22 MW), same as the substation data
+  wind_farm_capacity_factor: 0.53    # special course
+  project_lifetime_y:        20      # special course
 
 
 # =========================================================================
@@ -69,6 +72,12 @@ NOT_USED_V1:
 # REAL RESULTS — reference turbine masses (kg) to validate the upscaling
 # =========================================================================
 REAL_RESULTS:
+  IEA 10 MW:
+    rated_power_MW: 10
+    rotor_diameter_m: 198
+    components:
+      rotor:
+        1.1 Blades (Rotor):                  143100    # 3 x 47.7 t
   IEA 22 MW:
     rated_power_MW: 22
     rotor_diameter_m: 284

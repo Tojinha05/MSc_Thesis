@@ -3,10 +3,11 @@
 # =============================================================================
 # 1. Upscale the baseline turbine to SCALING.target_power_MW (02_upscaling)
 # 2. Write technical_output_<P>MW.py for every target power to
-#    03_environmental/inputs/ and 04_economic/ (read by run_emissions.py and run_costs.py)
+#    03_environmental/inputs/ (read by run_emissions.py and run_costs.py)
 # 3. Print the size variables, component masses and mass balance
 #
-# Run: python 05_run_model/run_upscaling.py  (first, then run_costs.py / run_emissions.py)
+# Run: python 05_run_model/run_upscaling.py  (after 07_Orbit/thesis/run_orbit.py; then
+#      run_emissions.py / run_costs.py) - or everything with run_all.py
 # =============================================================================
 
 import importlib

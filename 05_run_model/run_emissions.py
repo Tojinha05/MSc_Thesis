@@ -1,12 +1,14 @@
 # =============================================================================
-# run_emissions.py — Turbine emissions (Materials life stage) for every target power
+# run_emissions.py — Wind farm emissions (GWP100) for every target power
 # =============================================================================
-# Same steps as 03_environmental/lca_analysis.ipynb, for every rated power:
-# 1. Read the upscaled masses: 03_environmental/inputs/technical_output_<P>MW.py
-#    (written by run_upscaling.py)
+# 1. Read the technical outputs: 03_environmental/inputs/technical_output_<P>MW.py
+#    (written by run_upscaling.py; turbine masses + ORBIT balance of plant)
 # 2. Load the ecoinvent database (cached) and check the UIDs of inventory_codes.yaml
-# 3. Show the methodology and the ecoinvent process used for every material
-# 4. Run the LCA (Materials, turbine only) per P and print GWP per component × material
+# 3. Run the LCA (life stages in STAGES) per rated power
+# 4. Print, for the whole farm:
+#    - per life stage, one table per rated power
+#    - per life stage, part and component, one table per rated power
+#    - a comparison between the first and the last rated power
 #
 # Run: python 05_run_model/run_emissions.py  (after run_upscaling.py)
 # =============================================================================
@@ -24,150 +26,128 @@ import lca_runner
 from inventory_masses import load_technical_outputs
 
 KG_PER_T = 1000.0
-STAGES = ["Materials"]
+G_PER_KG = 1000.0
+STAGES = ["Materials", "Transport", "Installation"]
+TURBINE_PART = "1. Wind Turbine"
 
-
-# =============================================================================
-# Methodology and processes
-# =============================================================================
-
-def methodology(n_processes, missing_uids):
-    """
-    Methodology of the assessment as (item, value) rows.
-
-    Returns:
-        list of tuple
-    """
-    gwp = lca_runner.gwp_label()
-    impact = lca_engine.IMPACT_COLUMNS[gwp]
-    return [
-        ("Database",            f"{os.path.basename(lca_engine.ECOINVENT_FILE)} "
-                                f"(sheet '{lca_engine.ECOINVENT_SHEET}', {n_processes:,} processes)"),
-        ("Impact method",       impact["method"]),
-        ("Impact category",     f"{impact['category']} — {impact['indicator']}"),
-        ("Unit",                impact["unit"]),
-        ("Life stage",          ", ".join(STAGES) + " (turbine only)"),
-        ("Scopes",              "per turbine, full farm, per functional unit"),
-        ("Functional unit",     "1 kWh of net electricity over the farm lifetime"),
-        ("Inventory",           "03_environmental/inputs/inventory_codes.yaml (UIDs) × upscaled masses"),
-        ("UIDs not in database", str(len(missing_uids))),
-    ]
-
-
-def processes_table(codes, ecoinvent_db, tech):
-    """
-    One row per material × ecoinvent process used by the turbine leaves
-    (null UIDs grouped as 'not assessed').
-
-    Returns:
-        DataFrame: material, ecoinvent_process, ref_unit, ef_kgCO2e_per_unit, n_leaves
-    """
-    rc = lca_runner.resolved_codes_table(codes, ecoinvent_db, tech)
-    rc["material"] = rc["material"].replace("", "(no material split)")
-    return (rc.groupby(["material", "ecoinvent_process", "ref_unit"], dropna=False, sort=False)
-              .agg(ef_kgCO2e_per_unit=("ef_kgCO2e_per_unit", "first"), n_leaves=("leaf", "count"))
-              .reset_index())
+GWP_COL   = "GWP (t CO2-eq)"
+SHARE_COL = "Share (%)"
+FU_COL    = "g CO2-eq/kWh"
 
 
 # =============================================================================
 # Result tables
 # =============================================================================
 
-def _with_change(table):
-    """Add 'Change (%)' between the first and last P and name the columns '<P> MW (t CO2-eq)'."""
-    first, last = table.columns[0], table.columns[-1]
-    table["Change (%)"] = (table[last] / table[first].where(table[first] != 0) - 1) * 100
-    table.columns = [f"{c:g} MW (t CO2-eq)" if isinstance(c, float) else c for c in table.columns]
-    return table
-
-
-def emissions_by_material(long):
+def labelled_results(long):
     """
-    GWP per turbine (t CO2-eq) per component × material (rows) and P (columns).
+    Farm (full_farm) and per-kWh (per_FU) rows with their part and component:
+    - part: '1. Wind Turbine', '2. Substructure', ..., or the Transport entry
+    - component: the turbine component (1.1 ... 1.13) for the turbine, the
+      levels below the part for the other parts (e.g.
+      '3.2 Array Cables 185mm2 (66kV) > 3.2.1 Copper'), '' if none
 
     Returns:
         DataFrame
     """
-    pt = long[long["scope"] == "per_turbine"]
-    table = pt.pivot_table(index=["lca_component", "material"], columns="P_MW", values="gwp_kgCO2e",
-                           aggfunc="sum", sort=False) / KG_PER_T
-    return _with_change(table)
+    df = long[long["scope"].isin(["full_farm", "per_FU"])].copy()
+    # Turbine Materials rows carry the turbine component (1.1 ... 1.13) as lca_component
+    turbine = (df["life_stage"] == "Materials") & df["lca_component"].str.match(r"1\.\d")
+    df["part"] = df["lca_component"].mask(turbine, TURBINE_PART)
+    below_part = df["path"].str.split(" > ", n=1).str[1].fillna(df["component_name"])
+    component = df["lca_component"].where(turbine, below_part)
+    df["component"] = component.where(component != df["part"], "")
+    return df
 
 
-def emissions_by_component(long, components):
+def gwp_table(df, P_MW, index):
     """
-    GWP per turbine (t CO2-eq) per component (rows) and P (columns), with a 'Total' row.
-    Components with no assessed material show 0.
+    GWP of the whole farm for one rated power, grouped by `index`, with the
+    share of the total and the intensity per kWh, and a 'Total' row.
 
     Args:
-        components (list): every turbine component, in order
+        df (DataFrame): labelled_results()
+        index (list): grouping columns, e.g. ["life_stage"]
+
+    Returns:
+        DataFrame: GWP (t CO2-eq), Share (%), g CO2-eq/kWh
+    """
+    d = df[df["P_MW"] == P_MW]
+    t = d.pivot_table(index=index, columns="scope", values="gwp_kgCO2e", aggfunc="sum", sort=False)
+    table = pd.DataFrame({GWP_COL: t["full_farm"] / KG_PER_T, FU_COL: t["per_FU"] * G_PER_KG})
+    total = table.sum(axis=0)
+    table[SHARE_COL] = table[GWP_COL] / total[GWP_COL] * 100
+    total_key = "Total" if len(index) == 1 else ("Total",) + ("",) * (len(index) - 1)
+    table.loc[total_key, :] = [total[GWP_COL], total[FU_COL], 100.0]
+    return table[[GWP_COL, SHARE_COL, FU_COL]]
+
+
+def comparison_table(df, powers):
+    """
+    Whole-farm GWP (t CO2-eq) per life stage and part for every rated power,
+    with the change between the first and the last power, a 'Total' row and
+    the intensity (g CO2-eq/kWh). A part missing for a power shows 0.
 
     Returns:
         DataFrame
     """
-    pt = long[long["scope"] == "per_turbine"]
-    table = pt.pivot_table(index="lca_component", columns="P_MW", values="gwp_kgCO2e",
-                           aggfunc="sum", sort=False) / KG_PER_T
-    table = table.reindex(components, fill_value=0.0)
-    table.loc["Total"] = table.sum(axis=0)
-    return _with_change(table)
+    ff = df[df["scope"] == "full_farm"]
+    table = ff.pivot_table(index=["life_stage", "part"], columns="P_MW", values="gwp_kgCO2e",
+                           aggfunc="sum", sort=False).reindex(columns=powers).fillna(0.0) / KG_PER_T
+    table.loc[("Total (t CO2-eq)", ""), :] = table.sum(axis=0)
+    fu = df[df["scope"] == "per_FU"].groupby("P_MW")["gwp_kgCO2e"].sum() * G_PER_KG
+    table.loc[("Intensity (g CO2-eq/kWh)", ""), :] = fu.reindex(powers).values
+    first, last = powers[0], powers[-1]
+    table["Change (%)"] = (table[last] / table[first].where(table[first] != 0) - 1) * 100
+    table.columns = [f"{c:g} MW" if isinstance(c, float) else c for c in table.columns]
+    return table
 
 
 # =============================================================================
 # Run
 # =============================================================================
 
+def _title(text):
+    line = "=" * 100
+    print(f"\n{line}\n{text}\n{line}")
+
+
 def main():
-    # 1. Upscaled masses
+    # 1. Technical outputs
     techs = load_technical_outputs()
+    powers = list(techs)
     diameters = {P: tech["ROTOR_DIAMETER_M"] for P, tech in techs.items()}
-    print("[OK] Read masses for " + ", ".join(f"{P:g} MW" for P in techs))
+    print("[OK] Read technical outputs for " + ", ".join(f"{P:g} MW" for P in powers))
 
     # 2. Database and UID check
-    ecoinvent_db, n_processes = lca_runner.load_ecoinvent()
+    ecoinvent_db, _ = lca_runner.load_ecoinvent()
     codes = lca_runner.load_inventory_codes()
-    missing = lca_engine.validate_inventory_coverage(codes, ecoinvent_db)
-    for name, stage, uid in missing:
+    for name, stage, uid in lca_engine.validate_inventory_coverage(codes, ecoinvent_db):
         print(f"  [WARNING] UID not in database: {name} ({stage}): {uid}")
 
-    # 3. Methodology and processes
-    method = methodology(n_processes, missing)
-    processes = processes_table(codes, ecoinvent_db, next(iter(techs.values())))
-    print("\nMethodology:")
-    for k, v in method:
-        print(f"  {k:<22} {v}")
-    print("\nEcoinvent processes used:")
-    print(processes.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
-
-    # 4. LCA per P
-    print()
+    # 3. LCA per P
     scenario = next(iter(techs.values()))["SCENARIO"]
-    lca = lca_runner.run_lca_for_powers(techs, diameters, ecoinvent_db, scenario, stages=STAGES)
-    components = list(next(iter(techs.values()))["COMPONENT_MASSES_KG"])
-    by_comp = emissions_by_component(lca["long"], components)
-    by_mat  = emissions_by_material(lca["long"])
+    lca = lca_runner.run_lca_for_powers(techs, diameters, ecoinvent_db, scenario,
+                                        stages=STAGES, verbose=False)
+    df = labelled_results(lca["long"])
 
-    # 5. Print
-    pd.set_option("display.width", 200)
-    t = lambda v: f"{v:,.1f}"
-    summary = lca["summary"].set_index("P_MW")
-    totals = pd.DataFrame({
-        "Turbine mass (t)":           summary["turbine_mass_t"],
-        "GWP per turbine (t CO2-eq)": summary["gwp_per_turbine"] / KG_PER_T,
-        "GWP per MW (t CO2-eq)":      summary["gwp_per_MW"] / KG_PER_T,
-        "GWP farm (t CO2-eq)":        summary["gwp_farm"] / KG_PER_T,
-        "GWP (g CO2-eq/kWh)":         summary["gwp_g_per_kWh"],
-        "Not assessed (% of mass)":   summary["not_assessed_pct_of_mass"],
-    })
-    print("\nTotals:")
-    print(totals.to_string(float_format=lambda v: f"{v:,.2f}"))
-    print("\nGWP100 per turbine (t CO2-eq), per component:")
-    print(by_comp.to_string(float_format=t))
-    print("\nGWP100 per turbine (t CO2-eq), per component and material:")
-    print(by_mat.to_string(float_format=t))
-    print("\nNot assessed (null UID: mass counted, no GWP), kg per turbine:")
-    na = lca["not_assessed"][["P_MW", "lca_component", "leaf", "kg_per_turbine"]]
-    print(na.to_string(index=False, float_format=lambda v: f"{v:,.0f}"))
+    # 4. Tables
+    pd.set_option("display.width", 250)
+    pd.set_option("display.max_colwidth", 70)
+    fmt = lambda v: f"{v:,.2f}"
+    stages = ", ".join(STAGES)
+
+    for P in powers:
+        _title(f"{P:g} MW - GWP100 of the whole farm per life stage ({stages})")
+        print(gwp_table(df, P, ["life_stage"]).to_string(float_format=fmt))
+
+    for P in powers:
+        _title(f"{P:g} MW - GWP100 of the whole farm per life stage, part and component")
+        print(gwp_table(df, P, ["life_stage", "part", "component"]).to_string(float_format=fmt))
+
+    _title(f"Comparison {powers[0]:g} MW vs {powers[-1]:g} MW - GWP100 of the whole farm "
+           "(t CO2-eq) per life stage and part")
+    print(comparison_table(df, powers).to_string(float_format=fmt))
 
 
 if __name__ == "__main__":

@@ -135,6 +135,24 @@ def tip_speed(P_kW, inputs):
     raise ValueError(f"Unknown tip_speed_rule '{rule}'")
 
 
+def hub_height(D_m, inputs):
+    """Hub height (m) for rotor diameter D_m following SCALING.hub_height_rule."""
+    base = inputs["BASELINE"]
+    rule = inputs["SCALING"]["hub_height_rule"]
+    if rule == "constant_tip_clearance":
+        # Same clearance between the lowest blade tip and the sea as the baseline turbine
+        return D_m / 2 + (base["hub_height_m"] - base["rotor_diameter_m"] / 2)
+    raise ValueError(f"Unknown hub_height_rule '{rule}'")
+
+
+def rated_wind_speed(P_kW, inputs):
+    """Rated wind speed (m/s) at power P_kW following SCALING.rated_wind_speed_rule."""
+    rule = inputs["SCALING"]["rated_wind_speed_rule"]
+    if rule == "constant":
+        return inputs["BASELINE"]["rated_wind_speed_m_s"]
+    raise ValueError(f"Unknown rated_wind_speed_rule '{rule}'")
+
+
 def rotor_speed(P_kW, inputs):
     """Rated rotor speed omega (rad/s) at power P_kW: tip speed / rotor radius."""
     return tip_speed(P_kW, inputs) / (rotor_diameter(P_kW, inputs) / 2)
@@ -151,21 +169,31 @@ def rated_torque(P_kW, inputs):
     return base["rated_torque_kNm"] * (P_kW / P0) * (rotor_speed(P0, inputs) / rotor_speed(P_kW, inputs))
 
 
-def size_variables(P_MW, inputs):
+def size_variables(P_MW, inputs, D_m=None):
     """
     Size variables for one rated power.
 
     Args:
         P_MW (float): rated power (MW)
         inputs (dict): output of load_turbine_inputs()
+        D_m (float): optional given rotor diameter (m) instead of
+                     SCALING.rotor_diameter_rule; rotor speed and torque follow from it
 
     Returns:
         dict: P_MW, P_kW, D_m, specific_power_W_m2, tip_speed_m_s,
-              omega_rad_s, rpm, torque_kNm
+              omega_rad_s, rpm, torque_kNm, hub_height_m, rated_wind_speed_m_s
     """
     P_kW  = P_MW * KW_PER_MW
-    D     = rotor_diameter(P_kW, inputs)
-    omega = rotor_speed(P_kW, inputs)
+    if D_m is None:
+        D      = rotor_diameter(P_kW, inputs)
+        omega  = rotor_speed(P_kW, inputs)
+        torque = rated_torque(P_kW, inputs)
+    else:
+        base   = inputs["BASELINE"]
+        D      = D_m
+        omega  = tip_speed(P_kW, inputs) / (D / 2)
+        torque = (base["rated_torque_kNm"] * (P_kW / base["power_kW"])
+                  * rotor_speed(base["power_kW"], inputs) / omega)
     area  = math.pi * D ** 2 / 4
     return {
         "P_MW":                P_MW,
@@ -175,7 +203,9 @@ def size_variables(P_MW, inputs):
         "tip_speed_m_s":       tip_speed(P_kW, inputs),
         "omega_rad_s":         omega,
         "rpm":                 omega * 60 / (2 * math.pi),
-        "torque_kNm":          rated_torque(P_kW, inputs),
+        "torque_kNm":          torque,
+        "hub_height_m":         hub_height(D, inputs),
+        "rated_wind_speed_m_s": rated_wind_speed(P_kW, inputs),
     }
 
 
@@ -188,12 +218,21 @@ _DRIVERS       = {"P": "P_kW", "D": "D_m", "T": "torque_kNm"}
 _BASELINE_KEYS = {"P": "power_kW", "D": "rotor_diameter_m", "T": "rated_torque_kNm"}
 
 # Special drivers (SPECIAL_DRIVERS in upscaling_parameters.yaml) and the variable they use
-_SPECIAL_VARIABLE = {"main_bearing": "D"}
+# (generator_torque: the product P·D, i.e. the torque at constant tip speed)
+_SPECIAL_VARIABLE = {"main_bearing": "D", "generator_torque": "P·D"}
 
 
 def _variable(law):
     """Size variable of a law: its driver, or the variable of a special driver."""
     return _SPECIAL_VARIABLE.get(law["driver"], law["driver"])
+
+
+def _baseline_value(variable, inputs):
+    """Baseline value x0 of a size variable ('P', 'D', 'T' or 'P·D')."""
+    base = inputs["BASELINE"]
+    if variable == "P·D":
+        return base["power_kW"] * base["rotor_diameter_m"]
+    return base[_BASELINE_KEYS[variable]]
 
 
 def _shape(law, sv, inputs):
@@ -205,6 +244,10 @@ def _shape(law, sv, inputs):
         p = inputs["SPECIAL_DRIVERS"]["main_bearing"]
         D = sv["D_m"]
         return (p["a"] * D - p["b"]) * D ** p["exponent"]
+    if driver == "generator_torque":
+        # INNWIND-EIC direct-drive generator: mass ∝ torque^exponent, torque ∝ P·D at constant tip speed
+        p = inputs["SPECIAL_DRIVERS"]["generator_torque"]
+        return (sv["P_kW"] * sv["D_m"]) ** p["exponent"]
     raise ValueError(f"Unknown mass law driver '{driver}'")
 
 
@@ -247,13 +290,16 @@ def describe_rule(law, m0, inputs):
     if law is None:
         return f"{_fmt(m0)} (not upscaled)"
     driver = law["driver"]
-    x0 = _fmt(inputs["BASELINE"][_BASELINE_KEYS[_variable(law)]])
+    x0 = _fmt(_baseline_value(_variable(law), inputs))
     if driver in _DRIVERS:
         return f"{_fmt(m0)}·({driver}/{x0})^{_fmt(law['exponent'])}"
     if driver == "main_bearing":
         p = inputs["SPECIAL_DRIVERS"]["main_bearing"]
         return (f"{_fmt(m0)}·f(D)/f({x0}), f(D) = ({_fmt(p['a'])}·D − {_fmt(p['b'])})"
                 f"·D^{_fmt(p['exponent'])}")
+    if driver == "generator_torque":
+        p = inputs["SPECIAL_DRIVERS"]["generator_torque"]
+        return f"{_fmt(m0)}·(P·D/{x0})^{_fmt(p['exponent'])}"
     return driver
 
 
@@ -270,7 +316,7 @@ def rule_parameters(law, m0, inputs):
     return {
         "driver":      law["driver"],
         "variable":    _variable(law),
-        "anchor":      inputs["BASELINE"][_BASELINE_KEYS[_variable(law)]],
+        "anchor":      _baseline_value(_variable(law), inputs),
         "anchor_mass": m0,
         "exponent":    exponent,
     }

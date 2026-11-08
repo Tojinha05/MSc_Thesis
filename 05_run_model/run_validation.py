@@ -1,7 +1,7 @@
 # =============================================================================
 # run_validation.py — Upscaled masses vs real reference turbine masses
 # =============================================================================
-# 1. Read the upscaled masses: 04_economic/technical_output_<P>MW.py
+# 1. Read the upscaled masses: 03_environmental/inputs/technical_output_<P>MW.py
 #    (written by run_upscaling.py)
 # 2. Read the real masses: 01_inputs/upscaling_parameters.yaml > REAL_RESULTS
 # 3. For every reference turbine whose rated power was upscaled, print the

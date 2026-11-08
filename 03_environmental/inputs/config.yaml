@@ -5,8 +5,8 @@
 # others are specific to this LCA study. This file lists the additional input
 # parameters required by the LCA module.
 #
-# v1 scope: turbine only, Materials + Manufacturing. Every non-turbine
-# parameter below is set to 0 for now.
+# v1 scope: Materials of the turbine and the offshore and onshore substations.
+# Parameters of the parts and life stages not run yet are set to 0.
 # =============================================================================
 
 
@@ -36,100 +36,80 @@ IMPACT_COLUMNS:
 # MATERIALS - PARAMETERS
 # =========================================================================
 
-# --- ARRAY CABLE LENGTHS (km) ---
-# Set a size's length to 0 if that cable type is not used in the project.
-ARRAY_CABLE_120MM2_LENGTH_KM:      0.0
-ARRAY_CABLE_240MM2_LENGTH_KM:      0.0
-ARRAY_CABLE_500MM2_LENGTH_KM:      0.0
-ARRAY_CABLE_630MM2_LENGTH_KM:      0.0
-ARRAY_CABLE_800MM2_LENGTH_KM:      0.0
-ARRAY_CABLE_1000MM2_LENGTH_KM:     0.0
+# Source of the values below (special course, Special Course - LCA/winpact/LCA_module):
+# reference farm 748 MW (34 x 22 MW), capacity factor 0.53, 20 years.
+# The thesis farm is the same farm (01_inputs/upscaling_parameters.yaml > FARM),
+# and its capacity does not change with the turbine size: the offshore and
+# onshore substations are not upscaled.
 
 # --- ARRAY CABLE MATERIAL FRACTIONS (kg material / kg cable) ---
-CABLE_FRACTION_COPPER:             0.0
-CABLE_FRACTION_POLYETHYLENE:       0.0
-CABLE_FRACTION_LEAD:               0.0
-CABLE_FRACTION_STEEL:              0.0
-CABLE_FRACTION_GLASS:              0.0
-
-# --- ARRAY CABLE LINEAR MASS DENSITY (kg/m) ---
-CABLE_KGM_120MM2:                  0.0
-CABLE_KGM_240MM2:                  0.0
-CABLE_KGM_500MM2:                  0.0
-CABLE_KGM_630MM2:                  0.0
-CABLE_KGM_800MM2:                  0.0
-CABLE_KGM_1000MM2:                 0.0
+# Applied to every array cable size. Lengths and linear densities come from
+# ORBIT (01_inputs/export_from_orbit.yaml, through technical_output).
+CABLE_FRACTION_COPPER:             0.143476
+CABLE_FRACTION_POLYETHYLENE:       0.245935
+CABLE_FRACTION_LEAD:               0.094476
+CABLE_FRACTION_STEEL:              0.500264
+CABLE_FRACTION_GLASS:              0.01585
 
 # --- OFFSHORE SUBSTATION MATERIALS (tonnes) ---
-OSS_STEEL_UNALLOYED_T:             0   # 1.1 Unalloyed steel
-OSS_STEEL_HIGHLY_ALLOYED_T:        0   # 1.2 Highly alloyed steel
-OSS_CAST_IRON_T:                   0   # 1.3 Cast iron
-OSS_ALUMINIUM_T:                   0   # 2.1 Aluminium
-OSS_COPPER_T:                      0   # 3.1 Copper
-OSS_ZINC_ALLOYS_T:                 0   # 3.2 Zinc alloys
-OSS_POLYMER_T:                     0   # 4. Polymer
-OSS_ORGANIC_MATERIALS_T:           0   # 5.1 Modified organic natural materials
-OSS_CERAMIC_GLASS_T:               0   # 5.2 Ceramic/glass
-OSS_CONCRETE_T:                    0   # 5.3 Concrete
-OSS_SF6_GAS_T:                     0   # 5.4 SF6 gas
-OSS_ELECTRONICS_T:                 0   # 6.1 Electronics
-OSS_ELECTRICS_T:                   0   # 6.2 Electrics
-OSS_LUBRICANTS_T:                  0   # 7.1 Other fuels and auxiliary
-OSS_NOT_SPECIFIED_T:               0   # 8. Not specified
+OSS_STEEL_UNALLOYED_T:             10217     # 1.1 Unalloyed steel
+OSS_STEEL_HIGHLY_ALLOYED_T:        45        # 1.2 Highly alloyed steel
+OSS_CAST_IRON_T:                   2         # 1.3 Cast iron
+OSS_ALUMINIUM_T:                   87        # 2.1 Aluminium
+OSS_COPPER_T:                      136       # 3.1 Copper
+OSS_ZINC_ALLOYS_T:                 14        # 3.2 Zinc alloys
+OSS_POLYMER_T:                     56        # 4. Polymer
+OSS_ORGANIC_MATERIALS_T:           294       # 5.1 Modified organic natural materials
+OSS_CERAMIC_GLASS_T:               5         # 5.2 Ceramic/glass
+OSS_CONCRETE_T:                    0         # 5.3 Concrete
+OSS_SF6_GAS_T:                     1.952     # 5.4 SF6 gas
+OSS_ELECTRONICS_T:                 0         # 6.1 Electronics
+OSS_ELECTRICS_T:                   0         # 6.2 Electrics
+OSS_LUBRICANTS_T:                  37        # 7.1 Other fuels and auxiliary
+OSS_NOT_SPECIFIED_T:               0         # 8. Not specified
 
 # --- ONSHORE SUBSTATION MATERIALS (tonnes) ---
-ONS_STEEL_UNALLOYED_T:             0   # 1.1 Unalloyed steel
-ONS_STEEL_HIGHLY_ALLOYED_T:        0   # 1.2 Highly alloyed steel
-ONS_CAST_IRON_T:                   0   # 1.3 Cast iron
-ONS_ALUMINIUM_T:                   0   # 2.1 Aluminium
-ONS_COPPER_T:                      0   # 3.1 Copper
-ONS_ZINC_ALLOYS_T:                 0   # 3.2 Zinc alloys
-ONS_POLYMER_T:                     0   # 4. Polymer
-ONS_ORGANIC_MATERIALS_T:           0   # 5.1 Modified organic natural materials
-ONS_CERAMIC_GLASS_T:               0   # 5.2 Ceramic/glass
-ONS_CONCRETE_T:                    0   # 5.3 Concrete
-ONS_SF6_GAS_T:                     0   # 5.4 SF6 gas
-ONS_ELECTRONICS_T:                 0   # 6.1 Electronics
-ONS_ELECTRICS_T:                   0   # 6.2 Electrics
-ONS_LUBRICANTS_T:                  0   # 7.1 Other fuels and auxiliary
-ONS_NOT_SPECIFIED_T:               0   # 8. Not specified
+ONS_STEEL_UNALLOYED_T:             550       # 1.1 Unalloyed steel
+ONS_STEEL_HIGHLY_ALLOYED_T:        11        # 1.2 Highly alloyed steel
+ONS_CAST_IRON_T:                   4         # 1.3 Cast iron
+ONS_ALUMINIUM_T:                   119       # 2.1 Aluminium
+ONS_COPPER_T:                      414       # 3.1 Copper
+ONS_ZINC_ALLOYS_T:                 0         # 3.2 Zinc alloys
+ONS_POLYMER_T:                     60        # 4. Polymer
+ONS_ORGANIC_MATERIALS_T:           350       # 5.1 Modified organic natural materials
+ONS_CERAMIC_GLASS_T:               5         # 5.2 Ceramic/glass
+ONS_CONCRETE_T:                    12000     # 5.3 Concrete
+ONS_SF6_GAS_T:                     3.528     # 5.4 SF6 gas
+ONS_ELECTRONICS_T:                 9         # 6.1 Electronics
+ONS_ELECTRICS_T:                   7         # 6.2 Electrics
+ONS_LUBRICANTS_T:                  320       # 7.1 Other fuels and auxiliary
+ONS_NOT_SPECIFIED_T:               4         # 8. Not specified
+
+# --- EXPORT CABLE MATERIAL FRACTIONS (kg material / kg cable) ---
+# Applied to the export cable mass from ORBIT (number x length x linear density).
+# From the special course t/km per material: Copper 35.38, Lead 27.83, Steel 34.40,
+# Polyethylene 30.29 (total 127.9 t/km), each divided by the total.
+EXPORT_CABLE_FRACTIONS:
+  Copper:       0.276622
+  Lead:         0.217592
+  Steel:        0.268960
+  Polyethylene: 0.236826
 
 
 # =========================================================================
 # INSTALLATION AND DECOMMISSIONING
 # =========================================================================
 
-ENERGY_CONTENT_FUEL_MJ_PER_KG: 0
+# Installation fuel = vessel days (ORBIT) x fuel rate (t/day) x 1000 x energy content (MJ/kg).
+# Vessel days per installation phase and vessel come from ORBIT and the fuel
+# rate per vessel from 01_inputs/baseline_turbine.yaml >
+# INSTALLATION_VESSEL_FUEL_T_PER_DAY (both through technical_output).
 
-# Fuel consumption rate (tonnes/day) and duration (days) per activity: [t_per_day, days]
-INSTALLATION_ACTIVITIES:
-  "Site preparation":                      [0, 0]
-  "Export — Landfall (HDD)":               [0, 0]
-  "Export — Cable laying":                 [0, 0]
-  "Export — Trenching":                    [0, 0]
-  "Export — Pull-in":                      [0, 0]
-  "Export — Testing":                      [0, 0]
-  "Inter-array — Route preparation":       [0, 0]
-  "Inter-array — Cable laying":            [0, 0]
-  "Inter-array — Trenching":               [0, 0]
-  "Inter-array — Testing":                 [0, 0]
-  "Inter-array — Tower prep & pull-in":    [0, 0]
-  "Offshore substation — Topside+jacket":  [0, 0]
-  "Offshore substation — Commissioning":   [0, 0]
-  "Foundation — Monopile installation":    [0, 0]
-  "Foundation — Secondary structure":      [0, 0]
-  "Foundation — Scour protection":         [0, 0]
-  "Wind turbine — Installation":           [0, 0]
-  "Wind turbine — Commissioning":          [0, 0]
-  "Other — General site logistics":        [0, 0]
-  "Other — Wind turbine crew transfer":    [0, 0]
+ENERGY_CONTENT_FUEL_MJ_PER_KG: 42.7   # MJ/kg, marine diesel (special course)
 
-# --- EXPORT CABLE MATERIAL MASS DENSITIES (t/km) ---
-EXPORT_CABLE_MASSES_T_PER_KM:
-  Copper:  0
-  Lead:    0
-  Steel:   0
-  Polyethylene: 0
+# ORBIT vessel time counted for fuel: operating, mobilization, delay.
+# Transit is never counted here: port -> site transport is in the Transport stage (t·km).
+INSTALLATION_FUEL_TIME: [operating]
 
 
 # =========================================================================
