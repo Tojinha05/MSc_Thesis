@@ -1,13 +1,13 @@
 # =============================================================================
 # run_validation.py — Upscaled masses vs real reference turbine masses
 # =============================================================================
-# 1. Read the upscaled masses: 03_environmental/inputs/technical_output_<P>MW.py
-#    (written by run_upscaling.py)
-# 2. Read the real masses: 01_inputs/upscaling_parameters.yaml > REAL_RESULTS
+# 1. Read the upscaled masses: 02_upscaling/technical_output_<P>MW.py
+#    (written by run_upscaled_parameters.py)
+# 2. Read the real masses: 02_upscaling/upscaling_parameters.yaml > REAL_RESULTS
 # 3. For every reference turbine whose rated power was upscaled, print the
 #    rotor diameter and the mass of every component, upscaled vs real
 #
-# Run: python 05_run_model/run_validation.py  (after run_upscaling.py)
+# Run: python 05_run_model/run_validation.py  (after run_upscaled_parameters.py, or run_all.py)
 # =============================================================================
 
 import importlib
@@ -69,7 +69,8 @@ def comparison_table(tech, reference, inputs):
         "Upscaled (t)":   df["upscaled_kg"] / KG_PER_T,
         "Real (t)":       df["real_kg"] / KG_PER_T,
         "Difference (t)": (df["upscaled_kg"] - df["real_kg"]) / KG_PER_T,
-        "Difference (%)": (df["upscaled_kg"] / df["real_kg"] - 1) * 100,
+        # no percentage against a real mass of 0 (e.g. no flange in the reference turbine)
+        "Difference (%)": (df["upscaled_kg"] / df["real_kg"].where(df["real_kg"] != 0) - 1) * 100,
         "Mass law":       df["law"],
     })
     out.index.name = None

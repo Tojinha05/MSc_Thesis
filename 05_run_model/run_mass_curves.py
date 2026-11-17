@@ -4,7 +4,7 @@
 # For each component in COMPONENTS_TO_PLOT and each diameter approach, one chart:
 #   - the scaling law curve through the calculated masses (baseline and every
 #     reference turbine power, e.g. 10 -> 15 -> 22 MW)
-#   - the real masses (upscaling_parameters.yaml > REAL_RESULTS, plus the
+#   - the real masses (02_upscaling/upscaling_parameters.yaml > REAL_RESULTS, plus the
 #     baseline), joined by a dashed line
 # Diameter approaches:
 #   constant_specific_power: D from the power (SCALING.rotor_diameter_rule, as the model)
@@ -182,8 +182,19 @@ def plot_mass_curve(component, approach, refs, inputs):
 # Run
 # =============================================================================
 
+def calculated_size_inputs(inputs):
+    """
+    The inputs with the calculated size rules: the curves run through powers
+    that have no reference turbine, and the diameter of each approach is set
+    by diameter().
+    """
+    scaling = {**inputs["SCALING"], "rotor_diameter_rule": "constant_specific_power",
+               "hub_height_rule": "constant_tip_clearance", "rated_wind_speed_rule": "constant"}
+    return {**inputs, "SCALING": scaling}
+
+
 def main():
-    inputs = up.load_turbine_inputs()
+    inputs = calculated_size_inputs(up.load_turbine_inputs())
     refs = reference_turbines(inputs)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     pd.set_option("display.width", 200)

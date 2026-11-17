@@ -7,9 +7,9 @@ Turbine cost = unit costs × upscaled masses. All prices in **EUR 2025**.
 | `unit_costs.yaml` | EUR/kg per component, EUR/kg per generator material, EUR/kW |
 | `costs.py` | Cost lines, not-costed masses and totals. Run for every power: `python 05_run_model/run_costs.py` |
 
-Input: `03_environmental/inputs/technical_output_<P>MW.py`, one per target power, **generated** by
-`05_run_model/run_upscaling.py` (component masses + material split, and the ORBIT values). It is
-written once, next to the LCA inputs, and read from there.
+Input: `02_upscaling/technical_output_<P>MW.py`, one per target power, **generated** by
+`05_run_model/run_upscaled_parameters.py` (component masses + material split, and the ORBIT values). It is
+written once to `02_upscaling/` and read from there.
 
 Components without a unit cost are not costed; `not_costed_table()` lists them.
 

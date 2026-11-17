@@ -1,0 +1,42 @@
+# =============================================================================
+# other_inputs.yaml — wind farm, site and installation inputs (not turbine data)
+# =============================================================================
+# The turbine itself is in baseline_turbine.yaml; the upscaling settings in
+# 02_upscaling/upscaling_parameters.yaml.
+# =============================================================================
+
+
+# =========================================================================
+# WIND FARM — the same farm for every turbine size
+# =========================================================================
+# Farm capacity, capacity factor and lifetime are fixed: a larger turbine means
+# fewer turbines (farm_capacity_MW / P), not a different farm or energy yield.
+FARM:
+  farm_capacity_MW:          748     # special course farm (34 x 22 MW), same as the substation data
+  wind_farm_capacity_factor: 0.53    # special course
+  project_lifetime_y:        20      # special course
+
+
+# =========================================================================
+# SITE
+# =========================================================================
+SITE:
+  water_depth_m:             30      # used by ORBIT (monopile design, cables, installation)
+
+
+# =========================================================================
+# INSTALLATION VESSEL FUEL — fuel consumption per ORBIT vessel (t/day)
+# =========================================================================
+# Installation fuel = ORBIT vessel days per phase x these rates x energy content
+# (03_environmental/inputs/config.yaml). Names = ORBIT vessels (agents in
+# 01_inputs/export_from_orbit.yaml > INSTALLATION, numbered ones without the number).
+# !!! PLACEHOLDERS — special course values, NOT VALID: replace with literature values !!!
+INSTALLATION_VESSEL_FUEL_T_PER_DAY:
+  WTIV:                              17    # monopile + turbine installation (special course: 17 monopile / 15 turbine)
+  SPI Vessel:                        10    # scour protection (special course "Foundation — Scour protection")
+  Array Cable Installation Vessel:   10    # special course "Inter-array — Cable laying"
+  Export Cable Installation Vessel:  10    # special course "Export — Cable laying"
+  Export Cable Burial Vessel:        10    # special course "Export — Trenching"
+  Heavy Lift Vessel:                 20    # offshore substation (special course "Offshore substation — Topside+jacket")
+  Feeder:                            20    # offshore substation feeder (same as heavy lift vessel)
+  Onshore Construction:              0     # ORBIT onshore works of the export cable, not a vessel (0 h)

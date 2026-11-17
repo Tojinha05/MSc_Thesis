@@ -1,13 +1,15 @@
 # =============================================================================
-# run_upscaling.py — Upscale the turbine and export the masses
+# run_upscaling.py — Upscale the turbine and save the upscaled turbines
 # =============================================================================
 # 1. Upscale the baseline turbine to SCALING.target_power_MW (02_upscaling)
-# 2. Write technical_output_<P>MW.py for every target power to
-#    03_environmental/inputs/ (read by run_emissions.py and run_costs.py)
+# 2. Save the turbine chosen by TURBINE_SOURCE (upscaled, or the stored reference
+#    turbine) of every target power to 02_upscaling/upscaled_turbines.yaml
+#    (read by 07_Orbit/thesis/run_orbit.py and run_upscaled_parameters.py)
 # 3. Print the size variables, component masses and mass balance
 #
-# Run: python 05_run_model/run_upscaling.py  (after 07_Orbit/thesis/run_orbit.py; then
-#      run_emissions.py / run_costs.py) - or everything with run_all.py
+# Run: python 05_run_model/run_upscaling.py  (first; then run_orbit.py,
+#      run_upscaled_parameters.py, run_emissions.py / run_costs.py) - or
+#      everything with run_all.py
 # =============================================================================
 
 import importlib
@@ -27,13 +29,14 @@ def main():
     comp_df = up.run_upscaling(inputs)
     inv_df  = up.turbine_inventory(comp_df, inputs)
 
-    for path in up.write_exports(inputs, comp_df, inv_df):
-        print(f"[OK] Exported {os.path.relpath(path, ROOT)}")
+    path = up.write_upscaled_turbines(inputs, comp_df, inv_df)
+    print(f"[OK] Saved {os.path.relpath(path, ROOT)} (turbine source: {up.turbine_source(inputs)})")
 
     pd.set_option("display.width", 200)
     print("\nSize variables:")
-    print(up.size_table(inputs)[["P_MW", "D_m", "rpm", "torque_kNm"]].round(2).to_string(index=False))
-    print("\nComponent masses (kg per turbine):")
+    cols = ["P_MW", "D_m", "hub_height_m", "rated_wind_speed_m_s", "rpm", "torque_kNm"]
+    print(up.size_table(inputs)[cols].round(2).to_string(index=False))
+    print("\nComponent masses of the upscaled turbines (kg per turbine):")
     print(up.component_mass_table(comp_df).to_string(float_format=lambda v: f"{v:,.0f}"))
     print("\nMass balance (materials vs components):")
     print(up.mass_balance(comp_df, inv_df).round(1).to_string(index=False))

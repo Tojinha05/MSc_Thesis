@@ -5,8 +5,8 @@
 # others are specific to this LCA study. This file lists the additional input
 # parameters required by the LCA module.
 #
-# v1 scope: Materials of the turbine and the offshore and onshore substations.
-# Parameters of the parts and life stages not run yet are set to 0.
+# Life stages run: Materials (all parts), Transport and Installation.
+# Parameters of the life stages not run yet (O&M, End of life) are set to 0.
 # =============================================================================
 
 
@@ -38,7 +38,7 @@ IMPACT_COLUMNS:
 
 # Source of the values below (special course, Special Course - LCA/winpact/LCA_module):
 # reference farm 748 MW (34 x 22 MW), capacity factor 0.53, 20 years.
-# The thesis farm is the same farm (01_inputs/upscaling_parameters.yaml > FARM),
+# The thesis farm is the same farm (01_inputs/other_inputs.yaml > FARM),
 # and its capacity does not change with the turbine size: the offshore and
 # onshore substations are not upscaled.
 
@@ -102,7 +102,7 @@ EXPORT_CABLE_FRACTIONS:
 
 # Installation fuel = vessel days (ORBIT) x fuel rate (t/day) x 1000 x energy content (MJ/kg).
 # Vessel days per installation phase and vessel come from ORBIT and the fuel
-# rate per vessel from 01_inputs/baseline_turbine.yaml >
+# rate per vessel from 01_inputs/other_inputs.yaml >
 # INSTALLATION_VESSEL_FUEL_T_PER_DAY (both through technical_output).
 
 ENERGY_CONTENT_FUEL_MJ_PER_KG: 42.7   # MJ/kg, marine diesel (special course)

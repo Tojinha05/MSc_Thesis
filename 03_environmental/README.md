@@ -17,7 +17,7 @@ three scopes: **per turbine**, **full farm**, and **per functional unit** (1 kWh
 | | Array cables (185 and 630 mm², 66 kV), export cables | ORBIT length / mass × material fractions (`config.yaml`) |
 | | Offshore and onshore substation | special course tonnages (`config.yaml`), 748 MW farm, not upscaled |
 | **Transport** | Turbine, substructure, array and export cables, offshore substation | mass × ORBIT port → site distance (t·km) |
-| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days × fuel rate (`01_inputs/baseline_turbine.yaml`, placeholders) × 42.7 MJ/kg |
+| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days × fuel rate (`01_inputs/other_inputs.yaml`, placeholders) × 42.7 MJ/kg |
 
 Manufacturing, O&M, Decommissioning and End of life are still commented out
 ("DISABLED for now") in `inputs/inventory_codes.yaml` and `inventory_masses.py`.
@@ -27,7 +27,7 @@ Manufacturing, O&M, Decommissioning and End of life are still commented out
 ## How it works
 
 ```
-inputs/technical_output_<P>MW.py ► inventory_masses.py ──► INVENTORY_MASSES ─┐
+02_upscaling/technical_output_<P>MW.py ► inventory_masses.py ──► INVENTORY_MASSES ─┐
  (turbine + ORBIT values)          ▲  ▲                                  ├─► lca_engine.py ─► results
 inputs/config.yaml ────────────────┘  │                                  │        ▲
 inputs/inventory_codes.yaml ──────────┴──────────────► INVENTORY_CODES ──┘        │
@@ -39,7 +39,7 @@ masses are **built from `inventory_codes.yaml`**, so both trees always have the 
 
 | File | Role |
 |---|---|
-| `inputs/technical_output_<P>MW.py` | One per target power, **generated** by `05_run_model/run_upscaling.py` (also read by `04_economic/`). Turbine: `COMPONENT_MASSES_KG`, `COMPONENT_MATERIALS_KG`. From ORBIT: `SUBSTRUCTURE_*_STEEL_T`, `ARRAY_CABLE_<size>MM2_LENGTH_KM`, `CABLE_KGM_<size>MM2`, `EXPORT_CABLE_MASS_T`, `VESSEL_TRANSPORT_DISTANCE_KM`, `INSTALLATION_DAYS`; plus `INSTALLATION_VESSEL_FUEL_T_PER_DAY`. Do not edit by hand. |
+| `02_upscaling/technical_output_<P>MW.py` | One per target power, **generated** by `05_run_model/run_upscaled_parameters.py` from the upscaled turbines, the ORBIT results and `01_inputs/other_inputs.yaml` (also read by `04_economic/`). Turbine: `COMPONENT_MASSES_KG`, `COMPONENT_MATERIALS_KG`. From ORBIT: `SUBSTRUCTURE_*_STEEL_T`, `ARRAY_CABLE_<size>MM2_LENGTH_KM`, `CABLE_KGM_<size>MM2`, `EXPORT_CABLE_MASS_T`, `VESSEL_TRANSPORT_DISTANCE_KM`, `INSTALLATION_DAYS`; plus `INSTALLATION_VESSEL_FUEL_T_PER_DAY`. Do not edit by hand. |
 | `inputs/inventory_codes.yaml` | Leaf → ecoinvent UID, for Materials (all parts), Transport and Installation. |
 | `inputs/config.yaml` | Ecoinvent file settings, `IMPACT_COLUMNS`, cable material fractions, offshore and onshore substation tonnages, fuel energy content and the vessel time counted for installation fuel. |
 | `inventory_masses.py` | Leaf → quantity, `build_inventory_masses(tech)` so `05_run_model/` can run several turbine sizes. |
@@ -110,8 +110,8 @@ changes. `lca_analysis.ipynb` always reads the Excel file (several minutes).
 
 ## Running
 
-- **Whole model:** `python 05_run_model/run_all.py` (ORBIT → upscaling → emissions → costs).
-- **Every turbine size:** `python 05_run_model/run_emissions.py` (after `run_upscaling.py`), through
+- **Whole model:** `python 05_run_model/run_all.py` (upscaling → ORBIT → upscaled parameters → emissions → costs).
+- **Every turbine size:** `python 05_run_model/run_emissions.py` (after `run_upscaled_parameters.py`), through
   `05_run_model/lca_runner.py` (same steps as `lca_analysis.ipynb`). It prints, for the whole farm,
   GWP per life stage and per life stage × part × component for each size, and a comparison
   between the sizes.
@@ -146,7 +146,7 @@ Leaf format in the masses tree:
 
 `per_FU` uses `FU_FACTOR = 1 / ENERGY_NET_KWH`, with
 `ENERGY_NET_KWH = farm_kW × CF × 8760 × lifetime` (CF and lifetime from
-`01_inputs/upscaling_parameters.yaml > FARM`), fixed across turbine sizes.
+`01_inputs/other_inputs.yaml > FARM`), fixed across turbine sizes.
 
 ---
 
@@ -166,6 +166,6 @@ matching the exact method / category / indicator / unit strings in the ecoinvent
 - Reintegrate Manufacturing, O&M, Decommissioning and End of life (commented out; their code
   still uses old turbine component and cable names).
 - Literature fuel rates for the installation vessels (placeholders in
-  `01_inputs/baseline_turbine.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`).
+  `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`).
 - UID for `1.2.10 Hub Unspecified` (the only `null` turbine leaf).
 - Scour protection rock (designed by ORBIT) has no Materials or Transport leaf yet.

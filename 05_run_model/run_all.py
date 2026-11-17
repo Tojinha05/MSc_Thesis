@@ -1,11 +1,13 @@
 # =============================================================================
 # run_all.py — Run the whole model in the right order
 # =============================================================================
-# 1. 07_Orbit/thesis/run_orbit.py   ORBIT for every target power -> 01_inputs/export_from_orbit.yaml
+# 1. run_upscaling.py               turbine upscaling -> 02_upscaling/upscaled_turbines.yaml
+# 2. 07_Orbit/thesis/run_orbit.py   ORBIT for every upscaled turbine (baseline and upscaled)
+#                                   -> 01_inputs/export_from_orbit.yaml
 #                                   (skipped with --skip-orbit: reuse the last ORBIT results)
-# 2. run_upscaling.py               turbine masses + ORBIT results -> technical_output_<P>MW.py
-# 3. run_emissions.py               GWP100 per life stage, part and component
-# 4. run_costs.py                   turbine costs
+# 3. run_upscaled_parameters.py     turbines + ORBIT + farm inputs -> technical_output_<P>MW.py
+# 4. run_emissions.py               GWP100 per life stage, part and component
+# 5. run_costs.py                   turbine costs
 #
 # Every step runs as its own script (same output as running it alone) and the
 # run stops at the first step that fails.
@@ -20,10 +22,11 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 STEPS = [
-    ("ORBIT",      os.path.join("07_Orbit", "thesis", "run_orbit.py")),
-    ("Upscaling",  os.path.join("05_run_model", "run_upscaling.py")),
-    ("Emissions",  os.path.join("05_run_model", "run_emissions.py")),
-    ("Costs",      os.path.join("05_run_model", "run_costs.py")),
+    ("Upscaling",           os.path.join("05_run_model", "run_upscaling.py")),
+    ("ORBIT",               os.path.join("07_Orbit", "thesis", "run_orbit.py")),
+    ("Upscaled parameters", os.path.join("05_run_model", "run_upscaled_parameters.py")),
+    ("Emissions",           os.path.join("05_run_model", "run_emissions.py")),
+    ("Costs",               os.path.join("05_run_model", "run_costs.py")),
 ]
 
 

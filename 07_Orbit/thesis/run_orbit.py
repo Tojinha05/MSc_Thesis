@@ -1,8 +1,9 @@
 # =============================================================================
 # run_orbit.py — Run ORBIT for the thesis wind farm and export the results
 # =============================================================================
-# 1. Read the thesis inputs (01_inputs/ through 02_upscaling: turbine size and
-#    masses, water depth, farm capacity)
+# 1. Read the upscaled turbines (02_upscaling/upscaled_turbines.yaml, written by
+#    05_run_model/run_upscaling.py: baseline and upscaled turbine, size and masses)
+#    and the farm and site inputs (01_inputs/other_inputs.yaml)
 # 2. Build the ORBIT config: thesis/orbit_parameters.yaml + thesis values
 #    (water depth, number of turbines, turbine)
 # 3. Run ORBIT (design + installation phases)
@@ -11,7 +12,8 @@
 # The ORBIT code (07_Orbit/ORBIT/) is not modified: every thesis-specific step
 # (unit conversion, grouping of the installation hours, ...) is done here.
 #
-# Run: python 07_Orbit/thesis/run_orbit.py   (ORBIT installed: pip install -e 07_Orbit)
+# Run: python 07_Orbit/thesis/run_orbit.py   (after 05_run_model/run_upscaling.py;
+#      ORBIT installed: pip install -e 07_Orbit)
 # =============================================================================
 
 import copy
@@ -40,13 +42,12 @@ THESIS_LIBRARY    = os.path.join(THESIS_DIR, "library")
 BASE_TURBINE_FILE = os.path.join(ORBIT_DIR, "library", "turbines", "15MW_generic.yaml")
 EXPORT_FILE       = os.path.join(ROOT, "01_inputs", "export_from_orbit.yaml")
 
-# Thesis upscaling (02_upscaling): turbine size and masses, computed in memory
-# so ORBIT does not depend on the generated technical_output files
+# Thesis upscaling (02_upscaling): reads the saved upscaled turbines and the inputs
 sys.path.insert(0, ROOT)
 up = importlib.import_module("02_upscaling")
 
-# ORBIT is run for every target power of 01_inputs/upscaling_parameters.yaml >
-# SCALING.target_power_MW (baseline and upscaled turbines)
+# ORBIT is run for every turbine of 02_upscaling/upscaled_turbines.yaml
+# (the baseline and the upscaled turbines), so the upscaling must run first
 
 # ORBIT MonopileDesign divides kg by 907.185 (US short tons) but labels it "t"
 SHORT_TON_TO_T = 0.90718474
@@ -63,27 +64,31 @@ def _load_yaml(path):
         return yaml.safe_load(f)
 
 
-def load_thesis_inputs(P_MW):
+def load_thesis_inputs(turbine, inputs):
     """
-    Thesis values ORBIT needs (01_inputs/ through 02_upscaling).
+    Thesis values ORBIT needs for one turbine.
+
+    Args:
+        turbine (dict): one upscaled turbine (up.load_upscaled_turbines())
+        inputs (dict): up.load_turbine_inputs() (farm and site)
 
     Returns:
         dict: P_MW, rotor_diameter_m, hub_height_m, rated_wind_speed_m_s,
-              water_depth_m, farm_capacity_MW, component_masses_kg
+              water_depth_m, farm_capacity_MW, component_masses_kg, turbine_id
     """
-    inputs   = up.load_turbine_inputs()
-    size     = up.size_variables(P_MW, inputs)
-    comp_df  = up.run_upscaling(inputs, [P_MW])
+    size = turbine["SIZE"]
     return {
-        "P_MW":                 P_MW,
-        # Rotor diameter, hub height and rated wind speed: upscaling rules (SCALING)
-        "rotor_diameter_m":     size["D_m"],
+        "P_MW":                 size["rated_power_MW"],
+        # Rotor diameter, hub height and rated wind speed of the upscaled turbine
+        "rotor_diameter_m":     size["rotor_diameter_m"],
         "hub_height_m":         size["hub_height_m"],
         "rated_wind_speed_m_s": size["rated_wind_speed_m_s"],
         # Water depth: a site value, the same for every turbine size
-        "water_depth_m":        inputs["BASELINE"]["water_depth_m"],
+        "water_depth_m":        inputs["SITE"]["water_depth_m"],
         "farm_capacity_MW":     inputs["FARM"]["farm_capacity_MW"],
-        "component_masses_kg":  up.component_masses_dict(comp_df, P_MW, inputs["SCENARIO"]),
+        "component_masses_kg":  up.component_masses_flat(turbine),
+        # Id of the upscaled turbine, stored with the results (consistency check)
+        "turbine_id":           up.turbine_fingerprint(turbine),
     }
 
 
@@ -282,10 +287,12 @@ def collect_results(project, config, thesis):
     n_orbit = config["plant"]["num_turbines"]
     return _clean({
         # Only what the main code does not have: the turbine ORBIT was run
-        # for and ORBIT's (integer) number of turbines, to scale farm totals
+        # for (power and id of the upscaled turbine, checked when the results
+        # are used) and ORBIT's (integer) number of turbines, to scale farm totals
         "GENERAL": {
-            "P_MW":             thesis["P_MW"],
-            "n_turbines_orbit": n_orbit,
+            "P_MW":                thesis["P_MW"],
+            "upscaled_turbine_id": thesis["turbine_id"],
+            "n_turbines_orbit":    n_orbit,
         },
         "COMPONENTS":          component_masses(project),
         "ARRAY_CABLES":        array_cable_results(project),
@@ -360,10 +367,12 @@ def export_results(results_by_power, path=EXPORT_FILE):
 # =============================================================================
 
 def main():
-    powers = up.target_powers(up.load_turbine_inputs())
+    inputs = up.load_turbine_inputs()
+    turbines = up.load_upscaled_turbines()
+    powers = list(turbines)
     results_by_power = {}
-    for P_MW in powers:
-        thesis = load_thesis_inputs(P_MW)
+    for P_MW, turbine in turbines.items():
+        thesis = load_thesis_inputs(turbine, inputs)
         config = build_config(thesis)
         print(f"[..] Running ORBIT: {config['plant']['num_turbines']} x {P_MW:g} MW, "
               f"D {thesis['rotor_diameter_m']:.1f} m, hub {thesis['hub_height_m']:.1f} m, "

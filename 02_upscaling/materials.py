@@ -29,7 +29,7 @@ UNSPECIFIED = "Unspecified"
 _PCT_TOLERANCE = 1e-9
 
 # Columns of the material inventory (also when it is empty)
-INVENTORY_COLUMNS = ["scenario", "P_MW", "component", "bom_group", "material", "share_pct",
+INVENTORY_COLUMNS = ["P_MW", "component", "bom_group", "material", "share_pct",
                      "mass_kg_per_turbine", "n_turbines", "mass_kg_farm"]
 
 
@@ -87,7 +87,7 @@ def turbine_inventory(comp_df, inputs):
         comp_df (DataFrame): output of upscaling.run_upscaling()
 
     Returns:
-        DataFrame (long): scenario, P_MW, component, bom_group, material,
+        DataFrame (long): P_MW, component, bom_group, material,
                           share_pct, mass_kg_per_turbine, n_turbines, mass_kg_farm
     """
     shares = bom_shares(inputs)
@@ -99,7 +99,6 @@ def turbine_inventory(comp_df, inputs):
                 continue
             mass = c["mass_kg"] * share / PCT
             rows.append({
-                "scenario":            c["scenario"],
                 "P_MW":                c["P_MW"],
                 "component":           c["component"],
                 "bom_group":           c["bom_group"],
@@ -112,7 +111,7 @@ def turbine_inventory(comp_df, inputs):
     return pd.DataFrame(rows, columns=INVENTORY_COLUMNS)
 
 
-def component_masses_dict(comp_df, P_MW, scenario=None):
+def component_masses_dict(comp_df, P_MW):
     """
     {component: kg per turbine} for one P: the whole mass of every component.
 
@@ -120,12 +119,10 @@ def component_masses_dict(comp_df, P_MW, scenario=None):
         dict
     """
     df = comp_df[comp_df["P_MW"] == P_MW]
-    if scenario is not None:
-        df = df[df["scenario"] == scenario]
     return {r["component"]: float(r["mass_kg"]) for _, r in df.iterrows()}
 
 
-def component_materials_dict(inv_df, P_MW, scenario=None):
+def component_materials_dict(inv_df, P_MW):
     """
     {component: {material: kg per turbine}} for one P: only the components
     with a material split.
@@ -134,8 +131,6 @@ def component_materials_dict(inv_df, P_MW, scenario=None):
         dict
     """
     df = inv_df[inv_df["P_MW"] == P_MW]
-    if scenario is not None:
-        df = df[df["scenario"] == scenario]
     out = {}
     for comp, g in df.groupby("component", sort=False):
         out[comp] = {r["material"]: float(r["mass_kg_per_turbine"])

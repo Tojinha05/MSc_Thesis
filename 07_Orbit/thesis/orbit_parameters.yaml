@@ -4,7 +4,7 @@
 # ORBIT config format (see 07_Orbit/examples/configs/example_fixed_project.yaml).
 # run_orbit.py adds the values that come from the thesis inputs, so they are
 # NOT set here:
-#   site.depth            <- 01_inputs/baseline_turbine.yaml (water_depth_m)
+#   site.depth            <- 01_inputs/other_inputs.yaml (SITE > water_depth_m)
 #   plant.num_turbines    <- farm_capacity_MW / P, rounded (ORBIT needs an integer)
 #   turbine               <- ORBIT 15MW_generic file, with rotor diameter, hub
 #                            height, rated wind speed, rating and component

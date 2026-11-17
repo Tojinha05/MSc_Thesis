@@ -1,8 +1,14 @@
 # =============================================================================
-# export_masses.py — Writes the upscaled masses for the environmental and economic parts
+# upscaled_parameters.py — Writes the upscaled wind farm parameters for the environmental
+# and economic parts (turbine masses + ORBIT balance of plant + farm data)
 # =============================================================================
-# One file per target power, technical_output_<P>MW.py, written once to
-# 03_environmental/inputs/ (EXPORT_DIRS; 04_economic reads it from there). Each holds:
+# Assembles, for every upscaled turbine, everything the LCA and the costs need:
+# the upscaled turbine (02_upscaling/upscaled_turbines.yaml, written by
+# run_upscaling.py), the ORBIT results of the same power
+# (01_inputs/export_from_orbit.yaml, written by run_orbit.py after the
+# upscaling) and the farm inputs (01_inputs/other_inputs.yaml).
+# One file per target power, technical_output_<P>MW.py, written to
+# 02_upscaling/ (EXPORT_DIRS), where 03_environmental and 04_economic read it. Each holds:
 #   - the farm constants
 #   - COMPONENT_MASSES_KG:    {component: kg per turbine} (whole mass of every component)
 #   - COMPONENT_MATERIALS_KG: {component: {material: kg per turbine}} (only the
@@ -14,7 +20,7 @@
 #     cables from ORBIT
 #   - VESSEL_TRANSPORT_DISTANCE_KM: installation port -> site, from ORBIT
 #   - INSTALLATION_DAYS: vessel days per installation phase and vessel, from ORBIT
-#   - INSTALLATION_VESSEL_FUEL_T_PER_DAY: fuel rate per vessel (baseline_turbine.yaml)
+#   - INSTALLATION_VESSEL_FUEL_T_PER_DAY: fuel rate per vessel (01_inputs/other_inputs.yaml)
 # All ORBIT values come from the block of the same rated power; 0 (with a
 # warning) for a power ORBIT was not run for.
 # =============================================================================
@@ -29,14 +35,16 @@ import warnings
 import pandas as pd
 import yaml
 
-from .materials import component_masses_dict, component_materials_dict, n_turbines
-from .upscaling import KW_PER_MW, size_variables
+from .materials import n_turbines
+from .upscaled_turbines import component_masses_flat, load_upscaled_turbines, turbine_fingerprint
+from .upscaling import KW_PER_MW
 
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# Read by 03_environmental (inventory_masses.py) and 04_economic (costs.py)
+# Read from here by 03_environmental (inventory_masses.py) and 04_economic (costs.py):
+# every file 03 and 04 need sits in 02_upscaling/
 EXPORT_DIRS = (
-    os.path.join(_ROOT, "03_environmental", "inputs"),
+    os.path.dirname(os.path.abspath(__file__)),
 )
 # Exported file of one rated power, e.g. technical_output_15MW.py
 EXPORT_PATTERN = "technical_output_{P:g}MW.py"
@@ -94,6 +102,24 @@ def orbit_results(P_MW, orbit=None):
                       "substructure, cables, transport distance and installation set to 0 "
                       "(run 07_Orbit/thesis/run_orbit.py)", stacklevel=2)
     return block
+
+
+def check_orbit_turbine(block, turbine, P_MW):
+    """
+    The ORBIT results must come from the current upscaled turbine: the id
+    stored by run_orbit.py must equal the id of the turbine in
+    upscaled_turbines.yaml. Otherwise (the upscaling changed after ORBIT ran)
+    the run stops instead of mixing new turbines with old ORBIT results.
+
+    Raises:
+        ValueError: the ORBIT results are from another turbine
+    """
+    if block is None:
+        return
+    if block["GENERAL"].get("upscaled_turbine_id") != turbine_fingerprint(turbine):
+        raise ValueError(f"The ORBIT results for {P_MW:g} MW in {os.path.basename(ORBIT_EXPORT_FILE)} "
+                         "were computed for another upscaled turbine (the upscaling changed since ORBIT "
+                         "ran): rerun 07_Orbit/thesis/run_orbit.py, or run_all.py without --skip-orbit")
 
 
 def orbit_substructure_t(block):
@@ -178,7 +204,7 @@ def orbit_installation_days(block, n_turbines_thesis):
 
 def installation_vessel_fuel(inputs, installation_days):
     """
-    Fuel rate (t/day) per vessel type from 01_inputs/baseline_turbine.yaml >
+    Fuel rate (t/day) per vessel type from 01_inputs/other_inputs.yaml >
     INSTALLATION_VESSEL_FUEL_T_PER_DAY.
 
     Raises:
@@ -187,7 +213,7 @@ def installation_vessel_fuel(inputs, installation_days):
     rates = inputs["INSTALLATION_VESSEL_FUEL_T_PER_DAY"]
     missing = sorted({v for vessels in installation_days.values() for v in vessels} - set(rates))
     if missing:
-        raise ValueError(f"ORBIT vessel(s) {missing} have no fuel rate in baseline_turbine.yaml > "
+        raise ValueError(f"ORBIT vessel(s) {missing} have no fuel rate in other_inputs.yaml > "
                          "INSTALLATION_VESSEL_FUEL_T_PER_DAY")
     return {v: float(t) for v, t in rates.items()}
 
@@ -197,22 +223,21 @@ def orbit_transport_distance_km(block):
     return 0.0 if block is None else float(block["TRANSPORT"]["distance_port_to_site_km"])
 
 
-def export_dict(inputs, comp_df, inv_df, P_MW):
+def export_dict(inputs, turbine, P_MW):
     """
     All exported values for one rated power.
 
     Args:
         inputs (dict): output of load_turbine_inputs()
-        comp_df (DataFrame): output of upscaling.run_upscaling()
-        inv_df (DataFrame): output of materials.turbine_inventory()
+        turbine (dict): the upscaled turbine of this power (load_upscaled_turbines())
         P_MW (float): rated power to export
 
     Returns:
         dict: {VARIABLE_NAME: value}
     """
     farm = inputs["FARM"]
-    scenario = inputs["SCENARIO"]
     orbit = orbit_results(float(P_MW))
+    check_orbit_turbine(orbit, turbine, P_MW)
     monopile_t, tp_t = orbit_substructure_t(orbit)
     array_km, array_kgm, export_t = orbit_cables(orbit, n_turbines(P_MW, inputs))
     cables = {}
@@ -221,16 +246,15 @@ def export_dict(inputs, comp_df, inv_df, P_MW):
     cables["EXPORT_CABLE_MASS_T"] = export_t
     installation_days = orbit_installation_days(orbit, n_turbines(P_MW, inputs))
     return {
-        "SCENARIO":               scenario,
         "N_TURBINES":             n_turbines(P_MW, inputs),
         "MW_PER_TURBINE":         float(P_MW),
-        "ROTOR_DIAMETER_M":       size_variables(P_MW, inputs)["D_m"],
+        "ROTOR_DIAMETER_M":       turbine["SIZE"]["rotor_diameter_m"],
         "TOTAL_FARM_SIZE_MW":     float(farm["farm_capacity_MW"]),
         "CAPACITY_FACTOR":        farm["wind_farm_capacity_factor"],
         "LIFETIME_YEARS":         farm["project_lifetime_y"],
         "ENERGY_NET_KWH":         energy_net_kwh(inputs),
-        "COMPONENT_MASSES_KG":    component_masses_dict(comp_df, P_MW, scenario),
-        "COMPONENT_MATERIALS_KG": component_materials_dict(inv_df, P_MW, scenario),
+        "COMPONENT_MASSES_KG":    component_masses_flat(turbine),
+        "COMPONENT_MATERIALS_KG": turbine["MATERIALS"],
         "SUBSTRUCTURE_MONOPILE_STEEL_T":   monopile_t,
         "SUBSTRUCTURE_TRANSITION_STEEL_T": tp_t,
         **cables,
@@ -240,15 +264,18 @@ def export_dict(inputs, comp_df, inv_df, P_MW):
     }
 
 
-def exports_by_power(inputs, comp_df, inv_df):
+def exports_by_power(inputs, turbines=None):
     """
-    export_dict() for every rated power in the upscaling, for the in-memory runs.
+    export_dict() for every upscaled turbine.
+
+    Args:
+        turbines (dict): load_upscaled_turbines() (default: read the file)
 
     Returns:
         dict: {P_MW: export dict}
     """
-    powers = list(dict.fromkeys(comp_df["P_MW"]))
-    return {P: export_dict(inputs, comp_df, inv_df, P) for P in powers}
+    turbines = turbines if turbines is not None else load_upscaled_turbines()
+    return {P: export_dict(inputs, t, P) for P, t in turbines.items()}
 
 
 # =============================================================================
@@ -260,17 +287,16 @@ def _render(tech, inputs, P_MW):
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     lines = [
         "# =============================================================================",
-        f"# {EXPORT_PATTERN.format(P=P_MW)} -- AUTO-GENERATED by 02_upscaling/export_masses.py",
-        "# Do not edit manually. Re-run 05_run_model/run_upscaling.py.",
+        f"# {EXPORT_PATTERN.format(P=P_MW)} -- AUTO-GENERATED by 02_upscaling/upscaled_parameters.py",
+        "# Do not edit manually. Re-run 05_run_model/run_upscaled_parameters.py (or run_all.py).",
         f"# Generated on: {now}",
-        f"# Source: 01_inputs/ (baseline_turbine + upscaling_parameters + export_from_orbit), "
-        f"scenario '{inputs['SCENARIO']}', P = {P_MW} MW",
+        "# Source: 02_upscaling/upscaled_turbines.yaml, 01_inputs/export_from_orbit.yaml,",
+        f"#         01_inputs/other_inputs.yaml; P = {P_MW:g} MW",
         "# =============================================================================",
         "",
         "# =========================================================================",
         "# General Information",
         "# =========================================================================",
-        f"SCENARIO                = {tech['SCENARIO']!r}",
         f"N_TURBINES              = {tech['N_TURBINES']!r}   # farm_capacity_MW / P_MW (not rounded)",
         f"MW_PER_TURBINE          = {tech['MW_PER_TURBINE']!r}",
         f"ROTOR_DIAMETER_M        = {tech['ROTOR_DIAMETER_M']!r}",
@@ -317,7 +343,7 @@ def _render(tech, inputs, P_MW):
         "# =========================================================================",
         "# INSTALLATION — vessel days per ORBIT installation phase and vessel, whole farm",
         "# (01_inputs/export_from_orbit.yaml; transit excluded: it is in the Transport stage)",
-        "# and fuel rate per vessel, t/day (01_inputs/baseline_turbine.yaml, PLACEHOLDERS)",
+        "# and fuel rate per vessel, t/day (01_inputs/other_inputs.yaml, PLACEHOLDERS)",
         "# =========================================================================",
         "INSTALLATION_DAYS = " + pprint.pformat(tech["INSTALLATION_DAYS"], indent=4, width=100, sort_dicts=False),
         "",
@@ -328,13 +354,14 @@ def _render(tech, inputs, P_MW):
     return "\n".join(lines)
 
 
-def write_exports(inputs, comp_df, inv_df, dirs=None):
+def write_exports(inputs, turbines=None, dirs=None):
     """
-    Write technical_output_<P>MW.py for every rated power of the upscaling to
-    every folder in EXPORT_DIRS. Exported files of earlier runs (other powers)
-    are removed first, so the folders hold exactly the current target powers.
+    Write technical_output_<P>MW.py for every upscaled turbine to every folder
+    in EXPORT_DIRS. Exported files of earlier runs (other powers) are removed
+    first, so the folders hold exactly the current target powers.
 
     Args:
+        turbines (dict): load_upscaled_turbines() (default: read the file)
         dirs (list): output folders; defaults to EXPORT_DIRS
 
     Returns:
@@ -344,7 +371,7 @@ def write_exports(inputs, comp_df, inv_df, dirs=None):
     for folder in (dirs or EXPORT_DIRS):
         for old in glob.glob(os.path.join(folder, "technical_output*.py")):
             os.remove(old)
-        for P, tech in exports_by_power(inputs, comp_df, inv_df).items():
+        for P, tech in exports_by_power(inputs, turbines).items():
             path = os.path.join(folder, EXPORT_PATTERN.format(P=P))
             with open(path, "w", encoding="utf-8") as f:
                 f.write(_render(tech, inputs, P))

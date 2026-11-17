@@ -1,20 +1,25 @@
 # =============================================================================
 # upscaling.py — Turbine size variables and component masses
 # =============================================================================
-# Re-evaluates the component mass laws at a new rated power P. D, omega and
-# torque follow P (scaled from the IEA 15 MW baseline); every other input
-# stays fixed. The baseline turbine (parameters, component baseline masses,
-# material mix) comes from 01_inputs/baseline_turbine.yaml; the sizes to scale
-# to, the size rules and the mass laws from 01_inputs/upscaling_parameters.yaml.
+# Re-evaluates the component mass laws at a new rated power P. The size of the
+# turbine at P (rotor diameter, rotor speed, torque, hub height, rated wind
+# speed) follows the SCALING rules (constant specific power, constant tip speed
+# and tip clearance, constant rated wind speed). The stored reference turbine of
+# the same power (REAL_RESULTS) can be used instead (TURBINE_SOURCE: reference). The
+# baseline turbine (parameters, component baseline masses, material mix) comes
+# from 01_inputs/baseline_turbine.yaml, the farm from 01_inputs/other_inputs.yaml;
+# the sizes to scale to, the size rules, the mass laws and the reference turbines
+# from 02_upscaling/upscaling_parameters.yaml.
 #
 # A component without a law in SCALING_LAWS is not upscaled: it keeps its
 # baseline mass at every P.
 #
 # File organisation:
 # 1. Input loading
-# 2. Size variables (D, omega, torque)
+# 2. Size variables (D, omega, torque, hub height, rated wind speed)
 # 3. Mass law evaluation
 # 4. Component masses for one or many P
+# 4b. Reference turbine (TURBINE_SOURCE: reference)
 # 5. Group totals
 # 6. Tables for display
 # =============================================================================
@@ -32,9 +37,11 @@ import yaml
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INPUTS_DIR = os.path.join(_ROOT, "01_inputs")
+UPSCALING_DIR = os.path.dirname(os.path.abspath(__file__))
 INPUT_FILES = (
-    "baseline_turbine.yaml",       # the IEA 15 MW baseline turbine, component masses and material mix
-    "upscaling_parameters.yaml",   # the sizes to scale to, the size rules and the mass laws
+    os.path.join(INPUTS_DIR, "baseline_turbine.yaml"),        # the IEA 15 MW baseline turbine: size, component masses, material mix
+    os.path.join(INPUTS_DIR, "other_inputs.yaml"),            # farm, site and installation vessel inputs
+    os.path.join(UPSCALING_DIR, "upscaling_parameters.yaml"), # target sizes, size rules, mass laws, reference turbines
 )
 
 KW_PER_MW = 1000.0
@@ -49,27 +56,26 @@ TURBINE_GROUPS = ("rotor", "nacelle", "tower")
 # 1. Input loading
 # =============================================================================
 
-def load_turbine_inputs(inputs_dir=None):
+def load_turbine_inputs(paths=None):
     """
-    Load 01_inputs/baseline_turbine.yaml and 01_inputs/upscaling_parameters.yaml
-    and merge them into one dict.
+    Load the model inputs and merge them into one dict:
+    01_inputs/baseline_turbine.yaml, 01_inputs/other_inputs.yaml and
+    02_upscaling/upscaling_parameters.yaml.
 
     Args:
-        inputs_dir (str): optional alternative inputs folder (same two files)
+        paths (list): optional alternative input files (default INPUT_FILES)
 
     Returns:
-        dict: all top-level blocks of both files
+        dict: all top-level blocks of the files
     """
-    inputs_dir = inputs_dir or INPUTS_DIR
     inputs = {}
-    for name in INPUT_FILES:
-        path = os.path.join(inputs_dir, name)
+    for path in (paths or INPUT_FILES):
         with open(path, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
-        # A block defined in both files would silently override the other
+        # A block defined in two files would silently override the other
         clash = set(data) & set(inputs)
         if clash:
-            raise ValueError(f"{path}: block(s) {sorted(clash)} already defined in the other input file")
+            raise ValueError(f"{path}: block(s) {sorted(clash)} already defined in another input file")
         inputs.update(data)
     return inputs
 
@@ -331,14 +337,13 @@ def component_masses(P_MW, inputs):
     Mass of every component at one rated power.
 
     Returns:
-        DataFrame: scenario, P_MW, D_m, omega_rad_s, torque_kNm, component,
+        DataFrame: P_MW, D_m, omega_rad_s, torque_kNm, component,
                    group, mass_rule, mass_kg, bom_group, status
                    (status: 'scaled' or 'not_upscaled')
     """
     sv  = size_variables(P_MW, inputs)
     sv0 = baseline_size_variables(inputs)
     common = {
-        "scenario":    inputs["SCENARIO"],
         "P_MW":        P_MW,
         "D_m":         sv["D_m"],
         "omega_rad_s": sv["omega_rad_s"],
@@ -390,6 +395,103 @@ def size_table(inputs, powers_MW=None):
 
 
 # =============================================================================
+# 4b. Reference turbine (TURBINE_SOURCE: reference)
+# =============================================================================
+
+TURBINE_SOURCES = ("upscaled", "reference")
+
+
+def turbine_source(inputs):
+    """TURBINE_SOURCE of upscaling_parameters.yaml: 'upscaled' (default) or 'reference'."""
+    source = inputs.get("TURBINE_SOURCE", "upscaled")
+    if source not in TURBINE_SOURCES:
+        raise ValueError(f"TURBINE_SOURCE must be one of {TURBINE_SOURCES}, not '{source}'")
+    return source
+
+
+def reference_turbine(P_MW, inputs):
+    """
+    The stored reference turbine of rated power P_MW: the baseline turbine
+    (BASELINE + COMPONENTS) at the baseline power, otherwise the REAL_RESULTS
+    entry with this rated power.
+
+    Returns:
+        dict: name, rotor_diameter_m, hub_height_m, rated_wind_speed_m_s,
+              components ({group: {component: kg}})
+    Raises:
+        ValueError: no reference turbine stored for this rated power
+    """
+    base = inputs["BASELINE"]
+    if math.isclose(P_MW * KW_PER_MW, base["power_kW"]):
+        return {**base, "components": inputs["COMPONENTS"]}
+    for name, ref in inputs.get("REAL_RESULTS", {}).items():
+        if math.isclose(P_MW, ref["rated_power_MW"]):
+            return {"name": name, **ref}
+    raise ValueError(f"No reference turbine stored for {P_MW:g} MW (02_upscaling/upscaling_parameters.yaml > "
+                     "REAL_RESULTS): TURBINE_SOURCE: reference needs one for every target power")
+
+
+def _reference_value(ref, key, P_MW):
+    """One value of a reference turbine (error if it is not stored)."""
+    value = ref.get(key)
+    if value is None:
+        raise ValueError(f"The {P_MW:g} MW reference turbine ({ref['name']}) has no '{key}' in "
+                         "REAL_RESULTS (needed by TURBINE_SOURCE: reference)")
+    return value
+
+
+def reference_size_variables(P_MW, inputs):
+    """
+    size_variables() of the reference turbine: its stored rotor diameter, hub
+    height, rated wind speed, max tip speed, rated rotor speed and rated torque
+    (error if one is not stored).
+    """
+    ref = reference_turbine(P_MW, inputs)
+    sv = size_variables(P_MW, inputs, D_m=_reference_value(ref, "rotor_diameter_m", P_MW))
+    rpm = _reference_value(ref, "rated_rotor_speed_rpm", P_MW)
+    sv.update({
+        "hub_height_m":         _reference_value(ref, "hub_height_m", P_MW),
+        "rated_wind_speed_m_s": _reference_value(ref, "rated_wind_speed_m_s", P_MW),
+        "tip_speed_m_s":        _reference_value(ref, "max_tip_speed_m_s", P_MW),
+        "rpm":                  rpm,
+        "omega_rad_s":          rpm * 2 * math.pi / 60,
+        "torque_kNm":           _reference_value(ref, "rated_torque_kNm", P_MW),
+    })
+    return sv
+
+
+def reference_component_masses(P_MW, inputs):
+    """
+    Same table as component_masses() with the masses of the reference turbine.
+
+    Raises:
+        ValueError: no reference turbine for P_MW, or no mass stored for a component
+    """
+    ref = reference_turbine(P_MW, inputs)
+    real = {c: kg for comps in ref["components"].values() for c, kg in (comps or {}).items()}
+    sv = reference_size_variables(P_MW, inputs)
+    rows = []
+    for comp in component_list(inputs):
+        kg = real.get(comp["name"])
+        if kg is None:
+            raise ValueError(f"The {P_MW:g} MW reference turbine ({ref['name']}) has no mass for "
+                             f"'{comp['name']}' in REAL_RESULTS (needed by TURBINE_SOURCE: reference)")
+        rows.append({
+            "P_MW":        P_MW,
+            "D_m":         sv["D_m"],
+            "omega_rad_s": sv["omega_rad_s"],
+            "torque_kNm":  sv["torque_kNm"],
+            "component":   comp["name"],
+            "group":       comp["group"],
+            "mass_rule":   f"reference ({ref['name']})",
+            "mass_kg":     float(kg),
+            "bom_group":   comp["bom_group"],
+            "status":      "reference",
+        })
+    return pd.DataFrame(rows)
+
+
+# =============================================================================
 # 5. Group totals
 # =============================================================================
 
@@ -428,13 +530,13 @@ def group_totals(comp_df, inputs):
 
 def inputs_overview_table(inputs):
     """
-    Baseline turbine, farm and not-used inputs in one table.
+    Baseline turbine and farm inputs in one table.
 
     Returns:
         DataFrame: block, input, value
     """
     rows = []
-    for block in ("BASELINE", "FARM", "NOT_USED_V1"):
+    for block in ("BASELINE", "FARM"):
         for key, value in inputs.get(block, {}).items():
             rows.append({"block": block, "input": key, "value": value})
     return pd.DataFrame(rows)

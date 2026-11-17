@@ -195,12 +195,12 @@ def turbine_leaves(codes, masses):
 # Result tables
 # =============================================================================
 
-def results_long(run, scenario, P_MW):
+def results_long(run, P_MW):
     """
     One row per scope × component with a valid impact.
 
     Returns:
-        DataFrame: scenario, P_MW, scope, life_stage, lca_component, material,
+        DataFrame: P_MW, scope, life_stage, lca_component, material,
                    component_name, path, quantity, unit, ef_kgCO2e_per_unit, gwp_kgCO2e
     """
     leaves = {l["leaf"]: l for l in turbine_leaves(run["codes"], run["masses"])}
@@ -215,7 +215,6 @@ def results_long(run, scenario, P_MW):
             else:
                 lca_component, material = comp["path"].split(" > ")[0], ""
             rows.append({
-                "scenario":           scenario,
                 "P_MW":               P_MW,
                 "scope":              scope,
                 "life_stage":         comp["life_stage"],
@@ -231,13 +230,13 @@ def results_long(run, scenario, P_MW):
     return pd.DataFrame(rows)
 
 
-def not_assessed_df(tech, scenario, P_MW, codes=None, masses=None):
+def not_assessed_df(tech, P_MW, codes=None, masses=None):
     """
     Turbine leaves with mass > 0 and a null UID in inventory_codes.yaml: they
     are in the inventory but the engine skips them.
 
     Returns:
-        DataFrame: scenario, P_MW, lca_component, leaf, material, kg_per_turbine,
+        DataFrame: P_MW, lca_component, leaf, material, kg_per_turbine,
                    kg_farm, pct_of_turbine_mass
     """
     codes  = codes or load_inventory_codes()
@@ -245,7 +244,6 @@ def not_assessed_df(tech, scenario, P_MW, codes=None, masses=None):
     leaves = turbine_leaves(codes, masses)
     total  = sum(l["kg_per_turbine"] for l in leaves)
     rows = [{
-        "scenario":            scenario,
         "P_MW":                P_MW,
         "lca_component":       l["lca_component"],
         "leaf":                l["leaf"],
@@ -254,11 +252,11 @@ def not_assessed_df(tech, scenario, P_MW, codes=None, masses=None):
         "kg_farm":             l["kg_farm"],
         "pct_of_turbine_mass": l["kg_per_turbine"] / total * 100 if total else 0.0,
     } for l in leaves if l["uid"] is None and l["kg_per_turbine"] > 0]
-    return pd.DataFrame(rows, columns=["scenario", "P_MW", "lca_component", "leaf", "material",
+    return pd.DataFrame(rows, columns=["P_MW", "lca_component", "leaf", "material",
                                        "kg_per_turbine", "kg_farm", "pct_of_turbine_mass"])
 
 
-def summary_row(run, scenario, P_MW, D_m):
+def summary_row(run, P_MW, D_m):
     """
     One summary row for one rated power.
 
@@ -266,7 +264,7 @@ def summary_row(run, scenario, P_MW, D_m):
     substructure masses per turbine for reference.
 
     Returns:
-        dict: scenario, P_MW, D_m, n_turbines, turbine_mass_t, turbine_mass_t_per_MW,
+        dict: P_MW, D_m, n_turbines, turbine_mass_t, turbine_mass_t_per_MW,
               substructure_mass_t, gwp_farm, gwp_farm_<stage> (one per stage run),
               gwp_per_MW_installed, gwp_g_per_kWh, not_assessed_kg_per_turbine,
               not_assessed_pct_of_mass (of the turbine mass)
@@ -277,9 +275,8 @@ def summary_row(run, scenario, P_MW, D_m):
     ff = res.get("full_farm")
     gwp_farm = ff["grand_total"][gwp] if ff else None
     total_kg = sum(l["kg_per_turbine"] for l in turbine_leaves(run["codes"], run["masses"]))
-    na_kg = not_assessed_df(tech, scenario, P_MW, run["codes"], run["masses"])["kg_per_turbine"].sum()
+    na_kg = not_assessed_df(tech, P_MW, run["codes"], run["masses"])["kg_per_turbine"].sum()
     row = {
-        "scenario":                    scenario,
         "P_MW":                        P_MW,
         "D_m":                         D_m,
         "n_turbines":                  tech["N_TURBINES"],
@@ -300,7 +297,7 @@ def summary_row(run, scenario, P_MW, D_m):
     return row
 
 
-def run_lca_for_powers(techs, diameters, ecoinvent_db, scenario, stages=None, scopes=None, verbose=True):
+def run_lca_for_powers(techs, diameters, ecoinvent_db, stages=None, scopes=None, verbose=True):
     """
     Run the LCA for every rated power.
 
@@ -308,7 +305,6 @@ def run_lca_for_powers(techs, diameters, ecoinvent_db, scenario, stages=None, sc
         techs (dict): {P_MW: technical_output dict}
         diameters (dict): {P_MW: rotor diameter (m)}
         ecoinvent_db (dict): output of load_ecoinvent()
-        scenario (str): scenario label
 
     Returns:
         dict: runs {P: run}, long (DataFrame), summary (DataFrame), not_assessed (DataFrame)
@@ -318,9 +314,9 @@ def run_lca_for_powers(techs, diameters, ecoinvent_db, scenario, stages=None, sc
     for P, tech in techs.items():
         run = run_lca(tech, ecoinvent_db, stages, scopes, codes, quiet=True)
         runs[P] = run
-        longs.append(results_long(run, scenario, P))
-        rows.append(summary_row(run, scenario, P, diameters[P]))
-        nas.append(not_assessed_df(tech, scenario, P, codes, run["masses"]))
+        longs.append(results_long(run, P))
+        rows.append(summary_row(run, P, diameters[P]))
+        nas.append(not_assessed_df(tech, P, codes, run["masses"]))
         if verbose:
             print(f"[OK] LCA run for {P:g} MW — {engine_log_summary(run)}")
     return {

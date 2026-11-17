@@ -6,7 +6,7 @@
 #     "full_farm"   : (quantity, unit)
 #     "per_FU"      : (quantity, unit)
 #
-# Inputs: inputs/technical_output_<P>MW.py (written by 02_upscaling/export_masses.py)
+# Inputs: 02_upscaling/technical_output_<P>MW.py (written by 02_upscaling/upscaled_parameters.py)
 # and inputs/inventory_codes.yaml. lca_engine.py joins the masses and the codes
 # on (life_stage, component_name).
 #
@@ -113,8 +113,8 @@ ORGANIC_VEGETAL_OIL_FRACTION   = 0.09
 # Turbine helpers
 # =============================================================================
 
-# Folder of the exported technical_output_<P>MW.py files
-TECHNICAL_OUTPUT_DIR = os.path.join(_HERE, "inputs")
+# Folder of the exported technical_output_<P>MW.py files (written by 02_upscaling)
+TECHNICAL_OUTPUT_DIR = os.path.join(os.path.dirname(_HERE), "02_upscaling")
 TURBINE_KEY = "1. Wind Turbine"
 
 # Installation leaf of every ORBIT installation phase (same names in inventory_codes.yaml)
@@ -155,7 +155,7 @@ def load_technical_output(path):
 def load_technical_outputs(folder=None):
     """
     Every exported technical_output_<P>MW.py of the folder (written by
-    05_run_model/run_upscaling.py), by rated power.
+    05_run_model/run_upscaled_parameters.py), by rated power.
 
     Returns:
         dict: {P_MW: technical output dict}, smallest P first
@@ -163,7 +163,7 @@ def load_technical_outputs(folder=None):
     paths = glob.glob(os.path.join(folder or TECHNICAL_OUTPUT_DIR, "technical_output_*MW.py"))
     if not paths:
         raise FileNotFoundError(f"No technical_output_<P>MW.py in {folder or TECHNICAL_OUTPUT_DIR}: "
-                                "run 05_run_model/run_upscaling.py first")
+                                "run 05_run_model/run_all.py first")
     techs = [load_technical_output(p) for p in paths]
     return {t["MW_PER_TURBINE"]: t for t in sorted(techs, key=lambda t: t["MW_PER_TURBINE"])}
 
@@ -207,7 +207,7 @@ def build_inventory_masses(tech):
 
     Args:
         tech (dict): technical output values (load_technical_outputs() or
-                     02_upscaling export_masses.export_dict())
+                     02_upscaling upscaled_parameters.export_dict())
 
     Returns:
         dict: {life_stage: nested components with per_turbine / full_farm / per_FU}

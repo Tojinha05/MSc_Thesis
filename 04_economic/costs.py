@@ -5,7 +5,7 @@
 #   - unit_costs.yaml: EUR/kg per component, EUR/kg per generator material,
 #     EUR/kW per rated power item
 #   - technical_output_<P>MW.py: one per target power, written by
-#     02_upscaling/export_masses.py to 03_environmental/inputs/ (COMPONENT_MASSES_KG, COMPONENT_MATERIALS_KG,
+#     02_upscaling/upscaled_parameters.py to 02_upscaling/ (COMPONENT_MASSES_KG, COMPONENT_MATERIALS_KG,
 #     MW_PER_TURBINE, N_TURBINES)
 #
 # Cost per turbine = sum of:
@@ -15,7 +15,7 @@
 # Components (or generator materials) without a unit cost are not costed and
 # are listed in not_costed_table().
 #
-# Run directly: python 04_economic/costs.py  (reads every 03_environmental/inputs/technical_output_<P>MW.py)
+# Run directly: python 04_economic/costs.py  (reads every 02_upscaling/technical_output_<P>MW.py)
 # =============================================================================
 
 import glob
@@ -28,8 +28,8 @@ import yaml
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 UNIT_COSTS_FILE  = os.path.join(_HERE, "unit_costs.yaml")
-# technical_output_<P>MW.py files (written once, next to the LCA inputs)
-TECHNICAL_OUTPUT_DIR = os.path.join(os.path.dirname(_HERE), "03_environmental", "inputs")
+# technical_output_<P>MW.py files (written by 02_upscaling)
+TECHNICAL_OUTPUT_DIR = os.path.join(os.path.dirname(_HERE), "02_upscaling")
 
 KW_PER_MW = 1000.0
 
@@ -62,7 +62,7 @@ def load_technical_output(path):
 def load_technical_outputs(folder=None):
     """
     Every exported technical_output_<P>MW.py of the folder (written by
-    05_run_model/run_upscaling.py), by rated power.
+    05_run_model/run_upscaled_parameters.py), by rated power.
 
     Returns:
         dict: {P_MW: technical output dict}, smallest P first
@@ -70,7 +70,7 @@ def load_technical_outputs(folder=None):
     paths = glob.glob(os.path.join(folder or TECHNICAL_OUTPUT_DIR, "technical_output_*MW.py"))
     if not paths:
         raise FileNotFoundError(f"No technical_output_<P>MW.py in {folder or TECHNICAL_OUTPUT_DIR}: "
-                                "run 05_run_model/run_upscaling.py first")
+                                "run 05_run_model/run_all.py first")
     techs = [load_technical_output(p) for p in paths]
     return {t["MW_PER_TURBINE"]: t for t in sorted(techs, key=lambda t: t["MW_PER_TURBINE"])}
 

@@ -1,8 +1,8 @@
 # =============================================================================
 # run_emissions.py — Wind farm emissions (GWP100) for every target power
 # =============================================================================
-# 1. Read the technical outputs: 03_environmental/inputs/technical_output_<P>MW.py
-#    (written by run_upscaling.py; turbine masses + ORBIT balance of plant)
+# 1. Read the technical outputs: 02_upscaling/technical_output_<P>MW.py
+#    (written by run_upscaled_parameters.py; turbine masses + ORBIT balance of plant)
 # 2. Load the ecoinvent database (cached) and check the UIDs of inventory_codes.yaml
 # 3. Run the LCA (life stages in STAGES) per rated power
 # 4. Print, for the whole farm:
@@ -10,7 +10,7 @@
 #    - per life stage, part and component, one table per rated power
 #    - a comparison between the first and the last rated power
 #
-# Run: python 05_run_model/run_emissions.py  (after run_upscaling.py)
+# Run: python 05_run_model/run_emissions.py  (after run_upscaled_parameters.py, or run_all.py)
 # =============================================================================
 
 import os
@@ -126,9 +126,7 @@ def main():
         print(f"  [WARNING] UID not in database: {name} ({stage}): {uid}")
 
     # 3. LCA per P
-    scenario = next(iter(techs.values()))["SCENARIO"]
-    lca = lca_runner.run_lca_for_powers(techs, diameters, ecoinvent_db, scenario,
-                                        stages=STAGES, verbose=False)
+    lca = lca_runner.run_lca_for_powers(techs, diameters, ecoinvent_db, stages=STAGES, verbose=False)
     df = labelled_results(lca["long"])
 
     # 4. Tables

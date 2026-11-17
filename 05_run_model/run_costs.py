@@ -1,12 +1,12 @@
 # =============================================================================
 # run_costs.py — Turbine cost per piece for every target power
 # =============================================================================
-# 1. Read the upscaled masses: 03_environmental/inputs/technical_output_<P>MW.py
-#    (written by run_upscaling.py)
+# 1. Read the upscaled masses: 02_upscaling/technical_output_<P>MW.py
+#    (written by run_upscaled_parameters.py)
 # 2. Cost every piece with a unit cost (04_economic/costs.py) per P
 # 3. Print the cost per piece, the totals and the masses without a unit cost
 #
-# Run: python 05_run_model/run_costs.py  (after run_upscaling.py)
+# Run: python 05_run_model/run_costs.py  (after run_upscaled_parameters.py, or run_all.py)
 # =============================================================================
 
 import importlib
