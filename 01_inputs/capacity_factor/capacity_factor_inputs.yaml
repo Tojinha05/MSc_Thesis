@@ -1,0 +1,30 @@
+# =============================================================================
+# capacity_factor_inputs.yaml — inputs of the capacity factor (INNWIND / DTU-EIC method)
+# =============================================================================
+# Turbine size (P, D, hub height) comes from 03_intermediate_results/upscaled_turbines.yaml,
+# the wind resource from 01_inputs/other_inputs.yaml > SITE (shared with ORBIT).
+# Defaults: INNWIND Excel model (Abrahamsen, 2020).
+# =============================================================================
+
+
+# Generic power curve, the same for every size (only the size changes).
+# Rated wind speed: where Cp_max x wind power reaches P / eta_full_load.
+POWER_CURVE:
+  cp_max:               0.478    # constant up to rated (INNWIND blade model 1)
+  eta_full_load:        0.92     # drivetrain efficiency at 100 % load
+  eta_10pct_load:       0.85     # drivetrain efficiency at 10 % load
+  cut_in_m_s:           4.0
+  cut_out_m_s:          30.0     # INNWIND default; 25 is more common today
+
+
+# Net farm CF = gross CF x (1 - wake) x (1 - electrical) x (1 - availability)
+LOSSES:
+  wake:                 0.09
+  electrical:           0.02     # array + export cables
+  availability:         innwind  # innwind: ~6 %, falls slightly with size; or a fixed fraction, e.g. 0.06
+  reliability_surcharge: 0.0     # INNWIND availability formula only
+
+
+NUMERICS:
+  bin_width_m_s:        1.0      # INNWIND uses 1 m/s bins
+  max_wind_speed_m_s:   40.0

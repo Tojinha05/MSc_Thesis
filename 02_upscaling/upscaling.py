@@ -1,31 +1,16 @@
 # =============================================================================
-# upscaling.py — Turbine size variables and component masses
+# upscaling.py — turbine size and component masses at a rated power P
 # =============================================================================
-# Re-evaluates the component mass laws at a new rated power P. The size of the
-# turbine at P (rotor diameter, rotor speed, torque, hub height, rated wind
-# speed) follows the SCALING rules (constant specific power, constant tip speed
-# and tip clearance, constant rated wind speed). The stored reference turbine of
-# the same power (REAL_RESULTS) can be used instead (TURBINE_SOURCE: reference). The
-# baseline turbine (parameters, component baseline masses, material mix) comes
-# from 01_inputs/baseline_turbine.yaml, the farm from 01_inputs/other_inputs.yaml;
-# the sizes to scale to, the size rules, the mass laws and the reference turbines
-# from 02_upscaling/upscaling_parameters.yaml.
-#
-# A component without a law in SCALING_LAWS is not upscaled: it keeps its
-# baseline mass at every P.
-#
-# File organisation:
-# 1. Input loading
-# 2. Size variables (D, omega, torque, hub height, rated wind speed)
-# 3. Mass law evaluation
-# 4. Component masses for one or many P
-# 4b. Reference turbine (TURBINE_SOURCE: reference)
-# 5. Group totals
-# 6. Tables for display
+# Size from fixed rules (constant specific power, tip speed and tip clearance), or
+# the real turbine when TURBINE_SOURCE: reference; masses from SCALING_LAWS:
+# m = m0 * f(x) / f(x0). Inputs: 01_inputs/*.yaml, 02_upscaling/upscaling_parameters.yaml.
 # =============================================================================
 
+import functools
+import importlib.util
 import math
 import os
+import sys
 
 import pandas as pd
 import yaml
@@ -39,10 +24,14 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INPUTS_DIR = os.path.join(_ROOT, "01_inputs")
 UPSCALING_DIR = os.path.dirname(os.path.abspath(__file__))
 INPUT_FILES = (
-    os.path.join(INPUTS_DIR, "baseline_turbine.yaml"),        # the IEA 15 MW baseline turbine: size, component masses, material mix
-    os.path.join(INPUTS_DIR, "other_inputs.yaml"),            # farm, site and installation vessel inputs
-    os.path.join(UPSCALING_DIR, "upscaling_parameters.yaml"), # target sizes, size rules, mass laws, reference turbines
+    os.path.join(INPUTS_DIR, "baseline_turbine_15MW.yaml"),   # IEA 15 MW baseline: size, component masses
+    os.path.join(INPUTS_DIR, "real_turbine_22MW.yaml"),       # IEA 22 MW real turbine (REAL_RESULTS)
+    os.path.join(INPUTS_DIR, "other_inputs.yaml"),            # farm, site, vessel fuel, material mix
+    os.path.join(UPSCALING_DIR, "upscaling_parameters.yaml"), # turbines to upscale, mass laws
 )
+
+# Capacity factor package: its power curve gives the rated wind speed
+CAPACITY_FACTOR_DIR = os.path.join(INPUTS_DIR, "capacity_factor")
 
 KW_PER_MW = 1000.0
 W_PER_KW  = 1000.0
@@ -58,9 +47,7 @@ TURBINE_GROUPS = ("rotor", "nacelle", "tower")
 
 def load_turbine_inputs(paths=None):
     """
-    Load the model inputs and merge them into one dict:
-    01_inputs/baseline_turbine.yaml, 01_inputs/other_inputs.yaml and
-    02_upscaling/upscaling_parameters.yaml.
+    Load the model inputs (INPUT_FILES) and merge them into one dict.
 
     Args:
         paths (list): optional alternative input files (default INPUT_FILES)
@@ -89,7 +76,7 @@ def _grouped(block):
 def component_list(inputs):
     """
     One record per component, joining COMPONENTS (group + baseline mass) and
-    BILL_OF_MATERIALS (material group) of baseline_turbine.yaml with
+    BILL_OF_MATERIALS (material group) of 01_inputs with
     SCALING_LAWS (mass law) of upscaling_parameters.yaml.
 
     Returns:
@@ -124,39 +111,50 @@ def component_list(inputs):
 # =============================================================================
 
 def rotor_diameter(P_kW, inputs):
-    """Rotor diameter (m) at power P_kW following SCALING.rotor_diameter_rule."""
+    """Rotor diameter (m) at power P_kW: constant specific power, D = D0 * sqrt(P / P0)."""
     base = inputs["BASELINE"]
-    rule = inputs["SCALING"]["rotor_diameter_rule"]
-    if rule == "constant_specific_power":
-        # Same rated power per swept area as the baseline turbine
-        return base["rotor_diameter_m"] * math.sqrt(P_kW / base["power_kW"])
-    raise ValueError(f"Unknown rotor_diameter_rule '{rule}'")
+    return base["rotor_diameter_m"] * math.sqrt(P_kW / base["power_kW"])
 
 
 def tip_speed(P_kW, inputs):
-    """Maximum tip speed (m/s) at power P_kW following SCALING.tip_speed_rule."""
-    rule = inputs["SCALING"]["tip_speed_rule"]
-    if rule == "constant":
-        return inputs["BASELINE"]["max_tip_speed_m_s"]
-    raise ValueError(f"Unknown tip_speed_rule '{rule}'")
+    """Maximum tip speed (m/s): the same as the baseline."""
+    return inputs["BASELINE"]["max_tip_speed_m_s"]
 
 
 def hub_height(D_m, inputs):
-    """Hub height (m) for rotor diameter D_m following SCALING.hub_height_rule."""
+    """Hub height (m): constant tip clearance, hub = D/2 + (hub0 - D0/2)."""
     base = inputs["BASELINE"]
-    rule = inputs["SCALING"]["hub_height_rule"]
-    if rule == "constant_tip_clearance":
-        # Same clearance between the lowest blade tip and the sea as the baseline turbine
-        return D_m / 2 + (base["hub_height_m"] - base["rotor_diameter_m"] / 2)
-    raise ValueError(f"Unknown hub_height_rule '{rule}'")
+    return D_m / 2 + (base["hub_height_m"] - base["rotor_diameter_m"] / 2)
 
 
-def rated_wind_speed(P_kW, inputs):
-    """Rated wind speed (m/s) at power P_kW following SCALING.rated_wind_speed_rule."""
-    rule = inputs["SCALING"]["rated_wind_speed_rule"]
-    if rule == "constant":
-        return inputs["BASELINE"]["rated_wind_speed_m_s"]
-    raise ValueError(f"Unknown rated_wind_speed_rule '{rule}'")
+def capacity_factor_package():
+    """The 01_inputs/capacity_factor package (loaded once from its folder)."""
+    name = "capacity_factor"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(
+            name, os.path.join(CAPACITY_FACTOR_DIR, "__init__.py"), submodule_search_locations=[CAPACITY_FACTOR_DIR])
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+@functools.lru_cache(maxsize=None)
+def _cf_inputs():
+    """capacity_factor_inputs.yaml (read once)."""
+    return capacity_factor_package().load_cf_inputs()
+
+
+def rated_wind_speed(P_kW, D_m, inputs):
+    """
+    Rated wind speed (m/s): where the generic power curve of
+    01_inputs/capacity_factor reaches the rated power, the same value the
+    capacity factor uses (10.72 m/s at constant specific power; the IEA 15 MW
+    report gives 10.59 m/s, BASELINE > rated_wind_speed_m_s).
+    """
+    cfp, cf = capacity_factor_package(), _cf_inputs()
+    turbine = cfp.TurbineInputs("", P_kW, D_m, 0.0, **cf.power_curve)
+    return float(cfp.rated_wind_speed(turbine, cf.site.air_density))
 
 
 def rotor_speed(P_kW, inputs):
@@ -182,8 +180,8 @@ def size_variables(P_MW, inputs, D_m=None):
     Args:
         P_MW (float): rated power (MW)
         inputs (dict): output of load_turbine_inputs()
-        D_m (float): optional given rotor diameter (m) instead of
-                     SCALING.rotor_diameter_rule; rotor speed and torque follow from it
+        D_m (float): optional given rotor diameter (m) instead of constant
+                     specific power (reference turbine); rotor speed and torque follow from it
 
     Returns:
         dict: P_MW, P_kW, D_m, specific_power_W_m2, tip_speed_m_s,
@@ -211,7 +209,7 @@ def size_variables(P_MW, inputs, D_m=None):
         "rpm":                 omega * 60 / (2 * math.pi),
         "torque_kNm":          torque,
         "hub_height_m":         hub_height(D, inputs),
-        "rated_wind_speed_m_s": rated_wind_speed(P_kW, inputs),
+        "rated_wind_speed_m_s": rated_wind_speed(P_kW, D, inputs),
     }
 
 
@@ -219,18 +217,32 @@ def size_variables(P_MW, inputs, D_m=None):
 # 3. Mass law evaluation
 # =============================================================================
 
-# Law driver → size_variables() key, and → BASELINE key (its baseline value x0)
+# Size variable → size_variables() key, and → BASELINE key (its baseline value x0)
 _DRIVERS       = {"P": "P_kW", "D": "D_m", "T": "torque_kNm"}
 _BASELINE_KEYS = {"P": "power_kW", "D": "rotor_diameter_m", "T": "rated_torque_kNm"}
 
-# Special drivers (SPECIAL_DRIVERS in upscaling_parameters.yaml) and the variable they use
-# (generator_torque: the product P·D, i.e. the torque at constant tip speed)
-_SPECIAL_VARIABLE = {"main_bearing": "D", "generator_torque": "P·D"}
+
+def _formula(law, inputs):
+    """COMPONENT_FORMULAS entry of a law whose driver is a component name, else None."""
+    if law["driver"] in _DRIVERS:
+        return None
+    formulas = inputs.get("COMPONENT_FORMULAS", {})
+    if law["driver"] not in formulas:
+        raise ValueError(f"Mass law driver '{law['driver']}' is neither P, D, T nor in COMPONENT_FORMULAS")
+    return formulas[law["driver"]]
 
 
-def _variable(law):
-    """Size variable of a law: its driver, or the variable of a special driver."""
-    return _SPECIAL_VARIABLE.get(law["driver"], law["driver"])
+def _variable(law, inputs):
+    """Size variable of a law: 'P', 'D', 'T' or 'P·D'."""
+    formula = _formula(law, inputs)
+    return law["driver"] if formula is None else formula["variable"]
+
+
+def _value(variable, sv):
+    """Value of a size variable in size_variables() sv."""
+    if variable == "P·D":
+        return sv["P_kW"] * sv["D_m"]
+    return sv[_DRIVERS[variable]]
 
 
 def _baseline_value(variable, inputs):
@@ -242,19 +254,16 @@ def _baseline_value(variable, inputs):
 
 
 def _shape(law, sv, inputs):
-    """Shape of a mass law at the size variables sv (the mass is proportional to it)."""
-    driver = law["driver"]
-    if driver in _DRIVERS:
-        return sv[_DRIVERS[driver]] ** law["exponent"]
-    if driver == "main_bearing":
-        p = inputs["SPECIAL_DRIVERS"]["main_bearing"]
-        D = sv["D_m"]
-        return (p["a"] * D - p["b"]) * D ** p["exponent"]
-    if driver == "generator_torque":
-        # INNWIND-EIC direct-drive generator: mass ∝ torque^exponent, torque ∝ P·D at constant tip speed
-        p = inputs["SPECIAL_DRIVERS"]["generator_torque"]
-        return (sv["P_kW"] * sv["D_m"]) ** p["exponent"]
-    raise ValueError(f"Unknown mass law driver '{driver}'")
+    """
+    Shape f of a mass law at the size variables sv (the mass is proportional to it):
+    x^exponent, or (a·x − b)·x^exponent for a component formula with a and b.
+    """
+    formula = _formula(law, inputs) or law
+    x = _value(_variable(law, inputs), sv)
+    shape = x ** formula["exponent"]
+    if "a" in formula:
+        shape *= formula["a"] * x - formula["b"]
+    return shape
 
 
 def baseline_size_variables(inputs):
@@ -295,18 +304,13 @@ def describe_rule(law, m0, inputs):
     """
     if law is None:
         return f"{_fmt(m0)} (not upscaled)"
-    driver = law["driver"]
-    x0 = _fmt(_baseline_value(_variable(law), inputs))
-    if driver in _DRIVERS:
-        return f"{_fmt(m0)}·({driver}/{x0})^{_fmt(law['exponent'])}"
-    if driver == "main_bearing":
-        p = inputs["SPECIAL_DRIVERS"]["main_bearing"]
-        return (f"{_fmt(m0)}·f(D)/f({x0}), f(D) = ({_fmt(p['a'])}·D − {_fmt(p['b'])})"
-                f"·D^{_fmt(p['exponent'])}")
-    if driver == "generator_torque":
-        p = inputs["SPECIAL_DRIVERS"]["generator_torque"]
-        return f"{_fmt(m0)}·(P·D/{x0})^{_fmt(p['exponent'])}"
-    return driver
+    formula = _formula(law, inputs) or law
+    var = _variable(law, inputs)
+    x0 = _fmt(_baseline_value(var, inputs))
+    if "a" in formula:
+        return (f"{_fmt(m0)}·f({var})/f({x0}), f({var}) = ({_fmt(formula['a'])}·{var} − "
+                f"{_fmt(formula['b'])})·{var}^{_fmt(formula['exponent'])}")
+    return f"{_fmt(m0)}·({var}/{x0})^{_fmt(formula['exponent'])}"
 
 
 def rule_parameters(law, m0, inputs):
@@ -318,11 +322,11 @@ def rule_parameters(law, m0, inputs):
     """
     if law is None:
         return {"driver": None, "variable": None, "anchor": None, "anchor_mass": m0, "exponent": None}
-    exponent = law.get("exponent", inputs["SPECIAL_DRIVERS"].get(law["driver"], {}).get("exponent"))
+    exponent = (_formula(law, inputs) or law)["exponent"]
     return {
         "driver":      law["driver"],
-        "variable":    _variable(law),
-        "anchor":      _baseline_value(_variable(law), inputs),
+        "variable":    _variable(law, inputs),
+        "anchor":      _baseline_value(_variable(law, inputs), inputs),
         "anchor_mass": m0,
         "exponent":    exponent,
     }
@@ -364,9 +368,14 @@ def component_masses(P_MW, inputs):
 
 
 def target_powers(inputs, override=None):
-    """List of target powers (MW): the override if given, else SCALING.target_power_MW."""
-    powers = override if override is not None else inputs["SCALING"]["target_power_MW"]
-    return [float(p) for p in powers]
+    """
+    Target powers (MW): the override if given, else the 15 MW baseline plus
+    UPSCALE_TO_MW, sorted and without repeats.
+    """
+    if override is not None:
+        return [float(p) for p in override]
+    baseline = inputs["BASELINE"]["power_kW"] / KW_PER_MW
+    return sorted({float(baseline), *(float(p) for p in inputs.get("UPSCALE_TO_MW") or [])})
 
 
 def run_upscaling(inputs, powers_MW=None):
@@ -375,7 +384,7 @@ def run_upscaling(inputs, powers_MW=None):
 
     Args:
         inputs (dict): output of load_turbine_inputs()
-        powers_MW (list): optional override of SCALING.target_power_MW
+        powers_MW (list): optional override of target_powers()
 
     Returns:
         DataFrame: concatenation of component_masses() for each P
@@ -427,8 +436,8 @@ def reference_turbine(P_MW, inputs):
     for name, ref in inputs.get("REAL_RESULTS", {}).items():
         if math.isclose(P_MW, ref["rated_power_MW"]):
             return {"name": name, **ref}
-    raise ValueError(f"No reference turbine stored for {P_MW:g} MW (02_upscaling/upscaling_parameters.yaml > "
-                     "REAL_RESULTS): TURBINE_SOURCE: reference needs one for every target power")
+    raise ValueError(f"No real turbine stored for {P_MW:g} MW (01_inputs, REAL_RESULTS): "
+                     "TURBINE_SOURCE: reference needs one for every target power")
 
 
 def _reference_value(ref, key, P_MW):
@@ -495,6 +504,16 @@ def reference_component_masses(P_MW, inputs):
 # 5. Group totals
 # =============================================================================
 
+def n_turbines(P_MW, inputs):
+    """Number of turbines in the farm: whole turbines, round(farm_capacity_MW / P_MW)."""
+    return round(inputs["FARM"]["farm_capacity_MW"] / P_MW)
+
+
+def farm_capacity_MW(P_MW, inputs):
+    """Installed farm capacity with whole turbines: N_TURBINES x P (e.g. 50 x 15 = 750 MW)."""
+    return n_turbines(P_MW, inputs) * P_MW
+
+
 def group_totals(comp_df, inputs):
     """
     Rotor / nacelle / tower / turbine mass per P, plus t/MW, N turbines and farm mass.
@@ -505,12 +524,11 @@ def group_totals(comp_df, inputs):
     Returns:
         DataFrame: one row per P
     """
-    farm_MW = inputs["FARM"]["farm_capacity_MW"]
     rows = []
     for P, df in comp_df.groupby("P_MW", sort=False):
         by_group = df.groupby("group")["mass_kg"].sum()
         turbine = sum(by_group.get(g, 0.0) for g in TURBINE_GROUPS)
-        n = farm_MW / P
+        n = n_turbines(P, inputs)
         rows.append({
             "P_MW":             P,
             "rotor_kg":         by_group.get("rotor", 0.0),
@@ -543,8 +561,16 @@ def inputs_overview_table(inputs):
 
 
 def scaling_settings_table(inputs):
-    """SCALING block as a two-column table."""
-    return pd.DataFrame([{"setting": k, "value": str(v)} for k, v in inputs["SCALING"].items()])
+    """Target powers, turbine source and the fixed size rules as a two-column table."""
+    rows = {
+        "target_power_MW":  target_powers(inputs),
+        "turbine_source":   turbine_source(inputs),
+        "rotor_diameter":   "constant specific power",
+        "max_tip_speed":    "constant",
+        "hub_height":       "constant tip clearance",
+        "rated_wind_speed": "from the power curve (01_inputs/capacity_factor)",
+    }
+    return pd.DataFrame([{"setting": k, "value": str(v)} for k, v in rows.items()])
 
 
 def component_rules_table(inputs):

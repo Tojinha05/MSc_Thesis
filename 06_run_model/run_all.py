@@ -1,0 +1,49 @@
+# =============================================================================
+# run_all.py — Run the whole model in the right order
+# =============================================================================
+# 1. run_upscaling.py               turbine upscaling -> 03_intermediate_results/upscaled_turbines.yaml
+# 2. run_capacity_factor.py         capacity factor per size (shown and saved to 07_outputs)
+# 3. 08_Orbit/thesis/run_orbit.py   ORBIT for every upscaled turbine (baseline and upscaled)
+#                                   -> 03_intermediate_results/export_from_orbit.yaml
+#                                   (skipped with --skip-orbit: reuse the last ORBIT results)
+# 4. run_upscaled_parameters.py     turbines + CF + ORBIT + farm inputs -> technical_output_<P>MW.py
+# 5. run_emissions.py               GWP100 per life stage, part and component
+# 6. run_costs.py                   turbine costs
+#
+# Every step runs as its own script (same output as running it alone) and the
+# run stops at the first step that fails.
+#
+# Run: python 06_run_model/run_all.py [--skip-orbit]
+# =============================================================================
+
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+STEPS = [
+    ("Upscaling",           os.path.join("06_run_model", "run_upscaling.py")),
+    ("Capacity factor",     os.path.join("06_run_model", "run_capacity_factor.py")),
+    ("ORBIT",               os.path.join("08_Orbit", "thesis", "run_orbit.py")),
+    ("Upscaled parameters", os.path.join("06_run_model", "run_upscaled_parameters.py")),
+    ("Emissions",           os.path.join("06_run_model", "run_emissions.py")),
+    ("Costs",               os.path.join("06_run_model", "run_costs.py")),
+]
+
+
+def main():
+    skip_orbit = "--skip-orbit" in sys.argv[1:]
+    for name, script in STEPS:
+        if name == "ORBIT" and skip_orbit:
+            print(f"\n##### {name}: skipped (--skip-orbit), using 03_intermediate_results/export_from_orbit.yaml")
+            continue
+        print(f"\n##### {name}: python {script}", flush=True)
+        result = subprocess.run([sys.executable, script], cwd=ROOT)
+        if result.returncode != 0:
+            sys.exit(f"[ERROR] {name} step failed ({script}); later steps not run.")
+    print("\n[OK] Whole model run.")
+
+
+if __name__ == "__main__":
+    main()

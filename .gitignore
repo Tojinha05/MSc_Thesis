@@ -4,7 +4,7 @@
 *Cumulative_LCIA*
 *ecoinvent*.xlsx
 *ecoinvent*.7z
-03_environmental/.cache/
+04_environmental/.cache/
 *.pkl
 
 # Python / Jupyter

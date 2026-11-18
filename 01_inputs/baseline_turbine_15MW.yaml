@@ -1,0 +1,39 @@
+# =============================================================================
+# baseline_turbine_15MW.yaml — IEA-15-240-RWT, the turbine every size is upscaled from
+# =============================================================================
+# Size: IEA 15 MW report (Gaertner et al., 2020). Masses: IEA GitHub tabular data
+# (IEA-15-240-RWT_tabular.xlsx), split like the IEA 22 MW report.
+# =============================================================================
+
+
+BASELINE:
+  name:                  "IEA-15-240-RWT"
+  power_kW:              15000
+  rotor_diameter_m:      240
+  max_tip_speed_m_s:     95
+  rated_torque_kNm:      21030      # generator design torque (Table 5-4); only used as a ratio
+  hub_height_m:          150
+  rated_wind_speed_m_s:  10.59      # IEA report value (theory). The model calculates 10.72 from the
+                                    # generic power curve (01_inputs/capacity_factor) and uses that;
+                                    # 10.59 is only used with TURBINE_SOURCE: reference
+  rated_rotor_speed_rpm: 7.56
+  drivetrain:            "direct drive (PMSG)"   # record only
+
+
+# Mass per turbine (kg). Substructure: designed by ORBIT.
+COMPONENTS:
+  rotor:
+    1.1 Blades (Rotor):                  203763    # 3 x 67.921 t
+    1.2 Hub (Rotor):                     69006     # hub + pitch system + spinner
+  nacelle:
+    1.3 Main Shaft (Nacelle):            15734
+    1.4 TDO Shaft Bearing (Nacelle):     48092     # upwind main bearing
+    1.5 SRB Shaft Bearing (Nacelle):     13479     # downwind main bearing
+    1.6 Turret (Nacelle):                10876
+    1.7 Generator Stator (Nacelle):      238490
+    1.8 Generator Rotor (Nacelle):       130349
+    1.9 Bedplate (Nacelle):              42274
+    1.11 Yaw System (Nacelle):           28188
+    1.12 Misc Equipment (Nacelle):       145519    # brake 24.3, converter 12.0, transformer 30.6, HVAC 9.4, platform 48.7, cover 20.6 t
+  tower:
+    1.13 Tower:                          853463    # incl. 7 % outfitting

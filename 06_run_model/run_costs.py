@@ -1,0 +1,67 @@
+# =============================================================================
+# run_costs.py — Turbine cost per piece for every target power
+# =============================================================================
+# 1. Read the upscaled masses: 03_intermediate_results/technical_output_<P>MW.py
+#    (written by run_upscaled_parameters.py)
+# 2. Cost every piece with a unit cost (05_economic/costs.py) per P
+# 3. Print the cost per piece, the totals and the masses without a unit cost
+#
+# Run: python 06_run_model/run_costs.py  (after run_upscaled_parameters.py, or run_all.py)
+# =============================================================================
+
+import importlib
+import os
+import sys
+
+import pandas as pd
+
+# Repo root: to load 05_economic (folder name starts with a digit)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+costs = importlib.import_module("05_economic.costs")
+
+# Names of the per-kW cost lines in the piece table
+PER_KW_LABELS = {"electrical": "Electrical (per kW)", "controls": "Controls (per kW)"}
+
+
+def piece_costs(techs, unit_costs):
+    """
+    Cost per turbine of every costed piece (rows) for every P (columns), EUR.
+    Generator materials are summed into their component.
+
+    Returns:
+        DataFrame: index = piece, columns = '<P> MW (EUR)', plus 'Change (%)'
+                   between the first and last P, and a 'Total' row
+    """
+    lines = pd.concat([costs.cost_table(tech, unit_costs) for tech in techs.values()], ignore_index=True)
+    lines["piece"] = lines["component"].replace(PER_KW_LABELS)
+    order = list(dict.fromkeys(lines["piece"]))
+    table = lines.pivot_table(index="piece", columns="P_MW", values="cost_per_turbine",
+                              aggfunc="sum", sort=False).reindex(order)
+    table.loc["Total"] = table.sum(axis=0)
+    first, last = table.columns[0], table.columns[-1]
+    table["Change (%)"] = (table[last] / table[first] - 1) * 100
+    table.columns = [f"{c:g} MW (EUR)" if isinstance(c, float) else c for c in table.columns]
+    return table
+
+
+def main():
+    unit_costs = costs.load_unit_costs()
+    techs = costs.load_technical_outputs()
+    print("[OK] Read masses for " + ", ".join(f"{P:g} MW" for P in techs))
+
+    table = piece_costs(techs, unit_costs)
+    summary = costs.cost_summary_table(techs, unit_costs)
+    not_costed = pd.concat([costs.not_costed_table(t, unit_costs) for t in techs.values()], ignore_index=True)
+
+    pd.set_option("display.width", 200)
+    print(f"\nCost per turbine per piece ({unit_costs['currency']} {unit_costs['price_year']}):")
+    print(table.to_string(float_format=lambda v: f"{v:,.1f}"))
+    print("\nTotals:")
+    print(summary.drop(columns=["currency", "price_year"]).to_string(index=False, float_format=lambda v: f"{v:,.1f}"))
+    print("\nNot costed (no unit cost), kg per turbine:")
+    print(not_costed.to_string(index=False, float_format=lambda v: f"{v:,.0f}"))
+
+
+if __name__ == "__main__":
+    main()

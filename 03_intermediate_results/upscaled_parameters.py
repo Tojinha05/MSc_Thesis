@@ -1,0 +1,387 @@
+# =============================================================================
+# upscaled_parameters.py — writes technical_output_<P>MW.py for 04 and 05
+# =============================================================================
+# Per target power: farm constants, capacity factor (01_inputs/capacity_factor),
+# turbine masses and materials (upscaled_turbines.yaml), ORBIT substructure,
+# cables, transport distance and installation days (export_from_orbit.yaml),
+# vessel fuel rates (other_inputs.yaml).
+# =============================================================================
+
+import datetime
+import glob
+import importlib
+import os
+import pprint
+import re
+import sys
+import warnings
+
+import pandas as pd
+import yaml
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Repo root: to load 02_upscaling (folder name starts with a digit)
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+up = importlib.import_module("02_upscaling")
+component_masses_flat, load_upscaled_turbines, turbine_fingerprint = (
+    up.component_masses_flat, up.load_upscaled_turbines, up.turbine_fingerprint)
+KW_PER_MW, farm_capacity_MW, n_turbines = up.upscaling.KW_PER_MW, up.farm_capacity_MW, up.n_turbines
+
+# Read from here by 04_environmental (inventory_masses.py) and 05_economic (costs.py)
+EXPORT_DIRS = (
+    os.path.dirname(os.path.abspath(__file__)),
+)
+# Exported file of one rated power, e.g. technical_output_15MW.py
+EXPORT_PATTERN = "technical_output_{P:g}MW.py"
+
+# ORBIT results (balance of plant), written by 08_Orbit/thesis/run_orbit.py
+ORBIT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_orbit.yaml")
+
+# Array cable sizes (mm2) with a leaf in 04_environmental (inventory_masses.py / inventory_codes.yaml)
+ARRAY_CABLE_SIZES_MM2 = (185, 630)
+
+# ORBIT installation phases, in order
+INSTALLATION_PHASES = ("MonopileInstallation", "ScourProtectionInstallation", "TurbineInstallation",
+                       "ArrayCableInstallation", "ExportCableInstallation", "OffshoreSubstationInstallation")
+# Vessel time exported (transit is not: it is in the Transport stage)
+INSTALLATION_TIME_KEYS = {"operating": "operating_h", "mobilization": "mobilization_h", "delay": "delay_h"}
+
+HOURS_PER_YEAR = 8760
+HOURS_PER_DAY = 24.0
+KG_PER_T = 1000.0
+
+
+# =============================================================================
+# Build the values
+# =============================================================================
+
+def capacity_factor_results(turbine):
+    """Capacity factor results of one upscaled turbine (gross and net CF, losses, AEP per turbine)."""
+    return up.upscaling.capacity_factor_package().capacity_factor(turbine["SIZE"])
+
+
+def energy_net_kwh(P_MW, capacity_factor, inputs):
+    """Net farm energy over the lifetime (kWh): N_TURBINES x P x CF x 8760 x lifetime."""
+    return (farm_capacity_MW(P_MW, inputs) * KW_PER_MW * capacity_factor
+            * HOURS_PER_YEAR * inputs["FARM"]["project_lifetime_y"])
+
+
+def load_orbit_export(path=None):
+    """03_intermediate_results/export_from_orbit.yaml, or None if ORBIT has not been run."""
+    path = path or ORBIT_EXPORT_FILE
+    if not os.path.isfile(path):
+        return None
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def orbit_results(P_MW, orbit=None):
+    """
+    Block of one turbine size ('15 MW', ...) in the ORBIT export, or None
+    with a warning if ORBIT was not run for this rated power (its ORBIT
+    values are then 0).
+    """
+    orbit = orbit if orbit is not None else load_orbit_export()
+    block = (orbit or {}).get(f"{P_MW:g} MW")
+    if block is None:
+        warnings.warn(f"No ORBIT results for {P_MW:g} MW in {os.path.basename(ORBIT_EXPORT_FILE)}: "
+                      "substructure, cables, transport distance and installation set to 0 "
+                      "(run 08_Orbit/thesis/run_orbit.py)", stacklevel=2)
+    return block
+
+
+def check_orbit_turbine(block, turbine, P_MW, inputs):
+    """
+    The ORBIT results must come from the current farm: the turbine id stored by
+    run_orbit.py must equal the id of the turbine in upscaled_turbines.yaml, and
+    ORBIT's number of turbines must equal N_TURBINES. Otherwise (the upscaling
+    or the farm size changed after ORBIT ran) the run stops instead of mixing
+    new inputs with old ORBIT results.
+
+    Raises:
+        ValueError: the ORBIT results are from another turbine or farm
+    """
+    if block is None:
+        return
+    rerun = "rerun 08_Orbit/thesis/run_orbit.py, or run_all.py without --skip-orbit"
+    if block["GENERAL"].get("upscaled_turbine_id") != turbine_fingerprint(turbine):
+        raise ValueError(f"The ORBIT results for {P_MW:g} MW in {os.path.basename(ORBIT_EXPORT_FILE)} "
+                         f"were computed for another upscaled turbine (the upscaling changed since ORBIT ran): {rerun}")
+    if block["GENERAL"]["n_turbines_orbit"] != n_turbines(P_MW, inputs):
+        raise ValueError(f"The ORBIT results for {P_MW:g} MW are for {block['GENERAL']['n_turbines_orbit']} turbines, "
+                         f"the farm has {n_turbines(P_MW, inputs)} (the farm size changed since ORBIT ran): {rerun}")
+
+
+def orbit_substructure_t(block):
+    """
+    Monopile and transition piece steel (t per turbine).
+
+    Args:
+        block (dict): orbit_results() of the rated power (None: 0)
+
+    Returns:
+        tuple: (monopile_t, transition_piece_t)
+    """
+    if block is None:
+        return 0.0, 0.0
+    sub = block["COMPONENTS"]["substructure"]
+    return sub["2.1 Monopile"] / KG_PER_T, sub["2.2 Transitioning piece"] / KG_PER_T
+
+
+def orbit_cables(block):
+    """
+    Cables of the farm. Array cables: length per size and linear density
+    (ORBIT t/km = kg/m); 0 for sizes ORBIT does not use. Export cables:
+    total mass (t).
+
+    Args:
+        block (dict): orbit_results() of the rated power (None: 0)
+
+    Returns:
+        tuple: ({size_mm2: length_km}, {size_mm2: kg_per_m}, export_mass_t)
+    Raises:
+        ValueError: ORBIT uses an array cable size with no LCA leaf
+    """
+    length_km = {s: 0.0 for s in ARRAY_CABLE_SIZES_MM2}
+    kg_per_m  = {s: 0.0 for s in ARRAY_CABLE_SIZES_MM2}
+    if block is None:
+        return length_km, kg_per_m, 0.0
+    for name, cable in block["ARRAY_CABLES"]["cables"].items():
+        size = cable["conductor_size_mm2"]
+        if size not in length_km:
+            raise ValueError(f"ORBIT array cable {name} ({size} mm2) has no LCA leaf: add the size to "
+                             "ARRAY_CABLE_SIZES_MM2 and to inventory_masses.py / inventory_codes.yaml")
+        length_km[size] += cable["length_km"]
+        kg_per_m[size] = float(cable["linear_density_t_per_km"])
+    return length_km, kg_per_m, float(block["EXPORT_CABLES"]["total_mass_t"])
+
+
+def vessel_type(agent):
+    """ORBIT agent -> vessel type of INSTALLATION_VESSEL_FUEL_T_PER_DAY ('Feeder 0' -> 'Feeder')."""
+    return re.sub(r"\s+\d+$", "", agent)
+
+
+def orbit_installation_days(block):
+    """
+    Vessel days per ORBIT installation phase and vessel type, whole farm:
+    operating, mobilization and delay (transit is in the Transport stage).
+
+    Args:
+        block (dict): orbit_results() of the rated power (None: no days)
+
+    Returns:
+        dict: {phase: {vessel_type: {"operating": days, "mobilization": days, "delay": days}}}
+    """
+    days = {ph: {} for ph in INSTALLATION_PHASES}
+    if block is None:
+        return days
+    for phase, res in block["INSTALLATION"]["phases"].items():
+        if phase not in days:
+            raise ValueError(f"ORBIT installation phase {phase} unknown: add it to INSTALLATION_PHASES "
+                             "and to inventory_masses.py")
+        for agent, hours in res["vessels"].items():
+            vessel = days[phase].setdefault(vessel_type(agent), {k: 0.0 for k in INSTALLATION_TIME_KEYS})
+            for key, col in INSTALLATION_TIME_KEYS.items():
+                vessel[key] += hours[col] / HOURS_PER_DAY
+    return days
+
+
+def installation_vessel_fuel(inputs, installation_days):
+    """
+    Fuel rate (t/day) per vessel type from 01_inputs/other_inputs.yaml >
+    INSTALLATION_VESSEL_FUEL_T_PER_DAY.
+
+    Raises:
+        ValueError: an ORBIT vessel has no fuel rate
+    """
+    rates = inputs["INSTALLATION_VESSEL_FUEL_T_PER_DAY"]
+    missing = sorted({v for vessels in installation_days.values() for v in vessels} - set(rates))
+    if missing:
+        raise ValueError(f"ORBIT vessel(s) {missing} have no fuel rate in other_inputs.yaml > "
+                         "INSTALLATION_VESSEL_FUEL_T_PER_DAY")
+    return {v: float(t) for v, t in rates.items()}
+
+
+def orbit_transport_distance_km(block):
+    """Installation port -> site distance (km); 0 if block is None."""
+    return 0.0 if block is None else float(block["TRANSPORT"]["distance_port_to_site_km"])
+
+
+def export_dict(inputs, turbine, P_MW):
+    """
+    All exported values for one rated power.
+
+    Args:
+        inputs (dict): output of load_turbine_inputs()
+        turbine (dict): the upscaled turbine of this power (load_upscaled_turbines())
+        P_MW (float): rated power to export
+
+    Returns:
+        dict: {VARIABLE_NAME: value}
+    """
+    farm = inputs["FARM"]
+    cf = capacity_factor_results(turbine)["cf_farm_net"]
+    orbit = orbit_results(float(P_MW))
+    check_orbit_turbine(orbit, turbine, P_MW, inputs)
+    monopile_t, tp_t = orbit_substructure_t(orbit)
+    array_km, array_kgm, export_t = orbit_cables(orbit)
+    cables = {}
+    cables.update({f"ARRAY_CABLE_{s}MM2_LENGTH_KM": km for s, km in array_km.items()})
+    cables.update({f"CABLE_KGM_{s}MM2": kgm for s, kgm in array_kgm.items()})
+    cables["EXPORT_CABLE_MASS_T"] = export_t
+    installation_days = orbit_installation_days(orbit)
+    return {
+        "N_TURBINES":             n_turbines(P_MW, inputs),
+        "MW_PER_TURBINE":         float(P_MW),
+        "ROTOR_DIAMETER_M":       turbine["SIZE"]["rotor_diameter_m"],
+        "TOTAL_FARM_SIZE_MW":     float(farm_capacity_MW(P_MW, inputs)),
+        "CAPACITY_FACTOR":        cf,
+        "LIFETIME_YEARS":         farm["project_lifetime_y"],
+        "ENERGY_NET_KWH":         energy_net_kwh(P_MW, cf, inputs),
+        "COMPONENT_MASSES_KG":    component_masses_flat(turbine),
+        "COMPONENT_MATERIALS_KG": turbine["MATERIALS"],
+        "SUBSTRUCTURE_MONOPILE_STEEL_T":   monopile_t,
+        "SUBSTRUCTURE_TRANSITION_STEEL_T": tp_t,
+        **cables,
+        "VESSEL_TRANSPORT_DISTANCE_KM":    orbit_transport_distance_km(orbit),
+        "INSTALLATION_DAYS":               installation_days,
+        "INSTALLATION_VESSEL_FUEL_T_PER_DAY": installation_vessel_fuel(inputs, installation_days),
+    }
+
+
+def exports_by_power(inputs, turbines=None):
+    """
+    export_dict() for every upscaled turbine.
+
+    Args:
+        turbines (dict): load_upscaled_turbines() (default: read the file)
+
+    Returns:
+        dict: {P_MW: export dict}
+    """
+    turbines = turbines if turbines is not None else load_upscaled_turbines()
+    return {P: export_dict(inputs, t, P) for P, t in turbines.items()}
+
+
+# =============================================================================
+# Write the files
+# =============================================================================
+
+def _render(tech, inputs, P_MW):
+    """Text of the exported file."""
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    lines = [
+        "# =============================================================================",
+        f"# {EXPORT_PATTERN.format(P=P_MW)} -- AUTO-GENERATED by 03_intermediate_results/upscaled_parameters.py ({now})",
+        "# Do not edit. Re-run: python 06_run_model/run_upscaled_parameters.py (or run_all.py)",
+        "# =============================================================================",
+        "",
+        "# General",
+        f"N_TURBINES              = {tech['N_TURBINES']!r}   # round(farm_capacity_MW / P_MW)",
+        f"MW_PER_TURBINE          = {tech['MW_PER_TURBINE']!r}",
+        f"ROTOR_DIAMETER_M        = {tech['ROTOR_DIAMETER_M']!r}",
+        f"TOTAL_FARM_SIZE_MW      = {tech['TOTAL_FARM_SIZE_MW']!r}   # N_TURBINES x P_MW",
+        f"CAPACITY_FACTOR         = {tech['CAPACITY_FACTOR']!r}   # net farm CF (01_inputs/capacity_factor)",
+        f"LIFETIME_YEARS          = {tech['LIFETIME_YEARS']!r}",
+        f"ENERGY_NET_KWH          = {tech['ENERGY_NET_KWH']!r}   # farm_kW x CF x 8760 x lifetime",
+        "",
+        "# Turbine: kg per turbine",
+        "COMPONENT_MASSES_KG = " + pprint.pformat(tech["COMPONENT_MASSES_KG"], indent=4, width=100, sort_dicts=False),
+        "",
+        "COMPONENT_MATERIALS_KG = " + pprint.pformat(tech["COMPONENT_MATERIALS_KG"], indent=4, width=100, sort_dicts=False),
+        "",
+        "# Substructure (ORBIT): steel, t per turbine",
+        f"SUBSTRUCTURE_MONOPILE_STEEL_T   = {tech['SUBSTRUCTURE_MONOPILE_STEEL_T']!r}",
+        f"SUBSTRUCTURE_TRANSITION_STEEL_T = {tech['SUBSTRUCTURE_TRANSITION_STEEL_T']!r}",
+        "",
+        "# Cables (ORBIT), whole farm: array length (km) and kg/m per size, export mass (t)",
+        *[f"{f'ARRAY_CABLE_{s}MM2_LENGTH_KM':<31} = {tech[f'ARRAY_CABLE_{s}MM2_LENGTH_KM']!r}"
+          for s in ARRAY_CABLE_SIZES_MM2],
+        *[f"{f'CABLE_KGM_{s}MM2':<31} = {tech[f'CABLE_KGM_{s}MM2']!r}" for s in ARRAY_CABLE_SIZES_MM2],
+        f"{'EXPORT_CABLE_MASS_T':<31} = {tech['EXPORT_CABLE_MASS_T']!r}",
+        "",
+        "# Transport (ORBIT): installation port -> site (km)",
+        f"VESSEL_TRANSPORT_DISTANCE_KM    = {tech['VESSEL_TRANSPORT_DISTANCE_KM']!r}",
+        "",
+        "# Installation (ORBIT), whole farm: vessel days per phase (transit excluded); fuel t/day (placeholders)",
+        "INSTALLATION_DAYS = " + pprint.pformat(tech["INSTALLATION_DAYS"], indent=4, width=100, sort_dicts=False),
+        "",
+        "INSTALLATION_VESSEL_FUEL_T_PER_DAY = " + pprint.pformat(tech["INSTALLATION_VESSEL_FUEL_T_PER_DAY"],
+                                                                indent=4, width=100, sort_dicts=False),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def write_exports(inputs, turbines=None, dirs=None):
+    """
+    Write technical_output_<P>MW.py for every upscaled turbine to every folder
+    in EXPORT_DIRS. Exported files of earlier runs (other powers) are removed
+    first, so the folders hold exactly the current target powers.
+
+    Args:
+        turbines (dict): load_upscaled_turbines() (default: read the file)
+        dirs (list): output folders; defaults to EXPORT_DIRS
+
+    Returns:
+        list: paths written
+    """
+    paths = []
+    for folder in (dirs or EXPORT_DIRS):
+        for old in glob.glob(os.path.join(folder, "technical_output*.py")):
+            os.remove(old)
+        for P, tech in exports_by_power(inputs, turbines).items():
+            path = os.path.join(folder, EXPORT_PATTERN.format(P=P))
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(_render(tech, inputs, P))
+            paths.append(path)
+    return paths
+
+
+# =============================================================================
+# Tables for display
+# =============================================================================
+
+def farm_constants_table(inputs, turbines=None):
+    """
+    Farm and energy constants for each upscaled turbine.
+
+    Args:
+        turbines (dict): load_upscaled_turbines() (default: read the file)
+
+    Returns:
+        DataFrame: P_MW, n_turbines, farm_capacity_MW, capacity_factor, lifetime_y, energy_net_kWh
+    """
+    turbines = turbines if turbines is not None else load_upscaled_turbines()
+    rows = []
+    for P, t in turbines.items():
+        cf = capacity_factor_results(t)["cf_farm_net"]
+        rows.append({
+            "P_MW":             P,
+            "n_turbines":       n_turbines(P, inputs),
+            "farm_capacity_MW": farm_capacity_MW(P, inputs),
+            "capacity_factor":  cf,
+            "lifetime_y":       inputs["FARM"]["project_lifetime_y"],
+            "energy_net_kWh":   energy_net_kwh(P, cf, inputs),
+        })
+    return pd.DataFrame(rows)
+
+
+def export_general_table(tech):
+    """Scalar values of an export (general constants)."""
+    return pd.DataFrame([{"variable": k, "value": v} for k, v in tech.items() if not isinstance(v, dict)])
+
+
+def export_component_table(tech):
+    """
+    One row per component: whole mass and its material split (kg per turbine).
+    Components without a split have blank material columns.
+
+    Returns:
+        DataFrame
+    """
+    df = pd.DataFrame(tech["COMPONENT_MATERIALS_KG"]).T
+    df = df.reindex(list(tech["COMPONENT_MASSES_KG"]))
+    df.insert(0, "Total (kg)", pd.Series(tech["COMPONENT_MASSES_KG"]))
+    return df

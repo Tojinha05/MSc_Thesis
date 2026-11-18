@@ -1,22 +1,12 @@
 # =============================================================================
-# materials.py — Component masses × BoM shares → material masses per component
+# materials.py — component masses x BILL_OF_MATERIALS shares -> material masses
 # =============================================================================
-# Each component inherits the material mix of its BoM group
-# (BILL_OF_MATERIALS in baseline_turbine.yaml). A component in no BoM group
-# has no material split: only its whole mass is exported.
-#
-# Documented assumption: every part inherits its group's mix (e.g. the bedplate
-# carries 0.5 % NdFeB). Group totals are unaffected.
-#
-# File organisation:
-# 1. BoM shares (with "Unspecified" remainder)
-# 2. Material masses per component
-# 3. Checks and views
+# Every component takes the mix of its BoM group; the rest to 100 % is "Unspecified".
 # =============================================================================
 
 import pandas as pd
 
-from .upscaling import KG_PER_T
+from .upscaling import KG_PER_T, n_turbines
 
 
 # Percent → fraction
@@ -72,11 +62,6 @@ def bom_shares_table(inputs):
 # =============================================================================
 # 2. Material masses per component
 # =============================================================================
-
-def n_turbines(P_MW, inputs):
-    """Number of turbines in the farm, not rounded (farm_capacity_MW / P_MW)."""
-    return inputs["FARM"]["farm_capacity_MW"] / P_MW
-
 
 def turbine_inventory(comp_df, inputs):
     """

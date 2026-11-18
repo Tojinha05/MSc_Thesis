@@ -1,110 +1,63 @@
 # =============================================================================
-# upscaling_parameters.yaml — target sizes, size rules, mass scaling laws and
-# reference turbines (the farm and site inputs are in 01_inputs/other_inputs.yaml)
+# upscaling_parameters.yaml — which turbines to upscale, and the mass laws
 # =============================================================================
 
 
+# Turbines to upscale from the 15 MW baseline (MW). The 15 MW baseline is always included.
+UPSCALE_TO_MW: [22]
 
-# =========================================================================
-# TURBINE SOURCE — which turbine the rest of the model uses (ORBIT, 03, 04)
-# =========================================================================
-#   upscaled:  sizes from the SCALING rules and masses from the mass laws (below)
-#   reference: sizes and component masses of the stored reference turbine of the
-#              same rated power (REAL_RESULTS; the baseline for 15 MW), with the
-#              material mix of BILL_OF_MATERIALS. Stops with an error if a target
-#              power has no reference turbine, or the reference misses a value.
-# The upscaled turbine is always calculated (and compared in run_validation.py).
-TURBINE_SOURCE: upscaled        # upscaled | reference
+# upscaled: sizes and masses from the rules and laws below (the thesis approach)
+# reference: the real turbine of the same power (01_inputs/real_turbine_22MW.yaml)
+TURBINE_SOURCE: upscaled
 
 
-# =========================================================================
-# SCALING SETTINGS — sizes of the upscaled turbine, calculated from P
-# =========================================================================
-#   D = D_base * sqrt(P / P_base) (constant specific power), max tip speed as the
-#   baseline, hub = D/2 + (hub_base - D_base/2) (same blade-tip clearance),
-#   rated wind speed as the baseline (same specific power)
-SCALING:
-  target_power_MW: [15, 22]
-  rotor_diameter_rule: constant_specific_power   # D = D_base * sqrt(P / P_base)
-  tip_speed_rule: constant                       # same max tip speed as the baseline
-  hub_height_rule: constant_tip_clearance        # same blade-tip clearance as the baseline (used by ORBIT)
-  rated_wind_speed_rule: constant                # same as the baseline (used by ORBIT)
+# Size of an upscaled turbine (fixed rules, in upscaling.py):
+#   rotor diameter:    constant specific power, D = D0 * sqrt(P / P0)
+#   max tip speed:     same as the baseline
+#   hub height:        constant tip clearance, hub = D/2 + (hub0 - D0/2)
+#   rated wind speed:  where the power curve reaches P (01_inputs/capacity_factor)
 
 
-# =====================================================================
-# MASS SCALING LAWS - mass = m0 * shape(x) / shape(x0)
-# =====================================================================
-
-# Laws of the INNWIND-EIC scaling model (Abrahamsen, 2020), as exponents anchored
-# at the IEA 15 MW baseline masses (m = m0 * shape(x) / shape(x0)).
-# P = rated power [MW], D = rotor diameter [m], T = rated torque.
-# EXCEPTIONS (to review): 1.1 Blades and 1.13 Tower still use Harden (2025), DTU
-# MSc thesis; INNWIND gives blade ∝ P^(3/2) and tower ∝ P^(2.5/2).
-# 1.12 Misc Equipment (brake + nacelle cover): Harden's P^1.5 kept for now; INNWIND
-# gives brake ∝ P^(3/2) and nacelle cover ∝ P^(2/2).
-# Components without a law are not upscaled: they keep their baseline mass
-# (1.6 Turret and 1.10 Flange are not in the INNWIND model).
-
+# Mass laws: m = m0 * f(x) / f(x0), anchored at the baseline (x0, m0).
+# Driver P = rated power, D = rotor diameter, T = rated torque: f = x^exponent.
+# Driver = a component name: its formula in COMPONENT_FORMULAS. No law: baseline
+# mass at every P.
+# Sources: INNWIND (Abrahamsen, 2020); Harden (2025) where marked.
 SCALING_LAWS:
   rotor:
-    1.1 Blades (Rotor):                {driver: D, exponent: 2.32}     # Harden eq 6.3 (TO REVIEW; INNWIND: P^1.5)
-    1.2 Hub (Rotor):                   {driver: P, exponent: 1.15}     # INNWIND: hub and pitch mechanism ∝ P^(2.3/2)
+    1.1 Blades (Rotor):                {driver: D, exponent: 2.32}         # Harden; INNWIND: P^1.5
+    1.2 Hub (Rotor):                   {driver: P, exponent: 1.15}
   nacelle:
-    1.3 Main Shaft (Nacelle):          {driver: P, exponent: 1.5}      # INNWIND low speed shaft ∝ P^(3/2) (= Harden eq 6.7)
-    1.4 TDO Shaft Bearing (Nacelle):   {driver: main_bearing}          # INNWIND main bearing (= Harden eq 6.8)
-    1.5 SRB Shaft Bearing (Nacelle):   {driver: main_bearing}          # INNWIND main bearing (= Harden eq 6.8)
-    # 1.6 Turret (Nacelle):            no law (not in INNWIND)
-    1.7 Generator Stator (Nacelle):    {driver: generator_torque}      # INNWIND direct-drive generator ∝ T^0.606
-    1.8 Generator Rotor (Nacelle):     {driver: generator_torque}      # INNWIND direct-drive generator ∝ T^0.606
-    1.9 Bedplate (Nacelle):            {driver: D, exponent: 1.953}    # INNWIND bedplate ∝ D^1.953 (= Harden eq 6.9)
-    # 1.10 Flange (Nacelle):           no law (not in INNWIND)
-    1.11 Yaw System (Nacelle):         {driver: D, exponent: 3.314}    # INNWIND yaw system ∝ D^3.314 (= Harden eq 6.13)
-    1.12 Misc Equipment (Nacelle):     {driver: P, exponent: 1.5}      # brake + cover, Harden eq 6.10-6.11 (TO REVIEW)
+    1.3 Main Shaft (Nacelle):          {driver: P, exponent: 1.5}
+    1.4 TDO Shaft Bearing (Nacelle):   {driver: 1.4 TDO Shaft Bearing (Nacelle)}
+    1.5 SRB Shaft Bearing (Nacelle):   {driver: 1.5 SRB Shaft Bearing (Nacelle)}
+    # 1.6 Turret (Nacelle):            no law
+    1.7 Generator Stator (Nacelle):    {driver: 1.7 Generator Stator (Nacelle)}
+    1.8 Generator Rotor (Nacelle):     {driver: 1.8 Generator Rotor (Nacelle)}
+    1.9 Bedplate (Nacelle):            {driver: D, exponent: 1.953}
+    1.11 Yaw System (Nacelle):         {driver: D, exponent: 3.314}
+    1.12 Misc Equipment (Nacelle):     {driver: P, exponent: 1.5}          # Harden (brake + cover)
   tower:
-    1.13 Tower:                        {driver: D, exponent: 2.25}     # Harden eq 6.2 (TO REVIEW; INNWIND: P^1.25)
+    1.13 Tower:                        {driver: D, exponent: 2.25}         # Harden; INNWIND: P^1.25
 
 
-# Special drivers: shape f(...) used instead of a power law
-SPECIAL_DRIVERS:
-  main_bearing: {a: 0.013333333333333334, b: 0.033, exponent: 2.5}   # f(D) = (a·D - b)·D^exponent, ...
-  generator_torque: {exponent: 0.606}   # added from INNWIND: f(P, D) = (P·D)^exponent, torque T = P/Ω ∝ P·D at constant tip speed
+# Component formulas: f(x) = (a·x - b)·x^exponent, or x^exponent without a and b.
+# x = variable (P·D: torque at constant tip speed).
+COMPONENT_FORMULAS:
+  1.4 TDO Shaft Bearing (Nacelle):   {variable: D,   a: 0.013333333333333334, b: 0.033, exponent: 2.5}
+  1.5 SRB Shaft Bearing (Nacelle):   {variable: D,   a: 0.013333333333333334, b: 0.033, exponent: 2.5}
+  1.7 Generator Stator (Nacelle):    {variable: P·D, exponent: 0.606}
+  1.8 Generator Rotor (Nacelle):     {variable: P·D, exponent: 0.606}
 
-# =========================================================================
-# REAL RESULTS — known reference turbines: size and component masses (kg), used
-# to validate the upscaling and as the turbine when TURBINE_SOURCE: reference
-# =========================================================================
-REAL_RESULTS:
-  IEA 10 MW:
-    rated_power_MW: 10
-    rotor_diameter_m: 198
-    components:
-      rotor:
-        1.1 Blades (Rotor):                  143100    # 3 x 47.7 t
-  IEA 22 MW:
-    # IEA Wind 22 MW RWT report (DTU Wind E-0243); values as in
-    # IEA_15MW_22MW_reference_turbines.xlsx (sheet IEA 22MW)
-    rated_power_MW: 22
-    rotor_diameter_m: 284               # Table 1, p.6
-    hub_height_m: 170                   # Table 1, p.6
-    rated_wind_speed_m_s: 11.0          # Table 1, p.6
-    rated_rotor_speed_rpm: 7.061        # Table 1, p.6
-    max_tip_speed_m_s: 105              # Table 1, p.6
-    rated_torque_kNm: 31465             # Table 2, p.9 (generator, Table 9: 30.56 MN·m)
-    water_depth_m: 34                   # design depth of the reference turbine (Section 4); NOT used, site depth is in 01_inputs/other_inputs.yaml
-    components:
-      rotor:
-        1.1 Blades (Rotor):                  246903    # 3 x 82.301 t (Table 1), excl. ~5 % adhesives (p.9)
-        1.2 Hub (Rotor):                     120000    # hub system (hub + pitch + spinner), Table 11
-      nacelle:
-        1.3 Main Shaft (Nacelle):            4100      # Table 11
-        1.4 TDO Shaft Bearing (Nacelle):     42600     # upwind bearing (CARB), Table 11
-        1.5 SRB Shaft Bearing (Nacelle):     12400     # downwind bearing (SRB), Table 11
-        1.6 Turret (Nacelle):                6000      # Table 11
-        1.7 Generator Stator (Nacelle):      254000    # Table 11 (generator total 508 t; Table 9 estimate 504.93 t)
-        1.8 Generator Rotor (Nacelle):       254000    # Table 11
-        1.9 Bedplate (Nacelle):              75100     # Table 11
-        1.10 Flange (Nacelle):               0         # no flange in Table 11: its items sum to the reported 821.2 t nacelle (excl. hub, yaw)
-        1.11 Yaw System (Nacelle):           37500     # Table 11 (Section 3.4 text gives 28.741 t)
-        1.12 Misc Equipment (Nacelle):       172600    # Table 11: brake 39.2 + converter 17.4 + transformer 44.0 + HVAC 12.8 + platform 41.4 + cover 17.8 t
-      tower:
-        1.13 Tower:                          1684180   # 1,574 t reported without outfitting (Table 1) + 7 % outfitting, as the 15 MW tower
+
+# Components compared together in run_validation.py
+VALIDATION_GROUPS:
+  Blades:                     [1.1 Blades (Rotor)]
+  Hub system:                 [1.2 Hub (Rotor)]
+  Shaft, bearings, turret:    [1.3 Main Shaft (Nacelle), 1.4 TDO Shaft Bearing (Nacelle), 1.5 SRB Shaft Bearing (Nacelle),
+                               1.6 Turret (Nacelle)]
+  Generator:                  [1.7 Generator Stator (Nacelle), 1.8 Generator Rotor (Nacelle)]
+  Bedplate:                   [1.9 Bedplate (Nacelle)]
+  Yaw system:                 [1.11 Yaw System (Nacelle)]
+  Misc equipment:             [1.12 Misc Equipment (Nacelle)]
+  Tower:                      [1.13 Tower]

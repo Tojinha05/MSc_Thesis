@@ -1,0 +1,36 @@
+# =============================================================================
+# real_turbine_22MW.yaml — IEA 22 MW reference turbine (real design, not upscaled)
+# =============================================================================
+# Zahle et al., 2024 (DTU Wind E-0243): Table 1 (size), Table 11 (masses).
+# Used to compare with the upscaled 22 MW (run_validation.py, run_mass_curves.py),
+# and as the 22 MW turbine when TURBINE_SOURCE: reference (upscaling_parameters.yaml).
+# =============================================================================
+
+
+REAL_RESULTS:
+  IEA 22 MW:
+    rated_power_MW:        22
+    rotor_diameter_m:      284
+    hub_height_m:          170
+    rated_wind_speed_m_s:  11.0
+    rated_rotor_speed_rpm: 7.061
+    max_tip_speed_m_s:     105
+    rated_torque_kNm:      30560    # generator torque (Table 9), as the baseline
+    water_depth_m:         34       # not used (site depth: other_inputs.yaml)
+    # Mass per turbine (kg)
+    components:
+      rotor:
+        1.1 Blades (Rotor):                  246903    # 3 x 82.301 t, excl. ~5 % adhesives
+        1.2 Hub (Rotor):                     120000    # hub 40 + pitch 78 + spinner 3 t
+      nacelle:
+        1.3 Main Shaft (Nacelle):            4100
+        1.4 TDO Shaft Bearing (Nacelle):     42600
+        1.5 SRB Shaft Bearing (Nacelle):     12400
+        1.6 Turret (Nacelle):                6000
+        1.7 Generator Stator (Nacelle):      254000    # Table 11 splits 508 t 50/50
+        1.8 Generator Rotor (Nacelle):       254000
+        1.9 Bedplate (Nacelle):              75100
+        1.11 Yaw System (Nacelle):           37500
+        1.12 Misc Equipment (Nacelle):       172600    # brake 39.2, converter 17.4, transformer 44.0, HVAC 12.8, platform 41.4, cover 17.8 t
+      tower:
+        1.13 Tower:                          1684180   # 1,574 t + 7 % outfitting, as the baseline
