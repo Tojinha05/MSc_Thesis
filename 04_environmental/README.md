@@ -16,10 +16,12 @@ three scopes: **per turbine**, **full farm**, and **per functional unit** (1 kWh
 | | Substructure (monopile, transition piece) | ORBIT |
 | | Array cables (185 and 630 mm², 66 kV), export cables | ORBIT length / mass × material fractions (`config.yaml`) |
 | | Offshore and onshore substation | special course tonnages (`config.yaml`), 748 MW farm, not upscaled |
-| **Transport** | Turbine, substructure, array and export cables, offshore substation | mass × ORBIT port → site distance (t·km) |
-| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days × fuel rate (`01_inputs/other_inputs.yaml`, placeholders) × 42.7 MJ/kg |
+| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days (operating + transit port ↔ site) × fuel rate (`01_inputs/other_inputs.yaml`, placeholders) × 42.7 MJ/kg |
 
-Manufacturing, O&M, Decommissioning and End of life are still commented out
+Transport is reserved for ground transport (factory → port), not modelled yet: vessel sailing
+between port and site is part of Installation.
+
+Manufacturing, Transport (ground), O&M, Decommissioning and End of life are still commented out
 ("DISABLED for now") in `inputs/inventory_codes.yaml` and `inventory_masses.py`.
 
 ---
@@ -39,7 +41,7 @@ masses are **built from `inventory_codes.yaml`**, so both trees always have the 
 
 | File | Role |
 |---|---|
-| `03_intermediate_results/technical_output_<P>MW.py` | One per target power, **generated** by `06_run_model/run_upscaled_parameters.py` from the upscaled turbines, the ORBIT results and `01_inputs/other_inputs.yaml` (also read by `05_economic/`). Turbine: `COMPONENT_MASSES_KG`, `COMPONENT_MATERIALS_KG`. From ORBIT: `SUBSTRUCTURE_*_STEEL_T`, `ARRAY_CABLE_<size>MM2_LENGTH_KM`, `CABLE_KGM_<size>MM2`, `EXPORT_CABLE_MASS_T`, `VESSEL_TRANSPORT_DISTANCE_KM`, `INSTALLATION_DAYS`; plus `INSTALLATION_VESSEL_FUEL_T_PER_DAY`. Do not edit by hand. |
+| `03_intermediate_results/technical_output_<P>MW.py` | One per target power, **generated** by `06_run_model/run_upscaled_parameters.py` from the upscaled turbines, the ORBIT results and `01_inputs/other_inputs.yaml` (also read by `05_economic/`). Turbine: `COMPONENT_MASSES_KG`, `COMPONENT_MATERIALS_KG`. From ORBIT: `SUBSTRUCTURE_*_STEEL_T`, `ARRAY_CABLE_<size>MM2_LENGTH_KM`, `CABLE_KGM_<size>MM2`, `EXPORT_CABLE_MASS_T`, `INSTALLATION_DAYS`; plus `INSTALLATION_VESSEL_FUEL_T_PER_DAY`. Do not edit by hand. |
 | `inputs/inventory_codes.yaml` | Leaf → ecoinvent UID, for Materials (all parts), Transport and Installation. |
 | `inputs/config.yaml` | Ecoinvent file settings, `IMPACT_COLUMNS`, cable material fractions, offshore and onshore substation tonnages, fuel energy content and the vessel time counted for installation fuel. |
 | `inventory_masses.py` | Leaf → quantity, `build_inventory_masses(tech)` so `06_run_model/` can run several turbine sizes. |

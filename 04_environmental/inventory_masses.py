@@ -12,8 +12,9 @@
 #
 # Life stages run for now: Materials (turbine; substructure and cables from
 # ORBIT through technical_output; offshore and onshore substations from
-# config.yaml), Transport and Installation (ORBIT vessel days x fuel rate).
-# The other life stages are kept commented out
+# config.yaml) and Installation (ORBIT vessel days, transit included, x fuel rate).
+# Transport is reserved for ground transport (not modelled yet). The other life
+# stages are kept commented out
 # ("DISABLED for now") to be reintegrated one at a time.
 #
 # Materials > "1. Wind Turbine":
@@ -78,6 +79,9 @@ OSS_ORGANIC_MATERIALS_T        = _cfg["OSS_ORGANIC_MATERIALS_T"]
 OSS_CERAMIC_GLASS_T            = _cfg["OSS_CERAMIC_GLASS_T"]
 OSS_CONCRETE_T                 = _cfg["OSS_CONCRETE_T"]
 OSS_SF6_GAS_T                  = _cfg["OSS_SF6_GAS_T"]
+OSS_ELECTRONICS_T              = _cfg["OSS_ELECTRONICS_T"]
+OSS_ELECTRICS_T                = _cfg["OSS_ELECTRICS_T"]
+OSS_NOT_SPECIFIED_T            = _cfg["OSS_NOT_SPECIFIED_T"]
 OSS_LUBRICANTS_T               = _cfg["OSS_LUBRICANTS_T"]
 ONS_STEEL_UNALLOYED_T          = _cfg["ONS_STEEL_UNALLOYED_T"]
 ONS_STEEL_HIGHLY_ALLOYED_T     = _cfg["ONS_STEEL_HIGHLY_ALLOYED_T"]
@@ -90,6 +94,9 @@ ONS_ORGANIC_MATERIALS_T        = _cfg["ONS_ORGANIC_MATERIALS_T"]
 ONS_CERAMIC_GLASS_T            = _cfg["ONS_CERAMIC_GLASS_T"]
 ONS_CONCRETE_T                 = _cfg["ONS_CONCRETE_T"]
 ONS_SF6_GAS_T                  = _cfg["ONS_SF6_GAS_T"]
+ONS_ELECTRONICS_T              = _cfg["ONS_ELECTRONICS_T"]
+ONS_ELECTRICS_T                = _cfg["ONS_ELECTRICS_T"]
+ONS_NOT_SPECIFIED_T            = _cfg["ONS_NOT_SPECIFIED_T"]
 ONS_LUBRICANTS_T               = _cfg["ONS_LUBRICANTS_T"]
 EXPORT_CABLE_FRACTIONS         = _cfg["EXPORT_CABLE_FRACTIONS"]
 # VESSEL_PARAMETERS              = _cfg["VESSEL_PARAMETERS"]
@@ -445,6 +452,27 @@ def build_inventory_masses(tech):
                 "full_farm":   (OSS_ZINC_ALLOYS_T * TON_TO_KG,       "kg"),
                 "per_FU":      (OSS_ZINC_ALLOYS_T * TON_TO_KG * FU_FACTOR, "kg"),
             },
+            # No ecoinvent process yet (null code in inventory_codes.yaml)
+            "4.11 Concrete": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_CONCRETE_T * TON_TO_KG,            "kg"),
+                "per_FU":      (OSS_CONCRETE_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "4.12 Electronics": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_ELECTRONICS_T * TON_TO_KG,            "kg"),
+                "per_FU":      (OSS_ELECTRONICS_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "4.13 Electrics": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_ELECTRICS_T * TON_TO_KG,            "kg"),
+                "per_FU":      (OSS_ELECTRICS_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "4.14 Not specified": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (OSS_NOT_SPECIFIED_T * TON_TO_KG,            "kg"),
+                "per_FU":      (OSS_NOT_SPECIFIED_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
         },
         "5. Onshore Substation": {
             "5.1 Steel": {
@@ -504,6 +532,27 @@ def build_inventory_masses(tech):
                 "full_farm":   (ONS_CONCRETE_T * TON_TO_KG,          "kg"),
                 "per_FU":      (ONS_CONCRETE_T * TON_TO_KG * FU_FACTOR,    "kg"),
             },
+            # No ecoinvent process yet (null code in inventory_codes.yaml)
+            "5.11 Zinc alloys": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_ZINC_ALLOYS_T * TON_TO_KG,            "kg"),
+                "per_FU":      (ONS_ZINC_ALLOYS_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "5.12 Electronics": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_ELECTRONICS_T * TON_TO_KG,            "kg"),
+                "per_FU":      (ONS_ELECTRONICS_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "5.13 Electrics": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_ELECTRICS_T * TON_TO_KG,            "kg"),
+                "per_FU":      (ONS_ELECTRICS_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
+            "5.14 Not specified": {
+                "per_turbine": (None,                            "kg"),
+                "full_farm":   (ONS_NOT_SPECIFIED_T * TON_TO_KG,            "kg"),
+                "per_FU":      (ONS_NOT_SPECIFIED_T * TON_TO_KG * FU_FACTOR,      "kg"),
+            },
         },
     }
 
@@ -555,46 +604,49 @@ def build_inventory_masses(tech):
     }
     INSTALLATION_ENERGY_TOTAL_MJ = sum(INSTALLATION_ENERGY_MJ.values())
 
-    # =========================================================================
-    # Preliminary calculations - Transport
-    # =========================================================================
+    # DISABLED: the Transport stage is kept for ground transport (factory -> port), not
+    # modelled yet. Vessel sailing port <-> site is in the Installation stage (ORBIT transit days).
+    # Old sea-freight version (mass x ORBIT port -> site distance, t·km), kept for reference:
+    # # =========================================================================
+    # # Preliminary calculations - Transport
+    # # =========================================================================
 
-    # Vessel travel distance: installation port -> site, from ORBIT (site.distance)
-    # (original module: max(PORT_DISTANCE_CTV_KM, PORT_DISTANCE_HLV_KM, PORT_DISTANCE_FSV_KM))
-    VESSEL_TRANSPORT_DISTANCE_KM = tech["VESSEL_TRANSPORT_DISTANCE_KM"]
+    # # Vessel travel distance: installation port -> site, from ORBIT (site.distance)
+    # # (original module: max(PORT_DISTANCE_CTV_KM, PORT_DISTANCE_HLV_KM, PORT_DISTANCE_FSV_KM))
+    # VESSEL_TRANSPORT_DISTANCE_KM = tech["VESSEL_TRANSPORT_DISTANCE_KM"]
 
-    # Turbine transport mass (kg): total of the turbine Materials leaves
-    _TRANSPORT_WT_PT_KG = sum(_pt(leaf) for comp in _T.values() for leaf in comp.values())
-    _TRANSPORT_WT_KG    = _TRANSPORT_WT_PT_KG * N_TURBINES
+    # # Turbine transport mass (kg): total of the turbine Materials leaves
+    # _TRANSPORT_WT_PT_KG = sum(_pt(leaf) for comp in _T.values() for leaf in comp.values())
+    # _TRANSPORT_WT_KG    = _TRANSPORT_WT_PT_KG * N_TURBINES
 
-    _TRANSPORT_SUB_KG = (
-        _ff(_SUB["2.1 Monopile"]["2.1.1 Monopile Steel"])                                     +
-        _ff(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"])
-    )
+    # _TRANSPORT_SUB_KG = (
+    #     _ff(_SUB["2.1 Monopile"]["2.1.1 Monopile Steel"])                                     +
+    #     _ff(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"])
+    # )
 
-    # Cable transport masses (kg): every material leaf of the array cables / export cables
-    _TRANSPORT_ARRAY_KG = sum(_ff(leaf) for name, cable in _EI.items() if "Array Cables" in name
-                              for leaf in cable.values())
-    _TRANSPORT_EXPORT_KG = sum(_ff(leaf) for leaf in _EI["3.3 Export Cables"].values())
+    # # Cable transport masses (kg): every material leaf of the array cables / export cables
+    # _TRANSPORT_ARRAY_KG = sum(_ff(leaf) for name, cable in _EI.items() if "Array Cables" in name
+    #                           for leaf in cable.values())
+    # _TRANSPORT_EXPORT_KG = sum(_ff(leaf) for leaf in _EI["3.3 Export Cables"].values())
 
-    _TRANSPORT_OSS_KG = (
-        _ff(_OSS["4.1 Steel"])                                                                +
-        _ff(_OSS["4.2 Copper"])                                                               +
-        _ff(_OSS["4.3 Aluminium"])                                                            +
-        _ff(_OSS["4.4 Polyethylene"])                                                         +
-        _ff(_OSS["4.5 Lubricating oil"])                                                      +
-        _ff(_OSS["4.6 Cast Iron"])                                                            +
-        _ff(_OSS["4.7 Modified organic natural materials"]["4.7.1 Kraft paper"])              +
-        _ff(_OSS["4.7 Modified organic natural materials"]["4.7.2 Vegetable oil methyl ester"]) +
-        _ff(_OSS["4.8 Ceramic / glass"])                                                      +
-        _ff(_OSS["4.9 SF6 Gas"])                                                              +
-        _ff(_OSS["4.10 Zinc alloys"])
-    )
+    # _TRANSPORT_OSS_KG = (
+    #     _ff(_OSS["4.1 Steel"])                                                                +
+    #     _ff(_OSS["4.2 Copper"])                                                               +
+    #     _ff(_OSS["4.3 Aluminium"])                                                            +
+    #     _ff(_OSS["4.4 Polyethylene"])                                                         +
+    #     _ff(_OSS["4.5 Lubricating oil"])                                                      +
+    #     _ff(_OSS["4.6 Cast Iron"])                                                            +
+    #     _ff(_OSS["4.7 Modified organic natural materials"]["4.7.1 Kraft paper"])              +
+    #     _ff(_OSS["4.7 Modified organic natural materials"]["4.7.2 Vegetable oil methyl ester"]) +
+    #     _ff(_OSS["4.8 Ceramic / glass"])                                                      +
+    #     _ff(_OSS["4.9 SF6 Gas"])                                                              +
+    #     _ff(_OSS["4.10 Zinc alloys"])
+    # )
 
-    _TRANSPORT_SUB_PT_KG = (
-        _pt(_SUB["2.1 Monopile"]["2.1.1 Monopile Steel"])                                     +
-        _pt(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"])
-    )
+    # _TRANSPORT_SUB_PT_KG = (
+    #     _pt(_SUB["2.1 Monopile"]["2.1.1 Monopile Steel"])                                     +
+    #     _pt(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"])
+    # )
 
     # # =========================================================================
     # # Preliminary calculations - Operation and Maintenance
@@ -741,7 +793,7 @@ def build_inventory_masses(tech):
 
         "Materials": _MAT,
 
-        # DISABLED for now: only Materials, Transport and Installation are run. Reintegrate the other life stages one at a time.
+        # DISABLED for now: only Materials and Installation are run. Reintegrate the other life stages one at a time.
         # # =========================================================================
         # # MANUFACTURING
         # # =========================================================================
@@ -841,36 +893,38 @@ def build_inventory_masses(tech):
         #     },
         # },
 
-        # =========================================================================
-        # TRANSPORT
-        # =========================================================================
-        "Transport": {
-            "1. Wind Turbine": {
-                "per_turbine": (_TRANSPORT_WT_PT_KG  * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
-                "full_farm":   (_TRANSPORT_WT_KG     * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
-                "per_FU":      (_TRANSPORT_WT_KG     * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,        "metric ton*km"),
-            },
-            "2. Substructure": {
-                "per_turbine": (_TRANSPORT_SUB_PT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
-                "full_farm":   (_TRANSPORT_SUB_KG    * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
-                "per_FU":      (_TRANSPORT_SUB_KG    * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,        "metric ton*km"),
-            },
-            "3.1 Array Cables": {
-                "per_turbine": (None,                                                                             "metric ton*km"),
-                "full_farm":   (_TRANSPORT_ARRAY_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                  "metric ton*km"),
-                "per_FU":      (_TRANSPORT_ARRAY_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,      "metric ton*km"),
-            },
-            "3.2 Export Cables": {
-                "per_turbine": (None,                                                                             "metric ton*km"),
-                "full_farm":   (_TRANSPORT_EXPORT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                 "metric ton*km"),
-                "per_FU":      (_TRANSPORT_EXPORT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,     "metric ton*km"),
-            },
-            "3.3 Offshore Substation": {
-                "per_turbine": (None,                                                                             "metric ton*km"),
-                "full_farm":   (_TRANSPORT_OSS_KG   * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                  "metric ton*km"),
-                "per_FU":      (_TRANSPORT_OSS_KG   * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,      "metric ton*km"),
-            },
-        },
+        # DISABLED: Transport = ground transport (factory -> port), not modelled yet;
+        # port <-> site sailing is in Installation. Old sea-freight version kept for reference:
+        # # =========================================================================
+        # # TRANSPORT
+        # # =========================================================================
+        # "Transport": {
+        #     "1. Wind Turbine": {
+        #         "per_turbine": (_TRANSPORT_WT_PT_KG  * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
+        #         "full_farm":   (_TRANSPORT_WT_KG     * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
+        #         "per_FU":      (_TRANSPORT_WT_KG     * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,        "metric ton*km"),
+        #     },
+        #     "2. Substructure": {
+        #         "per_turbine": (_TRANSPORT_SUB_PT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
+        #         "full_farm":   (_TRANSPORT_SUB_KG    * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                    "metric ton*km"),
+        #         "per_FU":      (_TRANSPORT_SUB_KG    * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,        "metric ton*km"),
+        #     },
+        #     "3.1 Array Cables": {
+        #         "per_turbine": (None,                                                                             "metric ton*km"),
+        #         "full_farm":   (_TRANSPORT_ARRAY_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                  "metric ton*km"),
+        #         "per_FU":      (_TRANSPORT_ARRAY_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,      "metric ton*km"),
+        #     },
+        #     "3.2 Export Cables": {
+        #         "per_turbine": (None,                                                                             "metric ton*km"),
+        #         "full_farm":   (_TRANSPORT_EXPORT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                 "metric ton*km"),
+        #         "per_FU":      (_TRANSPORT_EXPORT_KG * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,     "metric ton*km"),
+        #     },
+        #     "3.3 Offshore Substation": {
+        #         "per_turbine": (None,                                                                             "metric ton*km"),
+        #         "full_farm":   (_TRANSPORT_OSS_KG   * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG,                  "metric ton*km"),
+        #         "per_FU":      (_TRANSPORT_OSS_KG   * VESSEL_TRANSPORT_DISTANCE_KM / TON_TO_KG * FU_FACTOR,      "metric ton*km"),
+        #     },
+        # },
 
         # =========================================================================
         # INSTALLATION — vessel fuel per ORBIT installation phase

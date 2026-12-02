@@ -12,7 +12,9 @@ REAL_RESULTS:
     rated_power_MW:        22
     rotor_diameter_m:      284
     hub_height_m:          170
-    rated_wind_speed_m_s:  11.0
+    # rated_wind_speed_m_s: 11.0    # IEA 22 MW report value, NOT used. The model uses the rated
+                                    # wind speed of the capacity factor power curve
+                                    # (01_inputs/capacity_factor), also with TURBINE_SOURCE: reference
     rated_rotor_speed_rpm: 7.061
     max_tip_speed_m_s:     105
     rated_torque_kNm:      30560    # generator torque (Table 9), as the baseline

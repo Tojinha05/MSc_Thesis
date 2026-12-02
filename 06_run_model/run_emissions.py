@@ -27,7 +27,7 @@ from inventory_masses import load_technical_outputs
 
 KG_PER_T = 1000.0
 G_PER_KG = 1000.0
-STAGES = ["Materials", "Transport", "Installation"]
+STAGES = ["Materials", "Installation"]   # Transport: reserved for ground transport (not modelled yet)
 TURBINE_PART = "1. Wind Turbine"
 
 GWP_COL   = "GWP (t CO2-eq)"
@@ -42,7 +42,7 @@ FU_COL    = "g CO2-eq/kWh"
 def labelled_results(long):
     """
     Farm (full_farm) and per-kWh (per_FU) rows with their part and component:
-    - part: '1. Wind Turbine', '2. Substructure', ..., or the Transport entry
+    - part: '1. Wind Turbine', '2. Substructure', ..., or the Installation phase
     - component: the turbine component (1.1 ... 1.13) for the turbine, the
       levels below the part for the other parts (e.g.
       '3.2 Array Cables 185mm2 (66kV) > 3.2.1 Copper'), '' if none

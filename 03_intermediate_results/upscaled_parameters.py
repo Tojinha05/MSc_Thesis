@@ -3,7 +3,7 @@
 # =============================================================================
 # Per target power: farm constants, capacity factor (01_inputs/capacity_factor),
 # turbine masses and materials (upscaled_turbines.yaml), ORBIT substructure,
-# cables, transport distance and installation days (export_from_orbit.yaml),
+# cables and installation days (export_from_orbit.yaml),
 # vessel fuel rates (other_inputs.yaml).
 # =============================================================================
 
@@ -44,8 +44,9 @@ ARRAY_CABLE_SIZES_MM2 = (185, 630)
 # ORBIT installation phases, in order
 INSTALLATION_PHASES = ("MonopileInstallation", "ScourProtectionInstallation", "TurbineInstallation",
                        "ArrayCableInstallation", "ExportCableInstallation", "OffshoreSubstationInstallation")
-# Vessel time exported (transit is not: it is in the Transport stage)
-INSTALLATION_TIME_KEYS = {"operating": "operating_h", "mobilization": "mobilization_h", "delay": "delay_h"}
+# Vessel time exported (all of it belongs to the Installation stage)
+INSTALLATION_TIME_KEYS = {"operating": "operating_h", "transit": "transit_h",
+                          "mobilization": "mobilization_h", "delay": "delay_h"}
 
 HOURS_PER_YEAR = 8760
 HOURS_PER_DAY = 24.0
@@ -86,7 +87,7 @@ def orbit_results(P_MW, orbit=None):
     block = (orbit or {}).get(f"{P_MW:g} MW")
     if block is None:
         warnings.warn(f"No ORBIT results for {P_MW:g} MW in {os.path.basename(ORBIT_EXPORT_FILE)}: "
-                      "substructure, cables, transport distance and installation set to 0 "
+                      "substructure, cables and installation set to 0 "
                       "(run 08_Orbit/thesis/run_orbit.py)", stacklevel=2)
     return block
 
@@ -165,13 +166,13 @@ def vessel_type(agent):
 def orbit_installation_days(block):
     """
     Vessel days per ORBIT installation phase and vessel type, whole farm:
-    operating, mobilization and delay (transit is in the Transport stage).
+    operating, transit (port <-> site), mobilization and delay.
 
     Args:
         block (dict): orbit_results() of the rated power (None: no days)
 
     Returns:
-        dict: {phase: {vessel_type: {"operating": days, "mobilization": days, "delay": days}}}
+        dict: {phase: {vessel_type: {"operating": days, "transit": days, "mobilization": days, "delay": days}}}
     """
     days = {ph: {} for ph in INSTALLATION_PHASES}
     if block is None:
@@ -201,11 +202,6 @@ def installation_vessel_fuel(inputs, installation_days):
         raise ValueError(f"ORBIT vessel(s) {missing} have no fuel rate in other_inputs.yaml > "
                          "INSTALLATION_VESSEL_FUEL_T_PER_DAY")
     return {v: float(t) for v, t in rates.items()}
-
-
-def orbit_transport_distance_km(block):
-    """Installation port -> site distance (km); 0 if block is None."""
-    return 0.0 if block is None else float(block["TRANSPORT"]["distance_port_to_site_km"])
 
 
 def export_dict(inputs, turbine, P_MW):
@@ -244,7 +240,6 @@ def export_dict(inputs, turbine, P_MW):
         "SUBSTRUCTURE_MONOPILE_STEEL_T":   monopile_t,
         "SUBSTRUCTURE_TRANSITION_STEEL_T": tp_t,
         **cables,
-        "VESSEL_TRANSPORT_DISTANCE_KM":    orbit_transport_distance_km(orbit),
         "INSTALLATION_DAYS":               installation_days,
         "INSTALLATION_VESSEL_FUEL_T_PER_DAY": installation_vessel_fuel(inputs, installation_days),
     }
@@ -301,10 +296,8 @@ def _render(tech, inputs, P_MW):
         *[f"{f'CABLE_KGM_{s}MM2':<31} = {tech[f'CABLE_KGM_{s}MM2']!r}" for s in ARRAY_CABLE_SIZES_MM2],
         f"{'EXPORT_CABLE_MASS_T':<31} = {tech['EXPORT_CABLE_MASS_T']!r}",
         "",
-        "# Transport (ORBIT): installation port -> site (km)",
-        f"VESSEL_TRANSPORT_DISTANCE_KM    = {tech['VESSEL_TRANSPORT_DISTANCE_KM']!r}",
-        "",
-        "# Installation (ORBIT), whole farm: vessel days per phase (transit excluded); fuel t/day (placeholders)",
+        "# Installation (ORBIT), whole farm: vessel days per phase (operating, transit, mobilization,",
+        "# delay); fuel t/day (placeholders)",
         "INSTALLATION_DAYS = " + pprint.pformat(tech["INSTALLATION_DAYS"], indent=4, width=100, sort_dicts=False),
         "",
         "INSTALLATION_VESSEL_FUEL_T_PER_DAY = " + pprint.pformat(tech["INSTALLATION_VESSEL_FUEL_T_PER_DAY"],

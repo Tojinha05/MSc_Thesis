@@ -303,9 +303,9 @@ def _hours(df):
 
 def installation_results(project):
     """
-    Vessel hours per installation phase and per vessel. Transit hours are
-    listed separately: the thesis counts port -> site transport in the
-    Transport stage (t·km), so they are not for the Installation fuel.
+    Vessel hours per installation phase and per vessel, split into
+    operating, transit (port <-> site), mobilization and delay. All of them
+    belong to the Installation stage (04 config: INSTALLATION_FUEL_TIME).
     """
     df = pd.DataFrame(project.actions)
     phases = {}
@@ -381,8 +381,8 @@ HEADER = """# ==================================================================
 # =============================================================================
 # One block per turbine size. COMPONENTS in kg per turbine; other masses in t,
 # lengths in km, times in h, costs in USD. Cables, installation and costs are for
-# the ORBIT farm of n_turbines_orbit turbines. Transit hours go to the Transport
-# stage. Weather (delays) or none: GENERAL > weather.
+# the ORBIT farm of n_turbines_orbit turbines. Transit hours (port <-> site) are
+# part of Installation. Weather (delays) or none: GENERAL > weather.
 # =============================================================================
 
 """

@@ -5,7 +5,8 @@
 # others are specific to this LCA study. This file lists the additional input
 # parameters required by the LCA module.
 #
-# Life stages run: Materials (all parts), Transport and Installation.
+# Life stages run: Materials (all parts) and Installation. Transport is reserved
+# for ground transport (not modelled yet).
 # Parameters of the life stages not run yet (O&M, End of life) are set to 0.
 # =============================================================================
 
@@ -107,9 +108,9 @@ EXPORT_CABLE_FRACTIONS:
 
 ENERGY_CONTENT_FUEL_MJ_PER_KG: 42.7   # MJ/kg, marine diesel (special course)
 
-# ORBIT vessel time counted for fuel: operating, mobilization, delay.
-# Transit is never counted here: port -> site transport is in the Transport stage (t·km).
-INSTALLATION_FUEL_TIME: [operating]
+# ORBIT vessel time counted for fuel: operating, transit, mobilization, delay.
+# Transit (vessel sailing port <-> site) belongs to Installation, not to Transport.
+INSTALLATION_FUEL_TIME: [operating, transit]
 
 
 # =========================================================================

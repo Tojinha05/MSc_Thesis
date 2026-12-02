@@ -129,6 +129,11 @@ Materials:
     4.8 Ceramic / glass: "2bae382b-d83d-54a4-a200-7edb5c369bfc_e9661fc2-f27f-4b41-87cc-2d55a4bee0cd"
     4.9 SF6 Gas: "2c335833-a5df-5de2-beab-b3c6940d8ca8_ab5dcfa8-e8f9-4923-84d4-51b25a898fa1"
     4.10 Zinc alloys: "dba221cc-aa82-5009-ba94-2fa7304ffb5f_dae5718b-c433-4bd9-9deb-eb3ffc2c889e"
+    # Blank (null) = no ecoinvent process yet: the mass is in the inventory but gets no impact
+    4.11 Concrete: null
+    4.12 Electronics: null
+    4.13 Electrics: null
+    4.14 Not specified: null
 
   5. Onshore Substation:
     5.1 Steel: "e799a45f-5544-5285-85c2-645f48144ed7_9ba48284-0f03-4fec-800d-de77833b12f6"
@@ -143,6 +148,11 @@ Materials:
     5.8 Ceramic / glass: "2bae382b-d83d-54a4-a200-7edb5c369bfc_e9661fc2-f27f-4b41-87cc-2d55a4bee0cd"
     5.9 SF6 Gas: "2c335833-a5df-5de2-beab-b3c6940d8ca8_ab5dcfa8-e8f9-4923-84d4-51b25a898fa1"
     5.10 Concrete: "6e1527f2-b21d-5069-a467-87cab4498624_d4ee8f39-342b-4443-bbb9-c49b6801b5d6"
+    # Blank (null) = no ecoinvent process yet: the mass is in the inventory but gets no impact
+    5.11 Zinc alloys: null
+    5.12 Electronics: null
+    5.13 Electrics: null
+    5.14 Not specified: null
 
 
 # # =========================================================================
@@ -166,17 +176,21 @@ Materials:
 # # =========================================================================
 # # TRANSPORT
 # # =========================================================================
-Transport:
-  1. Wind Turbine: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
-  2. Substructure: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
-  3.1 Array Cables: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
-  3.2 Export Cables: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
-  3.3 Offshore Substation: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
+# DISABLED: reserved for ground transport (factory -> port), not modelled yet.
+# Vessel sailing port <-> site is in Installation (ORBIT transit days).
+# Old sea-freight leaves (t·km), kept for reference:
+# Transport:
+#   1. Wind Turbine: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
+#   2. Substructure: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
+#   3.1 Array Cables: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
+#   3.2 Export Cables: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
+#   3.3 Offshore Substation: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
 
 # # =========================================================================
 # # ASSEMBLY & INSTALLATION
 # # =========================================================================
-# Vessel fuel per ORBIT installation phase (MJ): diesel, burned in fishing vessel
+# Vessel fuel per ORBIT installation phase (MJ), transit port <-> site included:
+# diesel, burned in fishing vessel
 # (original module: one leaf "1. Total Vessel Fuel Consumption", same process)
 Installation:
   1. Monopile Installation: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"

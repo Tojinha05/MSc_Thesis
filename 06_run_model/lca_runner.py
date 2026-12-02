@@ -8,7 +8,7 @@
 #   - merge_inventories / calculate_impacts / aggregate_by_stage per scope
 #   - tidy result tables (long results, summary, not-assessed list)
 # Life stages run: those passed by the caller (run_emissions.py: Materials and
-# Transport); default Materials.
+# Installation); default Materials.
 # =============================================================================
 
 import contextlib

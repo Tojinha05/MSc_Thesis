@@ -13,9 +13,9 @@ BASELINE:
   max_tip_speed_m_s:     95
   rated_torque_kNm:      21030      # generator design torque (Table 5-4); only used as a ratio
   hub_height_m:          150
-  rated_wind_speed_m_s:  10.59      # IEA report value (theory). The model calculates 10.72 from the
-                                    # generic power curve (01_inputs/capacity_factor) and uses that;
-                                    # 10.59 is only used with TURBINE_SOURCE: reference
+  # rated_wind_speed_m_s: 10.59     # IEA 15 MW report value, NOT used. The model uses the rated
+                                    # wind speed of the capacity factor power curve
+                                    # (01_inputs/capacity_factor): 10.72 m/s
   rated_rotor_speed_rpm: 7.56
   drivetrain:            "direct drive (PMSG)"   # record only
 

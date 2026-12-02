@@ -149,8 +149,9 @@ def rated_wind_speed(P_kW, D_m, inputs):
     """
     Rated wind speed (m/s): where the generic power curve of
     01_inputs/capacity_factor reaches the rated power, the same value the
-    capacity factor uses (10.72 m/s at constant specific power; the IEA 15 MW
-    report gives 10.59 m/s, BASELINE > rated_wind_speed_m_s).
+    capacity factor uses (10.72 m/s at constant specific power). Used for every
+    turbine, also with TURBINE_SOURCE: reference; the IEA report values (15 MW
+    10.59, 22 MW 11.0 m/s) are only comments in 01_inputs.
     """
     cfp, cf = capacity_factor_package(), _cf_inputs()
     turbine = cfp.TurbineInputs("", P_kW, D_m, 0.0, **cf.power_curve)
@@ -425,8 +426,8 @@ def reference_turbine(P_MW, inputs):
     entry with this rated power.
 
     Returns:
-        dict: name, rotor_diameter_m, hub_height_m, rated_wind_speed_m_s,
-              components ({group: {component: kg}})
+        dict: name, rotor_diameter_m, hub_height_m, max_tip_speed_m_s,
+              rated_rotor_speed_rpm, rated_torque_kNm, components ({group: {component: kg}})
     Raises:
         ValueError: no reference turbine stored for this rated power
     """
@@ -452,15 +453,16 @@ def _reference_value(ref, key, P_MW):
 def reference_size_variables(P_MW, inputs):
     """
     size_variables() of the reference turbine: its stored rotor diameter, hub
-    height, rated wind speed, max tip speed, rated rotor speed and rated torque
-    (error if one is not stored).
+    height, max tip speed, rated rotor speed and rated torque (error if one is
+    not stored). Rated wind speed: from the capacity factor power curve at the
+    reference rotor diameter, as for the upscaled turbines (the IEA report
+    values are only kept as comments in 01_inputs).
     """
     ref = reference_turbine(P_MW, inputs)
     sv = size_variables(P_MW, inputs, D_m=_reference_value(ref, "rotor_diameter_m", P_MW))
     rpm = _reference_value(ref, "rated_rotor_speed_rpm", P_MW)
     sv.update({
         "hub_height_m":         _reference_value(ref, "hub_height_m", P_MW),
-        "rated_wind_speed_m_s": _reference_value(ref, "rated_wind_speed_m_s", P_MW),
         "tip_speed_m_s":        _reference_value(ref, "max_tip_speed_m_s", P_MW),
         "rpm":                  rpm,
         "omega_rad_s":          rpm * 2 * math.pi / 60,
