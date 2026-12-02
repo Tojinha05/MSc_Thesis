@@ -15,6 +15,10 @@
 # Components (or generator materials) without a unit cost are not costed and
 # are listed in not_costed_table().
 #
+# Farm CAPEX (section 4) = turbines + ORBIT balance of plant and installation
+# (technical_output, 2024 USD x unit_costs.yaml > usd_2024_to_eur_2025).
+# OPEX (section 4) = WOMBAT OpEx per year (technical_output, 2024 USD x the same factor).
+#
 # Run directly: python 05_economic/costs.py  (reads every 03_intermediate_results/technical_output_<P>MW.py)
 # =============================================================================
 
@@ -187,6 +191,75 @@ def cost_summary_table(techs, costs):
         DataFrame: one row per P
     """
     return pd.DataFrame([cost_summary(tech, costs) for tech in techs.values()])
+
+
+# =============================================================================
+# 4. Farm CAPEX (turbines + ORBIT) and OPEX
+# =============================================================================
+
+CAPEX_COLUMNS = ["P_MW", "category", "item", "cost_usd_2024", "cost_eur"]
+
+
+def farm_capex_table(tech, costs):
+    """
+    Farm CAPEX in EUR 2025, one row per item: turbines (cost_table()), ORBIT
+    balance of plant and ORBIT installation per phase (2024 USD x
+    usd_2024_to_eur_2025). Onshore substation, soft and project costs: not included.
+
+    Returns:
+        DataFrame: P_MW, category, item, cost_usd_2024 (ORBIT rows only), cost_eur
+    """
+    P_MW, fx = tech["MW_PER_TURBINE"], costs["usd_2024_to_eur_2025"]
+    rows = [{"category": "Turbines", "item": f"{tech['N_TURBINES']} turbines",
+             "cost_usd_2024": None, "cost_eur": cost_table(tech, costs)["cost_farm"].sum()}]
+    for category, key in (("Balance of plant (ORBIT)", "BOP_CAPEX_USD"),
+                          ("Installation (ORBIT)", "INSTALLATION_CAPEX_USD")):
+        for item, usd in tech.get(key, {}).items():
+            rows.append({"category": category, "item": item, "cost_usd_2024": usd, "cost_eur": usd * fx})
+    df = pd.DataFrame(rows)
+    df.insert(0, "P_MW", P_MW)
+    return df[CAPEX_COLUMNS]
+
+
+def farm_opex_table(tech, costs):
+    """
+    Farm OPEX per year in EUR 2025, one row per WOMBAT category (2024 USD x
+    usd_2024_to_eur_2025); empty if WOMBAT was not run.
+
+    Returns:
+        DataFrame: P_MW, category, cost_usd_2024_per_year, cost_eur_per_year
+    """
+    fx = costs["usd_2024_to_eur_2025"]
+    rows = [{"P_MW": tech["MW_PER_TURBINE"], "category": c, "cost_usd_2024_per_year": usd,
+             "cost_eur_per_year": usd * fx}
+            for c, usd in tech.get("OM_OPEX_USD_PER_YEAR", {}).items()]
+    return pd.DataFrame(rows, columns=["P_MW", "category", "cost_usd_2024_per_year", "cost_eur_per_year"])
+
+
+def farm_cost_summary(tech, costs):
+    """
+    CAPEX and OPEX of the whole farm for one rated power (EUR 2025).
+    OPEX: WOMBAT total per year (NaN if WOMBAT was not run).
+
+    Returns:
+        dict: P_MW, n_turbines, farm_MW, capex_<category> (EUR), capex_total, capex_per_kW,
+              opex_per_year, opex_per_kW_year
+    """
+    capex = farm_capex_table(tech, costs)
+    by_cat = capex.groupby("category", sort=False)["cost_eur"].sum()
+    farm_kW = tech["TOTAL_FARM_SIZE_MW"] * KW_PER_MW
+    return {
+        "P_MW":          tech["MW_PER_TURBINE"],
+        "n_turbines":    tech["N_TURBINES"],
+        "farm_MW":       tech["TOTAL_FARM_SIZE_MW"],
+        **{f"capex {c}": v for c, v in by_cat.items()},
+        "capex_total":   by_cat.sum(),
+        "capex_per_kW":  by_cat.sum() / farm_kW,
+        "opex_per_year": tech.get("OM_OPEX_USD_PER_YEAR", {}).get("OpEx", float("nan"))
+                         * costs["usd_2024_to_eur_2025"],
+        "opex_per_kW_year": tech.get("OM_OPEX_USD_PER_YEAR", {}).get("OpEx", float("nan"))
+                            * costs["usd_2024_to_eur_2025"] / farm_kW,
+    }
 
 
 # =============================================================================

@@ -1,18 +1,19 @@
 # 05_economic/
 
-Turbine cost = unit costs × upscaled masses. All prices in **EUR 2025**.
+Farm costs, all prices in **EUR 2025**.
+
+- **Turbines:** unit costs × upscaled masses.
+- **Balance of plant and installation:** ORBIT CAPEX (2024 USD) × `usd_2024_to_eur_2025` (placeholder).
+- **OPEX:** WOMBAT OpEx per year (2024 USD × the same factor; WOMBAT default data = placeholders).
 
 | File | What |
 |---|---|
-| `unit_costs.yaml` | EUR/kg per component, EUR/kg per generator material, EUR/kW |
-| `costs.py` | Cost lines, not-costed masses and totals. Run for every power: `python 06_run_model/run_costs.py` |
+| `unit_costs.yaml` | EUR/kg per component, EUR/kg per generator material, EUR/kW, USD 2024 → EUR 2025 factor |
+| `costs.py` | Turbine cost lines, not-costed masses, farm CAPEX (turbines + ORBIT) and totals. Run for every power: `python 06_run_model/run_costs.py` |
 
 Input: `03_intermediate_results/technical_output_<P>MW.py`, one per target power, **generated** by
-`06_run_model/run_upscaled_parameters.py` (component masses + material split, and the ORBIT values). It is
-written once to `02_upscaling/` and read from there.
+`06_run_model/run_upscaled_parameters.py` (component masses + material split, and the ORBIT values).
 
 Components without a unit cost are not costed; `not_costed_table()` lists them.
 
-**Current scope:** turbine CAPEX only. ORBIT also computes balance-of-plant and installation costs
-(`03_intermediate_results/export_from_orbit.yaml > COSTS_USD`, in USD, defaults documented as 2024 USD); they are
-not used yet. Before use they must be inflated to 2025 and converted to EUR.
+**Not included yet:** onshore substation (ORBIT does not design it here), ORBIT soft and project costs.

@@ -37,11 +37,11 @@ site:
 # --- Plant layout -----------------------------------------------------------
 plant:
   layout: grid               # grid | ring | custom
-  turbine_spacing: 7         # rotor diameters between turbines in a string
-  row_spacing: 7             # rotor diameters between strings
+  turbine_spacing: 7         # PLACEHOLDER (ORBIT example); rotor diameters between turbines in a string
+  row_spacing: 7             # PLACEHOLDER (ORBIT example); rotor diameters between strings
   substation_distance: 1     # km, only used by the ring layout
 
-# --- Vessels (ORBIT example vessels) ------------------------------------------
+# --- Vessels: all PLACEHOLDERS (ORBIT example vessels) -----------------------
 wtiv: example_wtiv
 array_cable_install_vessel: example_cable_lay_vessel
 export_cable_install_vessel: example_cable_lay_vessel
@@ -59,14 +59,14 @@ array_system_design:
   - XLPE_185mm_66kV
   - XLPE_630mm_66kV
 export_system_design:
-  cables: XLPE_1000mm_220kV
+  cables: XLPE_1000mm_220kV        # PLACEHOLDER (ORBIT library cable)
   percent_added_length: 0.0
   landfall:
-    interconnection_distance: 3   # km, onshore part
-    trench_length: 2              # km
+    interconnection_distance: 3   # PLACEHOLDER (ORBIT example); km, onshore part
+    trench_length: 2              # PLACEHOLDER (ORBIT example); km
 scour_protection_design:
-  cost_per_tonne: 40
-  scour_protection_depth: 1
+  cost_per_tonne: 40              # PLACEHOLDER (ORBIT example); USD/t
+  scour_protection_depth: 1       # PLACEHOLDER (ORBIT example); m
 
 design_phases:
 - MonopileDesign

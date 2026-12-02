@@ -1,37 +1,38 @@
 # =============================================================================
 # other_inputs.yaml — wind farm, site, installation and material mix inputs
 # =============================================================================
+# PLACEHOLDER = value not yet from a reliable source, to be replaced once the
+# model is complete.
 
 
 # Target farm size: every size gets whole turbines, round(farm_capacity_MW / P)
 # (15 MW: 50 = 750 MW; 22 MW: 34 = 748 MW). Capacity factor per size:
 # 01_inputs/capacity_factor/. Values: special course.
 FARM:
-  farm_capacity_MW:          748
-  project_lifetime_y:        20
+  farm_capacity_MW:          748     # special course reference farm (34 x 22 MW)
+  project_lifetime_y:        20      # special course
 
 
 SITE:
-  water_depth_m:             30      # used by ORBIT
-  # Wind resource: capacity factor and ORBIT monopile design (both at hub height).
-  # PLACEHOLDERS (INNWIND defaults): replace with site data
-  mean_wind_speed_m_s:       9.0     # annual mean at wind_reference_height_m
-  wind_reference_height_m:   106
-  weibull_k:                 2.0
-  shear_exponent:            0.11    # power law; offshore ~0.10-0.14
-  air_density_kg_m3:         1.225
+  water_depth_m:             30      # PLACEHOLDER (source not recorded); used by ORBIT
+  # Wind resource: capacity factor and ORBIT monopile design (both at hub height)
+  mean_wind_speed_m_s:       9.0     # PLACEHOLDER (INNWIND default); annual mean at wind_reference_height_m
+  wind_reference_height_m:   106     # PLACEHOLDER (INNWIND default)
+  weibull_k:                 2.0     # PLACEHOLDER (INNWIND default)
+  shear_exponent:            0.11    # PLACEHOLDER (INNWIND default); power law, offshore ~0.10-0.14
+  air_density_kg_m3:         1.225   # standard atmosphere (ISA, sea level)
 
 
 # Fuel per ORBIT vessel (t/day); names = ORBIT vessels without their number.
-# PLACEHOLDERS (special course values): replace with literature values.
+# All PLACEHOLDERS (special course values).
 INSTALLATION_VESSEL_FUEL_T_PER_DAY:
-  WTIV:                              17    # monopile + turbine installation
-  SPI Vessel:                        10    # scour protection
-  Array Cable Installation Vessel:   10
-  Export Cable Installation Vessel:  10
-  Export Cable Burial Vessel:        10
-  Heavy Lift Vessel:                 20    # offshore substation
-  Feeder:                            20    # offshore substation feeder
+  WTIV:                              17    # PLACEHOLDER; monopile + turbine installation
+  SPI Vessel:                        10    # PLACEHOLDER; scour protection
+  Array Cable Installation Vessel:   10    # PLACEHOLDER
+  Export Cable Installation Vessel:  10    # PLACEHOLDER
+  Export Cable Burial Vessel:        10    # PLACEHOLDER
+  Heavy Lift Vessel:                 20    # PLACEHOLDER; offshore substation
+  Feeder:                            20    # PLACEHOLDER; offshore substation feeder
   Onshore Construction:              0     # not a vessel (0 h)
 
 
@@ -42,11 +43,12 @@ INSTALLATION_VESSEL_FUEL_T_PER_DAY:
 BILL_OF_MATERIALS:
   blades:
     components: [1.1 Blades (Rotor)]
-    # TO FIX (needs Carbon/Paint codes in 04): layup gives Glass 52.47, Carbon 15.41,
+    # INNWIND. TO FIX (needs Carbon/Paint codes in 04): layup gives Glass 52.47, Carbon 15.41,
     # Resin 24.41, Foam/balsa 5.62, Paint 2.10
     shares:     {Resin: 26.5, Glass: 64.5, Carbon: 0, Foam/balsa: 9, Paint: 0, Steel: 0, Cu: 0}
   hub_pitch:
     components: [1.2 Hub (Rotor)]
+    # PLACEHOLDER (source not verified; sums to 99.4 %)
     shares:     {Steel: 97, Resin: 1.2, Glass: 1.2, Carbon: 0}
   # Generator shares per part from the report (stator: 71.1 t steel, 146.5 t laminations,
   # 9.01 t Cu; rotor: 86.2 t steel, 34.6 t laminations, 24.2 t NdFeB)
@@ -56,10 +58,10 @@ BILL_OF_MATERIALS:
   generator_rotor:
     components: [1.8 Generator Rotor (Nacelle)]
     shares:     {Steel: 59.4634492940, Electrical steel: 23.8426357070, NdFeB: 16.6939149990}
-  nacelle:
+  nacelle:   # INNWIND whole-nacelle average
     components: [1.3 Main Shaft (Nacelle), 1.4 TDO Shaft Bearing (Nacelle), 1.5 SRB Shaft Bearing (Nacelle),
                  1.9 Bedplate (Nacelle), 1.11 Yaw System (Nacelle), 1.12 Misc Equipment (Nacelle)]
     shares:     {Steel: 88.5, Cu: 3, NdFeB: 0.5, Resin: 4, Glass: 4, Carbon: 0}
-  tower:
+  tower:     # assumption: all steel
     components: [1.13 Tower, 1.6 Turret (Nacelle)]
     shares:     {Steel: 100}

@@ -1,0 +1,48 @@
+# =============================================================================
+# wombat_parameters.yaml — WOMBAT (O&M) inputs for the thesis wind farm
+# =============================================================================
+# run_wombat.py builds one WOMBAT library per turbine size in
+# 09_Wombat/thesis/generated/<P>MW/ from:
+#   - the thesis model (NOT set here): farm size and number of turbines,
+#     array layout and cables (ORBIT, 03_intermediate_results/orbit_layout_<P>MW.csv),
+#     export cable length and port distance (export_from_orbit.yaml), power
+#     curve (01_inputs/capacity_factor), hub height, turbine cost per kW (05_economic),
+#     weather (shared with ORBIT) at hub height, project lifetime
+#   - this file: the WOMBAT data the thesis does not have yet. File names are
+#     in the WOMBAT library given by base_library (09_Wombat/WOMBAT-main/library/).
+#
+# PLACEHOLDER = WOMBAT default data (COWER 2025, USD 2024), to be replaced once
+# the model is complete.
+# =============================================================================
+
+# --- Thesis settings (read by run_wombat.py, not passed to WOMBAT) -----------
+thesis_settings:
+  n_seeds: 5                  # simulations per size (random seeds 1..n); results = mean
+  base_library: default       # WOMBAT-main/library/<name>
+  weather_file: ../../08_Orbit/thesis/weather/orbit_weather_HKN_2006_2025.csv   # same file as ORBIT; path from 09_Wombat/thesis/
+  # WOMBAT has ONE windspeed column, used for power AND vessel limits: the 100 m
+  # wind is extrapolated to hub height with SITE > shear_exponent (01_inputs/other_inputs.yaml)
+  weather_reference_column: windspeed_100m
+
+# --- Data from the WOMBAT library (all PLACEHOLDERS) ---------------------------
+turbine_reliability: turbines/12MW_osw_fixed.yaml    # PLACEHOLDER: failure and maintenance data (COREWIND, 12 MW)
+substation:          substations/osw_substation.yaml # PLACEHOLDER
+array_cable:         cables/osw_array.yaml           # PLACEHOLDER: used for every ORBIT array cable type
+export_cable:        cables/osw_export.yaml          # PLACEHOLDER
+fixed_costs:         project/config/fixed_costs_osw_fixed.yaml   # PLACEHOLDER
+port:                project/port/port_116km.yaml    # PLACEHOLDER: port template; distance from ORBIT
+port_annual_fee_usd_per_kw: 0.5                      # PLACEHOLDER (WOMBAT default rule)
+
+# Vessels: [file, number] or file (one). PLACEHOLDERS (WOMBAT default fleet)
+service_equipment:
+  - [vessels/ctv.yaml, 3]     # crew transfer vessels
+  - vessels/cab.yaml          # cable vessel
+  - vessels/hlv.yaml          # heavy lift (jack-up) vessel: major replacements
+  - vessels/dsv.yaml          # diving support vessel
+port_vessels: [vessels/tugboat.yaml]   # used by the port template (tow-to-port)
+
+# Project settings (PLACEHOLDERS: WOMBAT defaults)
+project:
+  workday_start: 7
+  workday_end: 19
+  inflation_rate: 0

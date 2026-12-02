@@ -14,13 +14,13 @@ POWER_CURVE:
   eta_full_load:        0.92     # drivetrain efficiency at 100 % load
   eta_10pct_load:       0.85     # drivetrain efficiency at 10 % load
   cut_in_m_s:           4.0
-  cut_out_m_s:          30.0     # INNWIND default; 25 is more common today
+  cut_out_m_s:          30.0     # PLACEHOLDER (INNWIND default; 25 is more common today)
 
 
 # Net farm CF = gross CF x (1 - wake) x (1 - electrical) x (1 - availability)
 LOSSES:
-  wake:                 0.09
-  electrical:           0.02     # array + export cables
+  wake:                 0.09     # PLACEHOLDER (INNWIND default; not from the farm layout)
+  electrical:           0.02     # PLACEHOLDER (INNWIND default); array + export cables
   availability:         innwind  # innwind: ~6 %, falls slightly with size; or a fixed fraction, e.g. 0.06
   reliability_surcharge: 0.0     # INNWIND availability formula only
 

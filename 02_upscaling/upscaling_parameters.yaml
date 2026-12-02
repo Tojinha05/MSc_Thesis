@@ -11,7 +11,7 @@ UPSCALE_TO_MW: [22]
 TURBINE_SOURCE: upscaled
 
 
-# Size of an upscaled turbine (fixed rules, in upscaling.py):
+# Size of an upscaled turbine (fixed rules, in upscaling.py; thesis method):
 #   rotor diameter:    constant specific power, D = D0 * sqrt(P / P0)
 #   max tip speed:     same as the baseline
 #   hub height:        constant tip clearance, hub = D/2 + (hub0 - D0/2)
@@ -42,7 +42,7 @@ SCALING_LAWS:
 
 
 # Component formulas: f(x) = (a·x - b)·x^exponent, or x^exponent without a and b.
-# x = variable (P·D: torque at constant tip speed).
+# x = variable (P·D: torque at constant tip speed). Source: INNWIND (Abrahamsen, 2020).
 COMPONENT_FORMULAS:
   1.4 TDO Shaft Bearing (Nacelle):   {variable: D,   a: 0.013333333333333334, b: 0.033, exponent: 2.5}
   1.5 SRB Shaft Bearing (Nacelle):   {variable: D,   a: 0.013333333333333334, b: 0.033, exponent: 2.5}

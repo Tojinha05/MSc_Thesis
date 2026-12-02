@@ -9,7 +9,8 @@
 #    thesis/turbine_geometry.py)
 # 3. Run ORBIT (design + installation phases), with or without weather delays
 #    (orbit_parameters.yaml > thesis_weather)
-# 4. Export what the thesis model needs to 03_intermediate_results/export_from_orbit.yaml
+# 4. Export what the thesis model needs to 03_intermediate_results/export_from_orbit.yaml,
+#    and the array layout per size to 03_intermediate_results/orbit_layout_<P>MW.csv (for WOMBAT)
 #
 # The ORBIT code (08_Orbit/ORBIT/) is not modified: every thesis-specific step
 # (unit conversion, grouping of the installation hours, ...) is done here.
@@ -44,6 +45,8 @@ ROOT       = os.path.dirname(ORBIT_DIR)                           # thesis-model
 PARAMETERS_FILE   = os.path.join(THESIS_DIR, "orbit_parameters.yaml")
 THESIS_LIBRARY    = os.path.join(THESIS_DIR, "library")
 EXPORT_FILE       = os.path.join(ROOT, "03_intermediate_results", "export_from_orbit.yaml")
+# Turbine-by-turbine array layout per size (read by 09_Wombat/thesis/run_wombat.py)
+LAYOUT_FILE       = os.path.join(ROOT, "03_intermediate_results", "orbit_layout_{P:g}MW.csv")
 
 # Thesis upscaling (02_upscaling): reads the saved upscaled turbines and the inputs
 sys.path.insert(0, ROOT)
@@ -407,6 +410,17 @@ def power_key(P_MW):
     return f"{P_MW:g} MW"
 
 
+def save_layout(project, P_MW):
+    """
+    ORBIT's array layout of one size (ArraySystemDesign.create_layout_df(): one
+    row per substation / turbine with position (km), string, order, cable type
+    and cable length (km)) to 03_intermediate_results/orbit_layout_<P>MW.csv.
+    """
+    path = LAYOUT_FILE.format(P=P_MW)
+    project.phases["ArraySystemDesign"].create_layout_df().to_csv(path, index=False)
+    return path
+
+
 def export_results(results_by_power, path=EXPORT_FILE):
     """
     Write export_from_orbit.yaml: one block per turbine size ('15 MW', ...),
@@ -444,6 +458,7 @@ def main():
         project = run_orbit(config, weather)
         results = collect_results(project, config, thesis, settings)
         results_by_power[P_MW] = results
+        save_layout(project, P_MW)
 
         s, a, e = results["COMPONENTS"]["substructure"], results["ARRAY_CABLES"], results["EXPORT_CABLES"]
         print(f"     Monopile {s['2.1 Monopile'] / KG_PER_T:,.0f} t, "

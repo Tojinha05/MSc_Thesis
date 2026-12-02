@@ -6,6 +6,9 @@
 # 3. 08_Orbit/thesis/run_orbit.py   ORBIT for every upscaled turbine (baseline and upscaled)
 #                                   -> 03_intermediate_results/export_from_orbit.yaml
 #                                   (skipped with --skip-orbit: reuse the last ORBIT results)
+# 3b. 09_Wombat/thesis/run_wombat.py WOMBAT (O&M) for every upscaled turbine
+#                                   -> 03_intermediate_results/export_from_wombat.yaml
+#                                   (skipped with --skip-wombat: reuse the last WOMBAT results; slow)
 # 4. run_upscaled_parameters.py     turbines + CF + ORBIT + farm inputs -> technical_output_<P>MW.py
 # 5. run_emissions.py               GWP100 per life stage, part and component
 # 6. run_costs.py                   turbine costs
@@ -13,7 +16,7 @@
 # Every step runs as its own script (same output as running it alone) and the
 # run stops at the first step that fails.
 #
-# Run: python 06_run_model/run_all.py [--skip-orbit]
+# Run: python 06_run_model/run_all.py [--skip-orbit] [--skip-wombat]
 # =============================================================================
 
 import os
@@ -26,6 +29,7 @@ STEPS = [
     ("Upscaling",           os.path.join("06_run_model", "run_upscaling.py")),
     ("Capacity factor",     os.path.join("06_run_model", "run_capacity_factor.py")),
     ("ORBIT",               os.path.join("08_Orbit", "thesis", "run_orbit.py")),
+    ("WOMBAT",              os.path.join("09_Wombat", "thesis", "run_wombat.py")),
     ("Upscaled parameters", os.path.join("06_run_model", "run_upscaled_parameters.py")),
     ("Emissions",           os.path.join("06_run_model", "run_emissions.py")),
     ("Costs",               os.path.join("06_run_model", "run_costs.py")),
@@ -33,10 +37,11 @@ STEPS = [
 
 
 def main():
-    skip_orbit = "--skip-orbit" in sys.argv[1:]
+    skip = {"ORBIT": "--skip-orbit" in sys.argv[1:], "WOMBAT": "--skip-wombat" in sys.argv[1:]}
     for name, script in STEPS:
-        if name == "ORBIT" and skip_orbit:
-            print(f"\n##### {name}: skipped (--skip-orbit), using 03_intermediate_results/export_from_orbit.yaml")
+        if skip.get(name):
+            print(f"\n##### {name}: skipped (--skip-{name.lower()}), using "
+                  f"03_intermediate_results/export_from_{name.lower()}.yaml")
             continue
         print(f"\n##### {name}: python {script}", flush=True)
         result = subprocess.run([sys.executable, script], cwd=ROOT)

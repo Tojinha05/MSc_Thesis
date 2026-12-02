@@ -1,10 +1,11 @@
 # =============================================================================
-# run_costs.py — Turbine cost per piece for every target power
+# run_costs.py — Turbine and farm costs for every target power
 # =============================================================================
-# 1. Read the upscaled masses: 03_intermediate_results/technical_output_<P>MW.py
-#    (written by run_upscaled_parameters.py)
+# 1. Read 03_intermediate_results/technical_output_<P>MW.py (upscaled masses,
+#    ORBIT CAPEX; written by run_upscaled_parameters.py)
 # 2. Cost every piece with a unit cost (05_economic/costs.py) per P
 # 3. Print the cost per piece, the totals and the masses without a unit cost
+# 4. Print the farm CAPEX (turbines + ORBIT balance of plant and installation) and OPEX (WOMBAT)
 #
 # Run: python 06_run_model/run_costs.py  (after run_upscaled_parameters.py, or run_all.py)
 # =============================================================================
@@ -61,6 +62,34 @@ def main():
     print(summary.drop(columns=["currency", "price_year"]).to_string(index=False, float_format=lambda v: f"{v:,.1f}"))
     print("\nNot costed (no unit cost), kg per turbine:")
     print(not_costed.to_string(index=False, float_format=lambda v: f"{v:,.0f}"))
+
+    # Farm CAPEX: turbines + ORBIT balance of plant and installation (EUR 2025)
+    capex = pd.concat([costs.farm_capex_table(t, unit_costs) for t in techs.values()], ignore_index=True)
+    capex["item"] = capex["item"].where(capex["category"] != "Turbines", "Turbines")
+    farm = capex.pivot_table(index=["category", "item"], columns="P_MW", values="cost_eur",
+                             aggfunc="sum", sort=False) / 1e6
+    farm.loc[("Total", ""), :] = farm.sum(axis=0)
+    first, last = farm.columns[0], farm.columns[-1]
+    farm["Change (%)"] = (farm[last] / farm[first] - 1) * 100
+    farm.columns = [f"{c:g} MW (M EUR)" if isinstance(c, float) else c for c in farm.columns]
+    print(f"\nFarm CAPEX (M EUR {unit_costs['price_year']}; ORBIT USD 2024 x {unit_costs['usd_2024_to_eur_2025']}):")
+    print(farm.to_string(float_format=lambda v: f"{v:,.1f}"))
+
+    # Farm OPEX per year: WOMBAT categories (EUR 2025)
+    opex = pd.concat([costs.farm_opex_table(t, unit_costs) for t in techs.values()], ignore_index=True)
+    if not opex.empty:
+        per_year = opex.pivot_table(index="category", columns="P_MW", values="cost_eur_per_year",
+                                    aggfunc="sum", sort=False) / 1e6
+        per_year["Change (%)"] = (per_year[per_year.columns[-1]] / per_year[per_year.columns[0]] - 1) * 100
+        per_year.columns = [f"{c:g} MW (M EUR/yr)" if isinstance(c, float) else c for c in per_year.columns]
+        print("\nFarm OPEX per year (WOMBAT, default data = placeholders; M EUR 2025/yr):")
+        print(per_year.to_string(float_format=lambda v: f"{v:,.2f}"))
+
+    summary = pd.DataFrame([costs.farm_cost_summary(t, unit_costs) for t in techs.values()])
+    print("\nFarm CAPEX and OPEX (EUR 2025):")
+    print(summary[["P_MW", "n_turbines", "farm_MW", "capex_total", "capex_per_kW", "opex_per_year",
+                   "opex_per_kW_year"]]
+          .to_string(index=False, float_format=lambda v: f"{v:,.1f}", na_rep="not run (WOMBAT)"))
 
 
 if __name__ == "__main__":

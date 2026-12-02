@@ -1,7 +1,7 @@
 # =============================================================================
 # baseline_turbine_15MW.yaml — IEA-15-240-RWT, the turbine every size is upscaled from
 # =============================================================================
-# Size: IEA 15 MW report (Gaertner et al., 2020). Masses: IEA GitHub tabular data
+# Size: IEA 15 MW report (Gaertner et al., 2020, Table 1-1). Masses: IEA GitHub tabular data
 # (IEA-15-240-RWT_tabular.xlsx), split like the IEA 22 MW report.
 # =============================================================================
 

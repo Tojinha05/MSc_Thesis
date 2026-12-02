@@ -1,4 +1,6 @@
-# Unit costs - IEA 15 MW turbine, EUR 2025 (source: Costs.xlsx)
+# Unit costs - IEA 15 MW turbine, EUR 2025 (source: Costs.xlsx, not in the repo)
+# Every value = USD 2015 value x 1.2167 (CPI 2025/2015, ECB 2025 FX), as for the blades.
+# TODO: reference of the original USD 2015 values.
 
 price_year: 2025
 currency: EUR
@@ -10,7 +12,7 @@ per_kg:
   1.3 Main Shaft (Nacelle): 14.48
   1.4 TDO Shaft Bearing (Nacelle): 5.48
   1.5 SRB Shaft Bearing (Nacelle): 5.48
-  1.6 Turret (Nacelle): 3.53         # bedplate rate
+  1.6 Turret (Nacelle): 3.53         # assumption: bedplate rate
   # 1.7 Generator Stator (Nacelle):
   # 1.8 Generator Rotor (Nacelle):
   1.9 Bedplate (Nacelle): 3.53
@@ -30,3 +32,7 @@ generator_per_material:
 per_kw:
   electrical: 50.92
   controls: 25.73
+
+# ORBIT CAPEX (balance of plant + installation, technical_output) is in 2024 USD
+# (ORBIT default costs, 08_Orbit/CHANGELOG.md). EUR 2025 = USD 2024 x this factor.
+usd_2024_to_eur_2025: 0.91   # PLACEHOLDER: US CPI 2025/2024 ~1.03 x ECB 2025 average ~0.885 EUR/USD

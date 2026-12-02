@@ -3,7 +3,8 @@
 # =============================================================================
 # Per target power: farm constants, capacity factor (01_inputs/capacity_factor),
 # turbine masses and materials (upscaled_turbines.yaml), ORBIT substructure,
-# cables and installation days (export_from_orbit.yaml),
+# cables, installation days and CAPEX in USD (export_from_orbit.yaml), O&M
+# (export_from_wombat.yaml),
 # vessel fuel rates (other_inputs.yaml).
 # =============================================================================
 
@@ -37,6 +38,8 @@ EXPORT_PATTERN = "technical_output_{P:g}MW.py"
 
 # ORBIT results (balance of plant), written by 08_Orbit/thesis/run_orbit.py
 ORBIT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_orbit.yaml")
+# WOMBAT results (O&M), written by 09_Wombat/thesis/run_wombat.py
+WOMBAT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_wombat.yaml")
 
 # Array cable sizes (mm2) with a leaf in 04_environmental (inventory_masses.py / inventory_codes.yaml)
 ARRAY_CABLE_SIZES_MM2 = (185, 630)
@@ -204,6 +207,73 @@ def installation_vessel_fuel(inputs, installation_days):
     return {v: float(t) for v, t in rates.items()}
 
 
+# ORBIT CAPEX items exported (export_from_orbit.yaml > COSTS_USD key -> name in technical_output)
+BOP_CAPEX_ITEMS = {
+    "substructure":        "Substructure (monopile + TP)",
+    "scour_protection":    "Scour protection",
+    "array_system":        "Array cables",
+    "export_system":       "Export cables",
+    "offshore_substation": "Offshore substation",
+}
+
+
+def orbit_capex_usd(block):
+    """
+    ORBIT CAPEX of the whole farm, in ORBIT's 2024 USD (converted to EUR in 05_economic).
+
+    Args:
+        block (dict): orbit_results() of the rated power (None: empty)
+
+    Returns:
+        tuple: ({BoP item: USD}, {installation phase: USD})
+    """
+    if block is None:
+        return {}, {}
+    usd = block["COSTS_USD"]
+    bop = {name: float(usd[key]["total"] if isinstance(usd[key], dict) else usd[key])
+           for key, name in BOP_CAPEX_ITEMS.items()}
+    installation = {ph: float(v) for ph, v in usd["installation"].items() if ph != "total"}
+    return bop, installation
+
+
+def wombat_results(P_MW, turbine, inputs):
+    """
+    WOMBAT block of one size, or None with a warning if WOMBAT was not run
+    (its O&M values are then empty). Like ORBIT, the results must be for the
+    current turbine and number of turbines.
+
+    Raises:
+        ValueError: the WOMBAT results are from another turbine or farm
+    """
+    data = load_orbit_export(WOMBAT_EXPORT_FILE)
+    block = (data or {}).get(f"{P_MW:g} MW")
+    if block is None:
+        warnings.warn(f"No WOMBAT results for {P_MW:g} MW in {os.path.basename(WOMBAT_EXPORT_FILE)}: "
+                      "O&M values empty (run 09_Wombat/thesis/run_wombat.py)", stacklevel=2)
+        return None
+    rerun = "rerun 09_Wombat/thesis/run_wombat.py, or run_all.py without --skip-wombat"
+    if block["GENERAL"]["upscaled_turbine_id"] != turbine_fingerprint(turbine):
+        raise ValueError(f"The WOMBAT results for {P_MW:g} MW were computed for another upscaled turbine: {rerun}")
+    if block["GENERAL"]["n_turbines"] != n_turbines(P_MW, inputs):
+        raise ValueError(f"The WOMBAT results for {P_MW:g} MW are for {block['GENERAL']['n_turbines']} turbines, "
+                         f"the farm has {n_turbines(P_MW, inputs)}: {rerun}")
+    return block
+
+
+def wombat_om(block):
+    """
+    O&M values of one size from WOMBAT (empty if block is None).
+
+    Returns:
+        tuple: (OpEx per year by category {category: USD 2024}, production-based
+                availability, lifetime vessel hours {vessel: {activity: h}})
+    """
+    if block is None:
+        return {}, None, {}
+    return (block["OPEX_USD"]["per_year"], block["AVAILABILITY"]["production_based"]["mean"],
+            block["VESSEL_HOURS"])
+
+
 def export_dict(inputs, turbine, P_MW):
     """
     All exported values for one rated power.
@@ -227,6 +297,8 @@ def export_dict(inputs, turbine, P_MW):
     cables.update({f"CABLE_KGM_{s}MM2": kgm for s, kgm in array_kgm.items()})
     cables["EXPORT_CABLE_MASS_T"] = export_t
     installation_days = orbit_installation_days(orbit)
+    bop_usd, installation_usd = orbit_capex_usd(orbit)
+    opex_usd, availability, om_vessel_hours = wombat_om(wombat_results(P_MW, turbine, inputs))
     return {
         "N_TURBINES":             n_turbines(P_MW, inputs),
         "MW_PER_TURBINE":         float(P_MW),
@@ -242,6 +314,11 @@ def export_dict(inputs, turbine, P_MW):
         **cables,
         "INSTALLATION_DAYS":               installation_days,
         "INSTALLATION_VESSEL_FUEL_T_PER_DAY": installation_vessel_fuel(inputs, installation_days),
+        "BOP_CAPEX_USD":                   bop_usd,
+        "INSTALLATION_CAPEX_USD":          installation_usd,
+        "OM_OPEX_USD_PER_YEAR":            opex_usd,
+        "OM_AVAILABILITY_WOMBAT":          availability,
+        "OM_VESSEL_HOURS":                 om_vessel_hours,
     }
 
 
@@ -302,6 +379,20 @@ def _render(tech, inputs, P_MW):
         "",
         "INSTALLATION_VESSEL_FUEL_T_PER_DAY = " + pprint.pformat(tech["INSTALLATION_VESSEL_FUEL_T_PER_DAY"],
                                                                 indent=4, width=100, sort_dicts=False),
+        "",
+        "# CAPEX (ORBIT, default costs = 2024 USD), whole farm: balance of plant and installation per phase",
+        "BOP_CAPEX_USD = " + pprint.pformat(tech["BOP_CAPEX_USD"], indent=4, width=100, sort_dicts=False),
+        "",
+        "INSTALLATION_CAPEX_USD = " + pprint.pformat(tech["INSTALLATION_CAPEX_USD"], indent=4, width=100,
+                                                     sort_dicts=False),
+        "",
+        "# O&M (WOMBAT, default data = placeholders), whole farm: OpEx per year by category (USD 2024),",
+        "# production-based availability (not used in CAPACITY_FACTOR yet), lifetime vessel hours",
+        "OM_OPEX_USD_PER_YEAR = " + pprint.pformat(tech["OM_OPEX_USD_PER_YEAR"], indent=4, width=100, sort_dicts=False),
+        "",
+        f"OM_AVAILABILITY_WOMBAT = {tech['OM_AVAILABILITY_WOMBAT']!r}",
+        "",
+        "OM_VESSEL_HOURS = " + pprint.pformat(tech["OM_VESSEL_HOURS"], indent=4, width=100, sort_dicts=False),
         "",
     ]
     return "\n".join(lines)

@@ -10,3 +10,9 @@
 # Python / Jupyter
 __pycache__/
 .ipynb_checkpoints/
+
+# WOMBAT: generated libraries (rebuilt by run_wombat.py) and unused WOMBAT material
+09_Wombat/thesis/generated/
+09_Wombat/WOMBAT-main/presentation_material/
+09_Wombat/WOMBAT-main/examples/
+*.egg-info/
