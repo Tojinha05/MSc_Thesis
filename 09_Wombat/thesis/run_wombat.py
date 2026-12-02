@@ -7,10 +7,12 @@
 # 2. Build one WOMBAT library per size in thesis/generated/<P>MW/: thesis
 #    turbine, layout, power curve, hub-height weather; WOMBAT default data
 #    (placeholders) for failures, vessels, port and fixed costs
+#    (subassemblies in remove_subassemblies dropped)
 # 3. Run WOMBAT n_seeds times per size
-# 4. Export the means to 03_intermediate_results/export_from_wombat.yaml
+# 4. Export the means to 03_intermediate_results/export_from_wombat.yaml, with the
+#    number of replacements per subassembly and its thesis components (replacement_mapping)
 #
-# The WOMBAT code (09_Wombat/WOMBAT-main/) is not modified. Based on the first
+# The WOMBAT code (09_Wombat/, everything outside thesis/) is not modified. Based on the first
 # trial of 2026-11-23 (run_wombat_15MW.py, export_thesis_for_wombat.py).
 #
 # Run: python 09_Wombat/thesis/run_wombat.py [--seeds N]
@@ -42,7 +44,7 @@ WOMBAT_DIR = os.path.dirname(THESIS_DIR)                          # 09_Wombat
 ROOT       = os.path.dirname(WOMBAT_DIR)                          # thesis-model
 
 PARAMETERS_FILE = os.path.join(THESIS_DIR, "wombat_parameters.yaml")
-WOMBAT_LIBRARY  = os.path.join(WOMBAT_DIR, "WOMBAT-main", "library")
+WOMBAT_LIBRARY  = os.path.join(WOMBAT_DIR, "library")
 GENERATED_DIR   = os.path.join(THESIS_DIR, "generated")           # one WOMBAT library per size (not in git)
 RESULTS_DIR     = os.path.join(ROOT, "03_intermediate_results")
 ORBIT_FILE      = os.path.join(RESULTS_DIR, "export_from_orbit.yaml")
@@ -146,20 +148,57 @@ def wombat_layout(P_MW, export_length_km, turbine_file):
     return pd.DataFrame(rows)
 
 
+def replacement_failures(wt):
+    """{failure description: subassembly} of the failures with replacement: true in a WOMBAT turbine."""
+    return {f["description"]: sub for sub, v in wt.items() if isinstance(v, dict)
+            for f in v.get("failures", []) if f.get("replacement")}
+
+
+def check_replacement_mapping(wt, params, components):
+    """
+    Every subassembly with a replacement failure must be in replacement_mapping,
+    with thesis component names (otherwise replaced mass would be lost).
+    """
+    mapping = params["replacement_mapping"]
+    missing = sorted(set(replacement_failures(wt).values()) - set(mapping))
+    if missing:
+        raise ValueError(f"wombat_parameters.yaml > replacement_mapping: no entry for {missing}")
+    unknown = sorted({c for comps in mapping.values() for c in comps} - set(components))
+    if unknown:
+        raise ValueError(f"wombat_parameters.yaml > replacement_mapping: unknown component(s) {unknown}")
+
+
 # =============================================================================
 # 2. WOMBAT library of one size
 # =============================================================================
+
+def clear_files(folder, retries=5):
+    """
+    Delete the files of an earlier library (folders are kept: OneDrive can lock
+    folders, so shutil.rmtree fails with 'access denied'); retry a locked file.
+    """
+    for dirpath, _, files in os.walk(folder):
+        for name in files:
+            path = os.path.join(dirpath, name)
+            for attempt in range(retries):
+                try:
+                    os.remove(path)
+                    break
+                except PermissionError:
+                    if attempt == retries - 1:
+                        raise
+                    time.sleep(1)
+
 
 def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_costs):
     """
     Write the WOMBAT library of one size to generated/<P>MW/ and return its config.
     """
     lib = os.path.join(GENERATED_DIR, f"{P_MW:g}MW")
-    if os.path.isdir(lib):
-        shutil.rmtree(lib)
+    clear_files(lib)
     for sub in ("project/config", "project/plant", "project/port", "turbines", "substations",
                 "cables", "vessels", "weather", "results"):
-        os.makedirs(os.path.join(lib, sub))
+        os.makedirs(os.path.join(lib, sub), exist_ok=True)
     base = os.path.join(WOMBAT_LIBRARY, params["thesis_settings"]["base_library"])
     size = turbine["SIZE"]
     orbit = orbit_block(P_MW, turbine)
@@ -172,6 +211,9 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
     curve_file = f"power_curve_{P_MW:g}MW.csv"
     power_curve_df(size, cf_inputs).to_csv(os.path.join(lib, "turbines", curve_file), index=False)
     wt = _load_yaml(os.path.join(base, params["turbine_reliability"]))
+    for sub in params.get("remove_subassemblies", []):
+        wt.pop(sub, None)
+    check_replacement_mapping(wt, params, up.component_masses_flat(turbine))
     wt["capacity_kw"] = P_MW * KW_PER_MW
     wt["capex_kw"] = round(float(turbine_capex_usd_per_kw(turbine, n_turbines, unit_costs)), 2)
     wt["power_curve"] = {"file": curve_file, "bin_width": POWER_CURVE_STEP}
@@ -228,7 +270,7 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
     }
     _dump_yaml(config, os.path.join(lib, "project/config", "config.yaml"))
     return lib, config, {"n_turbines": n_turbines, "hub_height_m": size["hub_height_m"], "shear": shear,
-                         "capex_usd_per_kw": wt["capex_kw"]}
+                         "capex_usd_per_kw": wt["capex_kw"], "replacements": replacement_failures(wt)}
 
 
 # =============================================================================
@@ -268,8 +310,18 @@ def vessel_hours(m):
     return hours.fillna(0.0)
 
 
-def run_seed(lib, seed):
-    """One WOMBAT simulation: key results, OpEx by category, cost per vessel, vessel hours."""
+def replacement_counts(m, replacements):
+    """Completed replacements of the whole farm per subassembly ({subassembly: count})."""
+    done = m.request_summary().reset_index()
+    done = done[done["task"].isin(replacements)]
+    counts = {sub: 0 for sub in sorted(set(replacements.values()))}
+    for _, r in done.iterrows():
+        counts[replacements[r["task"]]] += int(r["completed_requests"])
+    return counts
+
+
+def run_seed(lib, seed, replacements):
+    """One WOMBAT simulation: key results, OpEx by category, cost per vessel, vessel hours, replacements."""
     sim = Simulation(lib, "config.yaml", random_seed=seed)
     sim.run(delete_logs=True, save_metrics_inputs=False)
     m = sim.metrics
@@ -282,16 +334,16 @@ def run_seed(lib, seed):
     }
     opex = m.opex("project", by_category=True).iloc[0].astype(float).to_dict()
     vessel_costs = m.equipment_costs("project", by_equipment=True).iloc[0].astype(float).to_dict()
-    return out, opex, vessel_costs, vessel_hours(m)
+    return out, opex, vessel_costs, vessel_hours(m), replacement_counts(m, replacements)
 
 
-def run_size(lib, config, n_seeds):
+def run_size(lib, config, n_seeds, replacements):
     """n_seeds simulations of one size; means (and spread of the key results)."""
-    runs, opexes, vcosts, hours = [], [], [], []
+    runs, opexes, vcosts, hours, repl = [], [], [], [], []
     for seed in range(1, n_seeds + 1):
         t0 = time.time()
-        out, opex, vc, vh = run_seed(lib, seed)
-        runs.append(out), opexes.append(opex), vcosts.append(vc), hours.append(vh)
+        out, opex, vc, vh, rc = run_seed(lib, seed, replacements)
+        runs.append(out), opexes.append(opex), vcosts.append(vc), hours.append(vh), repl.append(rc)
         print(f"     seed {seed}: availability {out['availability_time']:.3f} (time), "
               f"OpEx {opex['OpEx'] / 1e6:,.1f} M USD, {time.time() - t0:,.0f} s")
     runs = pd.DataFrame(runs)
@@ -305,6 +357,7 @@ def run_size(lib, config, n_seeds):
         "opex_per_year": (opex / n_years).to_dict(),
         "vessel_costs": pd.DataFrame(vcosts).mean().to_dict(),
         "vessel_hours": (pd.concat(hours).groupby(level=0).sum() / n_seeds).to_dict(orient="index"),
+        "replacements": pd.DataFrame(repl).mean().to_dict(),
         "n_years":      n_years,
     }
 
@@ -341,6 +394,7 @@ SECTION_TITLES = {
     "OPEX_USD":          "OPEX — by category, whole farm, lifetime and per year (USD 2024)",
     "VESSEL_COSTS_USD":  "VESSEL COSTS — per vessel, whole farm, lifetime (USD 2024)",
     "VESSEL_HOURS":      "VESSEL HOURS — per vessel and activity, whole farm, lifetime (h, km)",
+    "REPLACEMENTS":      "REPLACEMENTS — completed per subassembly, whole farm, lifetime; thesis components x fraction",
 }
 SEPARATOR = "# " + "=" * 73
 
@@ -368,6 +422,8 @@ def collect_results(P_MW, turbine, config, info, res, params):
         "OPEX_USD": {"lifetime": res["opex"], "per_year": res["opex_per_year"]},
         "VESSEL_COSTS_USD": res["vessel_costs"],
         "VESSEL_HOURS": res["vessel_hours"],
+        "REPLACEMENTS": {sub: {"count": n, "components": params["replacement_mapping"][sub]}
+                         for sub, n in res["replacements"].items()},
     })
 
 
@@ -410,7 +466,7 @@ def main():
         lib, config, info = build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_costs)
         print(f"[..] Running WOMBAT: {info['n_turbines']} x {P_MW:g} MW, {config['start_year']}-{config['end_year']}, "
               f"{n_seeds} seed(s), hub {info['hub_height_m']:.1f} m")
-        res = run_size(lib, config, n_seeds)
+        res = run_size(lib, config, n_seeds, info["replacements"])
         results_by_power[P_MW] = collect_results(P_MW, turbine, config, info, res, params)
         print(f"     Mean: availability {res['key']['availability_time']:.3f} (time) / "
               f"{res['key']['availability_production']:.3f} (production), "

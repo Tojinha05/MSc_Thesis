@@ -27,7 +27,7 @@ from inventory_masses import load_technical_outputs
 
 KG_PER_T = 1000.0
 G_PER_KG = 1000.0
-STAGES = ["Materials", "Installation"]   # Transport: reserved for ground transport (not modelled yet)
+STAGES = ["Materials", "Installation", "Operation and Maintenance"]   # Transport: reserved for ground transport (not modelled yet)
 TURBINE_PART = "1. Wind Turbine"
 
 GWP_COL   = "GWP (t CO2-eq)"

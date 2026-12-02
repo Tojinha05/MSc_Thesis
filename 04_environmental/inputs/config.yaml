@@ -5,7 +5,8 @@
 # others are specific to this LCA study. This file lists the additional input
 # parameters required by the LCA module.
 #
-# Life stages run: Materials (all parts) and Installation. Transport is reserved
+# Life stages run: Materials (all parts), Installation and Operation and Maintenance
+# (turbine material replacements from WOMBAT; vessel fuel not yet). Transport is reserved
 # for ground transport (not modelled yet).
 # Parameters of the life stages not run yet (O&M, End of life) are set to 0.
 # =============================================================================

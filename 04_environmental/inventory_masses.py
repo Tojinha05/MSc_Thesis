@@ -12,7 +12,8 @@
 #
 # Life stages run for now: Materials (turbine; substructure and cables from
 # ORBIT through technical_output; offshore and onshore substations from
-# config.yaml) and Installation (ORBIT vessel days, transit included, x fuel rate).
+# config.yaml), Installation (ORBIT vessel days, transit included, x fuel rate) and
+# Operation and Maintenance (turbine materials replaced, WOMBAT; vessel fuel not yet).
 # Transport is reserved for ground transport (not modelled yet). The other life
 # stages are kept commented out
 # ("DISABLED for now") to be reintegrated one at a time.
@@ -263,28 +264,41 @@ def build_inventory_masses(tech):
             "per_FU":      (kg * N_TURBINES * FU_FACTOR, "kg"),
         }
 
-    def _leaf(lca_component, material):
-        """Turbine leaf: one material of one component (0 kg if the upscaling has none)."""
-        _used.add((lca_component, material))
-        return _scopes(COMPONENT_MATERIALS_KG.get(lca_component, {}).get(material, 0.0))
+    def _leaf(materials_kg, used, lca_component, material):
+        """Turbine leaf: one material of one component (0 kg if there is none)."""
+        used.add((lca_component, material))
+        return _scopes(materials_kg.get(lca_component, {}).get(material, 0.0))
 
-    def _leaf_rest(lca_component):
+    def _leaf_rest(materials_kg, used, lca_component):
         """'<code>.x' leaf: the component mass not read by its material leaves (0 kg if they read it all)."""
-        rest = {m: kg for m, kg in COMPONENT_MATERIALS_KG.get(lca_component, {}).items()
-                if (lca_component, m) not in _used}
-        _used.update((lca_component, m) for m in rest)
+        rest = {m: kg for m, kg in materials_kg.get(lca_component, {}).items()
+                if (lca_component, m) not in used}
+        used.update((lca_component, m) for m in rest)
         return _scopes(sum(rest.values()))
 
-    def _turbine_leaves():
-        """'1. Wind Turbine' tree: every leaf of inventory_codes.yaml with its upscaled mass."""
+    def _turbine_leaves(materials_kg=None, used=None):
+        """
+        '1. Wind Turbine' tree: every leaf of inventory_codes.yaml with its mass
+        (default: the upscaled turbine, COMPONENT_MATERIALS_KG, kg per turbine).
+        """
+        materials_kg = COMPONENT_MATERIALS_KG if materials_kg is None else materials_kg
+        used = _used if used is None else used
         tree = {}
         for lca_component, leaves in _codes["Materials"][TURBINE_KEY].items():
             materials = {leaf: leaf_material(lca_component, leaf) for leaf in (leaves or {})}
-            tree[lca_component] = {leaf: _leaf(lca_component, m) for leaf, m in materials.items() if m}
+            tree[lca_component] = {leaf: _leaf(materials_kg, used, lca_component, m)
+                                   for leaf, m in materials.items() if m}
             # '<code>.x' leaves last: they take what the material leaves did not read
-            tree[lca_component].update({leaf: _leaf_rest(lca_component) for leaf, m in materials.items() if not m})
+            tree[lca_component].update({leaf: _leaf_rest(materials_kg, used, lca_component)
+                                        for leaf, m in materials.items() if not m})
             tree[lca_component] = {leaf: tree[lca_component][leaf] for leaf in materials}   # codes order
         return tree
+
+    # O&M material replacements (WOMBAT): whole farm, lifetime -> kg per turbine equivalent
+    OM_REPLACED_MATERIALS_KG = tech.get("OM_REPLACED_MATERIALS_KG", {})
+    _om_per_turbine = {c: {m: kg / N_TURBINES for m, kg in mats.items()}
+                       for c, mats in OM_REPLACED_MATERIALS_KG.items()}
+    _om_used = set()
 
 
     # =========================================================================
@@ -793,7 +807,18 @@ def build_inventory_masses(tech):
 
         "Materials": _MAT,
 
-        # DISABLED for now: only Materials and Installation are run. Reintegrate the other life stages one at a time.
+        # =========================================================================
+        # OPERATION AND MAINTENANCE — turbine materials replaced (WOMBAT replacements
+        # x replacement_mapping), same leaves and codes as Materials > 1. Wind Turbine.
+        # per_turbine = whole farm / N_TURBINES. Vessel fuel: not yet.
+        # =========================================================================
+        "Operation and Maintenance": {
+            "2. Material Replacements": {
+                "2.1 Wind Turbine": _turbine_leaves(_om_per_turbine, _om_used),
+            },
+        },
+
+        # DISABLED for now: only Materials, Installation and O&M replacements are run. Reintegrate the other life stages one at a time.
         # # =========================================================================
         # # MANUFACTURING
         # # =========================================================================
@@ -1258,6 +1283,7 @@ def build_inventory_masses(tech):
     # Check: no upscaling mass lost
     # =========================================================================
     _check_upscaling_coverage(COMPONENT_MATERIALS_KG, _used)
+    _check_upscaling_coverage(_om_per_turbine, _om_used)
 
     return INVENTORY_MASSES
 

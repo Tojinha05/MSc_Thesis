@@ -260,18 +260,37 @@ def wombat_results(P_MW, turbine, inputs):
     return block
 
 
-def wombat_om(block):
+def replaced_materials_kg(block, turbine):
+    """
+    Turbine materials replaced during O&M, whole farm, lifetime: for every
+    WOMBAT replacement, count x fraction x the materials of each mapped
+    component (09_Wombat/thesis/wombat_parameters.yaml > replacement_mapping).
+
+    Returns:
+        dict: {component: {material: kg}}
+    """
+    out = {}
+    for sub in block.get("REPLACEMENTS", {}).values():
+        for comp, fraction in sub["components"].items():
+            for material, kg in turbine["MATERIALS"].get(comp, {}).items():
+                mats = out.setdefault(comp, {})
+                mats[material] = mats.get(material, 0.0) + sub["count"] * fraction * kg
+    return out
+
+
+def wombat_om(block, turbine):
     """
     O&M values of one size from WOMBAT (empty if block is None).
 
     Returns:
         tuple: (OpEx per year by category {category: USD 2024}, production-based
-                availability, lifetime vessel hours {vessel: {activity: h}})
+                availability, lifetime vessel hours {vessel: {activity: h}},
+                replaced materials {component: {material: kg}}, whole farm)
     """
     if block is None:
-        return {}, None, {}
+        return {}, None, {}, {}
     return (block["OPEX_USD"]["per_year"], block["AVAILABILITY"]["production_based"]["mean"],
-            block["VESSEL_HOURS"])
+            block["VESSEL_HOURS"], replaced_materials_kg(block, turbine))
 
 
 def export_dict(inputs, turbine, P_MW):
@@ -298,7 +317,7 @@ def export_dict(inputs, turbine, P_MW):
     cables["EXPORT_CABLE_MASS_T"] = export_t
     installation_days = orbit_installation_days(orbit)
     bop_usd, installation_usd = orbit_capex_usd(orbit)
-    opex_usd, availability, om_vessel_hours = wombat_om(wombat_results(P_MW, turbine, inputs))
+    opex_usd, availability, om_vessel_hours, om_replaced = wombat_om(wombat_results(P_MW, turbine, inputs), turbine)
     return {
         "N_TURBINES":             n_turbines(P_MW, inputs),
         "MW_PER_TURBINE":         float(P_MW),
@@ -319,6 +338,7 @@ def export_dict(inputs, turbine, P_MW):
         "OM_OPEX_USD_PER_YEAR":            opex_usd,
         "OM_AVAILABILITY_WOMBAT":          availability,
         "OM_VESSEL_HOURS":                 om_vessel_hours,
+        "OM_REPLACED_MATERIALS_KG":        om_replaced,
     }
 
 
@@ -393,6 +413,10 @@ def _render(tech, inputs, P_MW):
         f"OM_AVAILABILITY_WOMBAT = {tech['OM_AVAILABILITY_WOMBAT']!r}",
         "",
         "OM_VESSEL_HOURS = " + pprint.pformat(tech["OM_VESSEL_HOURS"], indent=4, width=100, sort_dicts=False),
+        "",
+        "# O&M replacements (WOMBAT x replacement_mapping): turbine materials replaced, kg, whole farm, lifetime",
+        "OM_REPLACED_MATERIALS_KG = " + pprint.pformat(tech["OM_REPLACED_MATERIALS_KG"], indent=4, width=100,
+                                                       sort_dicts=False),
         "",
     ]
     return "\n".join(lines)

@@ -21,7 +21,7 @@ Materials:
 
   # Generator (1.7, 1.8): decomposition from IEA 15 MW report Table 5-4. Electrical steel uses low-alloyed steel as proxy.
 
-  1. Wind Turbine:
+  1. Wind Turbine: &turbine_materials   # anchor: reused by O&M > 2.1 Wind Turbine
     1.1 Blades (Rotor):
       1.1.4 Blades Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
       1.1.5 Blades Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
@@ -203,6 +203,14 @@ Installation:
 # # =========================================================================
 # # OPERATION — Maintenance over project lifetime
 # # =========================================================================
+# Material replacements: turbine materials replaced during O&M (WOMBAT replacements,
+# 09_Wombat/thesis/wombat_parameters.yaml > replacement_mapping); same leaves and codes
+# as Materials > 1. Wind Turbine (YAML alias). Vessel fuel: not yet.
+Operation and Maintenance:
+  2. Material Replacements:
+    2.1 Wind Turbine: *turbine_materials
+
+# Original module (special course), kept for reference:
 # Operation and Maintenance:
 #   1. Routine Maintenance and Inspection:
 #     1.1 CTV Vessel Operation and Maintenance: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"

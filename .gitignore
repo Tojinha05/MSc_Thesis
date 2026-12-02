@@ -13,6 +13,6 @@ __pycache__/
 
 # WOMBAT: generated libraries (rebuilt by run_wombat.py) and unused WOMBAT material
 09_Wombat/thesis/generated/
-09_Wombat/WOMBAT-main/presentation_material/
-09_Wombat/WOMBAT-main/examples/
+09_Wombat/presentation_material/
+09_Wombat/examples/
 *.egg-info/
