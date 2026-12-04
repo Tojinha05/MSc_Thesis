@@ -191,6 +191,21 @@ def orbit_installation_days(block):
     return days
 
 
+def om_vessel_fuel(inputs, om_vessel_hours):
+    """
+    Fuel rates (l/h, sailing / working) per WOMBAT vessel type from
+    01_inputs/other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H.
+
+    Raises:
+        ValueError: a WOMBAT vessel has no fuel rate
+    """
+    rates = inputs["OM_VESSEL_FUEL_L_PER_H"]
+    missing = sorted({vessel_type(v) for v in om_vessel_hours} - set(rates))
+    if missing:
+        raise ValueError(f"WOMBAT vessel(s) {missing} have no fuel rate in other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H")
+    return {v: {k: float(x) for k, x in r.items()} for v, r in rates.items()}
+
+
 def installation_vessel_fuel(inputs, installation_days):
     """
     Fuel rate (t/day) per vessel type from 01_inputs/other_inputs.yaml >
@@ -338,6 +353,7 @@ def export_dict(inputs, turbine, P_MW):
         "OM_OPEX_USD_PER_YEAR":            opex_usd,
         "OM_AVAILABILITY_WOMBAT":          availability,
         "OM_VESSEL_HOURS":                 om_vessel_hours,
+        "OM_VESSEL_FUEL_L_PER_H":          om_vessel_fuel(inputs, om_vessel_hours),
         "OM_REPLACED_MATERIALS_KG":        om_replaced,
     }
 
@@ -413,6 +429,9 @@ def _render(tech, inputs, P_MW):
         f"OM_AVAILABILITY_WOMBAT = {tech['OM_AVAILABILITY_WOMBAT']!r}",
         "",
         "OM_VESSEL_HOURS = " + pprint.pformat(tech["OM_VESSEL_HOURS"], indent=4, width=100, sort_dicts=False),
+        "",
+        "OM_VESSEL_FUEL_L_PER_H = " + pprint.pformat(tech["OM_VESSEL_FUEL_L_PER_H"], indent=4, width=100,
+                                                     sort_dicts=False) + "   # placeholders",
         "",
         "# O&M replacements (WOMBAT x replacement_mapping): turbine materials replaced, kg, whole farm, lifetime",
         "OM_REPLACED_MATERIALS_KG = " + pprint.pformat(tech["OM_REPLACED_MATERIALS_KG"], indent=4, width=100,

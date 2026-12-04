@@ -13,7 +13,7 @@
 # Life stages run for now: Materials (turbine; substructure and cables from
 # ORBIT through technical_output; offshore and onshore substations from
 # config.yaml), Installation (ORBIT vessel days, transit included, x fuel rate) and
-# Operation and Maintenance (turbine materials replaced, WOMBAT; vessel fuel not yet).
+# Operation and Maintenance (WOMBAT: vessel fuel and turbine materials replaced).
 # Transport is reserved for ground transport (not modelled yet). The other life
 # stages are kept commented out
 # ("DISABLED for now") to be reintegrated one at a time.
@@ -100,7 +100,17 @@ ONS_ELECTRICS_T                = _cfg["ONS_ELECTRICS_T"]
 ONS_NOT_SPECIFIED_T            = _cfg["ONS_NOT_SPECIFIED_T"]
 ONS_LUBRICANTS_T               = _cfg["ONS_LUBRICANTS_T"]
 EXPORT_CABLE_FRACTIONS         = _cfg["EXPORT_CABLE_FRACTIONS"]
-# VESSEL_PARAMETERS              = _cfg["VESSEL_PARAMETERS"]
+# O&M vessel fuel: density and which WOMBAT activities burn fuel (rates from technical_output)
+FUEL_DENSITY_KG_PER_L          = _cfg["FUEL_DENSITY_KG_PER_L"]
+OM_FUEL_ACTIVITIES             = _cfg["OM_FUEL_ACTIVITIES"]
+OM_FUEL_EXCLUDED               = _cfg["OM_FUEL_EXCLUDED"]
+# O&M fuel leaf of every WOMBAT vessel type (same names in inventory_codes.yaml)
+OM_FUEL_LEAVES = {
+    "Crew Transfer Vessel":  "1.1 Crew Transfer Vessel",
+    "Heavy Lift Vessel":     "1.2 Heavy Lift Vessel",
+    "Cable Laying Vessel":   "1.3 Cable Laying Vessel",
+    "Diving Support Vessel": "1.4 Diving Support Vessel",
+}
 
 
 # =============================================================================
@@ -293,6 +303,25 @@ def build_inventory_masses(tech):
                                         for leaf, m in materials.items() if not m})
             tree[lca_component] = {leaf: tree[lca_component][leaf] for leaf in materials}   # codes order
         return tree
+
+    # O&M vessel fuel (MJ, whole farm, lifetime): WOMBAT hours per vessel and activity x
+    # fuel rate (sailing / working, l/h) x kg/l x MJ/kg; activities in OM_FUEL_EXCLUDED burn none
+    OM_VESSEL_HOURS        = tech.get("OM_VESSEL_HOURS", {})
+    OM_VESSEL_FUEL_L_PER_H = tech.get("OM_VESSEL_FUEL_L_PER_H", {})
+    OM_FUEL_MJ = {leaf: 0.0 for leaf in OM_FUEL_LEAVES.values()}
+    for vessel, hours in OM_VESSEL_HOURS.items():
+        vtype = vessel.rstrip("0123456789 ")
+        if vtype not in OM_FUEL_LEAVES:
+            raise ValueError(f"WOMBAT vessel '{vessel}' has no O&M fuel leaf: add it to OM_FUEL_LEAVES "
+                             "and inventory_codes.yaml")
+        for activity, h in hours.items():
+            if not activity.endswith("_h") or activity in ("total_h",) or activity in OM_FUEL_EXCLUDED:
+                continue
+            if activity not in OM_FUEL_ACTIVITIES:
+                raise ValueError(f"WOMBAT activity '{activity}' is neither in OM_FUEL_ACTIVITIES nor in "
+                                 "OM_FUEL_EXCLUDED (config.yaml)")
+            l_per_h = OM_VESSEL_FUEL_L_PER_H[vtype][OM_FUEL_ACTIVITIES[activity]]
+            OM_FUEL_MJ[OM_FUEL_LEAVES[vtype]] += h * l_per_h * FUEL_DENSITY_KG_PER_L * ENERGY_CONTENT_FUEL_MJ_PER_KG
 
     # O&M material replacements (WOMBAT): whole farm, lifetime -> kg per turbine equivalent
     OM_REPLACED_MATERIALS_KG = tech.get("OM_REPLACED_MATERIALS_KG", {})
@@ -810,9 +839,17 @@ def build_inventory_masses(tech):
         # =========================================================================
         # OPERATION AND MAINTENANCE — turbine materials replaced (WOMBAT replacements
         # x replacement_mapping), same leaves and codes as Materials > 1. Wind Turbine.
-        # per_turbine = whole farm / N_TURBINES. Vessel fuel: not yet.
+        # per_turbine = whole farm / N_TURBINES. Vessel fuel: WOMBAT vessel hours (MJ, whole farm).
         # =========================================================================
         "Operation and Maintenance": {
+            "1. Vessel Fuel": {
+                leaf: {
+                    "per_turbine": (None,                 "MJ"),
+                    "full_farm":   (mj,                   "MJ"),
+                    "per_FU":      (mj * FU_FACTOR,       "MJ"),
+                }
+                for leaf, mj in OM_FUEL_MJ.items()
+            },
             "2. Material Replacements": {
                 "2.1 Wind Turbine": _turbine_leaves(_om_per_turbine, _om_used),
             },

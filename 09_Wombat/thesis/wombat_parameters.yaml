@@ -17,7 +17,7 @@
 
 # --- Thesis settings (read by run_wombat.py, not passed to WOMBAT) -----------
 thesis_settings:
-  n_seeds: 5                  # simulations per size (random seeds 1..n); results = mean
+  n_seeds: 3                  # simulations per size (random seeds 1..n); results = mean (range: later, sensitivity)
   base_library: default       # 09_Wombat/library/<name>
   weather_file: ../../08_Orbit/thesis/weather/orbit_weather_HKN_2006_2025.csv   # same file as ORBIT; path from 09_Wombat/thesis/
   # WOMBAT has ONE windspeed column, used for power AND vessel limits: the 100 m

@@ -6,7 +6,7 @@
 # parameters required by the LCA module.
 #
 # Life stages run: Materials (all parts), Installation and Operation and Maintenance
-# (turbine material replacements from WOMBAT; vessel fuel not yet). Transport is reserved
+# (WOMBAT: vessel fuel and turbine material replacements). Transport is reserved
 # for ground transport (not modelled yet).
 # Parameters of the life stages not run yet (O&M, End of life) are set to 0.
 # =============================================================================
@@ -118,22 +118,22 @@ INSTALLATION_FUEL_TIME: [operating, transit]
 # OPERATION AND MAINTENANCE
 # =========================================================================
 
-# --- VESSEL PARAMETERS ---
-VESSEL_PARAMETERS:
-  CTV:
-    fuel_use_transiting_l_per_h: 0
-    fuel_use_loitering_l_per_h: 0
-    fraction_transiting: 0
-    fraction_loitering: 0
-    energy_content_fuel_MJ_per_kg: 0
-    density_kg_per_L: 0
-  LLCN:
-    fuel_use_transiting_l_per_h: 0
-    fuel_use_loitering_l_per_h: 0
-    fraction_transiting: 0
-    fraction_loitering: 0
-    energy_content_fuel_MJ_per_kg: 0
-    density_kg_per_L: 0
+# O&M vessel fuel (MJ) = WOMBAT vessel hours per activity x fuel rate (l/h, sailing or
+# working: 01_inputs/other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H, through technical_output)
+# x density x ENERGY_CONTENT_FUEL_MJ_PER_KG. Replaces the original VESSEL_PARAMETERS
+# (CTV / LLCN, all 0): WOMBAT gives the hours per activity, so no time fractions.
+FUEL_DENSITY_KG_PER_L: 0.84   # PLACEHOLDER (marine diesel, typical)
+
+# WOMBAT activity -> fuel rate it uses
+OM_FUEL_ACTIVITIES:
+  transit_h:            sailing
+  working_h:            working
+  other_waiting_site_h: working
+  other_port_h:         working
+  other_h:              working
+# Activities with no fuel: moored in port until the next shift, waiting on weather,
+# mobilization (WOMBAT: fixed 10-15 day lead time per charter, a wait; sailing is in transit_h)
+OM_FUEL_EXCLUDED: [waiting_shift_port_h, weather_delay_site_h, weather_delay_port_h, mobilization_h]
 
 
 # =========================================================================

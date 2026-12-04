@@ -36,6 +36,16 @@ INSTALLATION_VESSEL_FUEL_T_PER_DAY:
   Onshore Construction:              0     # not a vessel (0 h)
 
 
+# Fuel per WOMBAT O&M vessel (l/h) while sailing / working; names = WOMBAT vessels
+# without their number. All PLACEHOLDERS: crew transfer vessel assumed; the others
+# = the installation rates above (t/day) / 24 h / 0.84 kg/l.
+OM_VESSEL_FUEL_L_PER_H:
+  Crew Transfer Vessel:   {sailing: 300, working: 60}    # PLACEHOLDER (assumed)
+  Heavy Lift Vessel:      {sailing: 843, working: 843}   # PLACEHOLDER (= WTIV 17 t/day)
+  Cable Laying Vessel:    {sailing: 496, working: 496}   # PLACEHOLDER (= cable vessel 10 t/day)
+  Diving Support Vessel:  {sailing: 496, working: 496}   # PLACEHOLDER (= 10 t/day)
+
+
 # Material mix (mass %) of every component group, the same for every turbine size
 # (an accepted limitation). Current shares: the IEA 15 MW baseline (INNWIND,
 # Abrahamsen 2020; generator from the IEA 15 MW report, Tables 5-1 and 5-4).
