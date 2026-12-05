@@ -20,6 +20,7 @@ TURBINE_SOURCE: upscaled
 
 # Mass laws: m = m0 * f(x) / f(x0), anchored at the baseline (x0, m0).
 # Driver P = rated power, D = rotor diameter, T = rated torque: f = x^exponent.
+# T is available but not used by any law (the generator uses P·D = torque at constant tip speed).
 # Driver = a component name: its formula in COMPONENT_FORMULAS. No law: baseline
 # mass at every P.
 # Sources: INNWIND (Abrahamsen, 2020); Harden (2025) where marked.

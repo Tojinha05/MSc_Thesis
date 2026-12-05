@@ -19,11 +19,13 @@
 #      ORBIT installed: pip install -e 08_Orbit)
 # =============================================================================
 
+import sys
+sys.dont_write_bytecode = True   # no __pycache__ files inside the original ORBIT folder
+
 import copy
 import datetime
 import importlib
 import os
-import sys
 
 import numpy as np
 import pandas as pd
@@ -186,6 +188,9 @@ def build_config(thesis):
         "air_density":          thesis["hub_wind"]["air_density_kg_m3"],
     })
     config["plant"]["num_turbines"] = thesis["n_turbines"]
+    # Dependent phases: YAML lists -> the (phase, fraction) tuples ORBIT expects
+    config["install_phases"] = {k: tuple(v) if isinstance(v, list) else v
+                                for k, v in config["install_phases"].items()}
     config["turbine"] = build_turbine(thesis)
     return config
 

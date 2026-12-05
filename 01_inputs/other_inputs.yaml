@@ -10,7 +10,8 @@
 # 01_inputs/capacity_factor/. Values: special course.
 FARM:
   farm_capacity_MW:          748     # special course reference farm (34 x 22 MW)
-  project_lifetime_y:        20      # special course
+  project_lifetime_y:        20      # special course. CAUTION: above 20 y a longer weather file is needed
+                                     # (WOMBAT simulates only the 20 years of the HKN file, 2006-2025)
 
 
 SITE:

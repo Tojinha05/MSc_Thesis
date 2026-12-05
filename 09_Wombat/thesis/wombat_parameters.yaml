@@ -28,6 +28,14 @@ thesis_settings:
 turbine_reliability: turbines/12MW_osw_fixed.yaml    # PLACEHOLDER: failure and maintenance data (COREWIND, 12 MW direct drive)
 remove_subassemblies: [ballast_pump]                 # floating-turbine part: not in a fixed-bottom turbine
 
+# Failure data: carroll = thesis/carroll_failure_data.yaml (Carroll et al., offshore, 2-4 MW geared:
+# a stated limitation) replaces the failures of the turbine file above in the generated copy;
+# wombat_default = the turbine file above as it is (COREWIND 2020, 2021). Maintenance: always the file above.
+failure_data: carroll
+carroll:
+  file: carroll_failure_data.yaml
+  eur_2015_to_usd_2024: 1.4684   # ECB 2015 average 1.1095 USD/EUR x US CPI-U 2024/2015 (313.69/237.02, Costs.xlsx)
+
 # O&M material replacements (LCA): every WOMBAT failure with replacement: true replaces
 # the mass of thesis components x fraction (same materials as the turbine).
 # Every subassembly with a replacement failure needs an entry here.

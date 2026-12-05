@@ -65,7 +65,7 @@ export_system_design:
     interconnection_distance: 3   # PLACEHOLDER (ORBIT example); km, onshore part
     trench_length: 2              # PLACEHOLDER (ORBIT example); km
 scour_protection_design:
-  cost_per_tonne: 40              # PLACEHOLDER (ORBIT example); USD/t
+  cost_per_tonne: 40              # PLACEHOLDER (ORBIT example); USD/t, year not stated: taken as 2024 USD like ORBIT defaults
   scour_protection_depth: 1       # PLACEHOLDER (ORBIT example); m
 
 design_phases:
@@ -75,11 +75,15 @@ design_phases:
 - ExportSystemDesign
 - OffshoreSubstationDesign
 
-# --- Installation phases (start time in hours, all in parallel from 0) --------
+# --- Installation phases --------------------------------------------------------
+# Start date (mm/dd/yyyy, in the weather file) or [phase it waits for, fraction of
+# that phase completed] (run_orbit.py turns the lists into ORBIT's tuples).
+# PLACEHOLDER: sequence of the ORBIT tutorial (08_Orbit/docs/tutorials/project_manager.md,
+# "Phase Dependent Timing"), in the first year of the weather file.
 install_phases:
-  MonopileInstallation: 0
-  ScourProtectionInstallation: 0
-  TurbineInstallation: 0
-  ArrayCableInstallation: 0
-  ExportCableInstallation: 0
-  OffshoreSubstationInstallation: 0
+  MonopileInstallation: 04/01/2006
+  TurbineInstallation: [MonopileInstallation, 0.3]
+  ArrayCableInstallation: [TurbineInstallation, 0.25]
+  ScourProtectionInstallation: [ArrayCableInstallation, 0.8]
+  OffshoreSubstationInstallation: 08/01/2006
+  ExportCableInstallation: [OffshoreSubstationInstallation, 1]

@@ -38,7 +38,6 @@
 # Imports
 # =============================================================================
 
-import glob
 import importlib.util
 import yaml
 import os
@@ -131,8 +130,16 @@ ORGANIC_VEGETAL_OIL_FRACTION   = 0.09
 # Turbine helpers
 # =============================================================================
 
-# Folder of the exported technical_output_<P>MW.py files (written by 02_upscaling)
-TECHNICAL_OUTPUT_DIR = os.path.join(os.path.dirname(_HERE), "03_intermediate_results")
+# technical_output_<P>MW.py reader: the one shared with 05_economic, in
+# 03_intermediate_results/read_technical_outputs.py (where the files are written)
+_loader_spec = importlib.util.spec_from_file_location(
+    "read_technical_outputs",
+    os.path.join(os.path.dirname(_HERE), "03_intermediate_results", "read_technical_outputs.py"))
+_loader = importlib.util.module_from_spec(_loader_spec)
+_loader_spec.loader.exec_module(_loader)
+TECHNICAL_OUTPUT_DIR   = _loader.TECHNICAL_OUTPUT_DIR
+load_technical_output  = _loader.load_technical_output
+load_technical_outputs = _loader.load_technical_outputs
 TURBINE_KEY = "1. Wind Turbine"
 
 # Installation leaf of every ORBIT installation phase (same names in inventory_codes.yaml)
@@ -155,35 +162,6 @@ INSTALLATION_LEAVES = {
 #     "4. Cast Iron":       [],
 #     "5. Polyethylene PE": [],
 # }
-
-
-def load_technical_output(path):
-    """
-    Load one exported technical_output_<P>MW.py as a dict of its UPPERCASE names.
-
-    Loaded by file path (not 'from inputs.technical_output import ...') so it
-    works whatever the current working directory is.
-    """
-    spec = importlib.util.spec_from_file_location("_technical_output", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return {k: getattr(module, k) for k in dir(module) if k.isupper()}
-
-
-def load_technical_outputs(folder=None):
-    """
-    Every exported technical_output_<P>MW.py of the folder (written by
-    06_run_model/run_upscaled_parameters.py), by rated power.
-
-    Returns:
-        dict: {P_MW: technical output dict}, smallest P first
-    """
-    paths = glob.glob(os.path.join(folder or TECHNICAL_OUTPUT_DIR, "technical_output_*MW.py"))
-    if not paths:
-        raise FileNotFoundError(f"No technical_output_<P>MW.py in {folder or TECHNICAL_OUTPUT_DIR}: "
-                                "run 06_run_model/run_all.py first")
-    techs = [load_technical_output(p) for p in paths]
-    return {t["MW_PER_TURBINE"]: t for t in sorted(techs, key=lambda t: t["MW_PER_TURBINE"])}
 
 
 def _check_upscaling_coverage(turbine_inventory_kg, used):

@@ -19,12 +19,14 @@
 #      (after run_upscaling.py and 08_Orbit/thesis/run_orbit.py)
 # =============================================================================
 
+import sys
+sys.dont_write_bytecode = True   # no __pycache__ files inside the original WOMBAT folder
+
 import argparse
 import datetime
 import importlib
 import os
 import shutil
-import sys
 import time
 import warnings
 
@@ -148,6 +150,54 @@ def wombat_layout(P_MW, export_length_km, turbine_file):
     return pd.DataFrame(rows)
 
 
+# Carroll cost category -> WOMBAT failure level
+CARROLL_LEVELS = {"minor_repair": 1, "major_repair": 2, "major_replacement": 3}
+# WOMBAT's way of writing "no failures" (as in its default turbine file)
+NO_FAILURE = {"description": "na", "scale": 0, "shape": 0, "time": 0, "materials": 0,
+              "service_equipment": "CTV", "level": 0, "operation_reduction": 0}
+
+
+def carroll_failures(wt, params):
+    """
+    Replace the failures of every subassembly of the turbine (a copy) with the
+    Carroll et al. data (thesis/carroll_failure_data.yaml > WOMBAT_MAPPING): one
+    WOMBAT failure per Carroll group and level, scale = 1 / failure rate (years),
+    shape 1, time = repair time (h), materials = cost (EUR 2015 -> USD 2024).
+    Vessel and operation_reduction per level: as in the original turbine file.
+    """
+    data = _load_yaml(os.path.join(THESIS_DIR, params["carroll"]["file"]))
+    fx = params["carroll"]["eur_2015_to_usd_2024"]
+    mapping = data["WOMBAT_MAPPING"]
+    subs = [k for k, v in wt.items() if isinstance(v, dict) and "failures" in v]
+    missing = sorted(set(subs) - set(mapping))
+    if missing:
+        raise ValueError(f"carroll_failure_data.yaml > WOMBAT_MAPPING: no entry for {missing}")
+    for sub in subs:
+        template = {f.get("level"): f for f in wt[sub]["failures"] if f.get("level")}
+        failures = []
+        for group in mapping[sub]:
+            c = data["SUBASSEMBLIES"][group]
+            for category, level in CARROLL_LEVELS.items():
+                rate = c["failure_rate"][category]
+                if not rate:
+                    continue
+                t = template.get(level, {})
+                failure = {
+                    "scale":               round(1.0 / rate, 4),
+                    "shape":               1,
+                    "time":                c["repair_time_h"][category] or 0,
+                    "materials":           round(c["material_cost_EUR"][category] * fx, 2),
+                    "service_equipment":   t.get("service_equipment", "LCN" if level == 3 else "CTV"),
+                    "operation_reduction": t.get("operation_reduction", 0),
+                    "level":               level,
+                    "description":         f"Carroll {group} {category.replace('_', ' ')}",
+                }
+                if level == 3:
+                    failure["replacement"] = True
+                failures.append(failure)
+        wt[sub]["failures"] = failures or [dict(NO_FAILURE)]
+
+
 def replacement_failures(wt):
     """{failure description: subassembly} of the failures with replacement: true in a WOMBAT turbine."""
     return {f["description"]: sub for sub, v in wt.items() if isinstance(v, dict)
@@ -213,6 +263,10 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
     wt = _load_yaml(os.path.join(base, params["turbine_reliability"]))
     for sub in params.get("remove_subassemblies", []):
         wt.pop(sub, None)
+    if params["failure_data"] == "carroll":
+        carroll_failures(wt, params)
+    elif params["failure_data"] != "wombat_default":
+        raise ValueError("wombat_parameters.yaml > failure_data must be carroll or wombat_default")
     check_replacement_mapping(wt, params, up.component_masses_flat(turbine))
     wt["capacity_kw"] = P_MW * KW_PER_MW
     wt["capex_kw"] = round(float(turbine_capex_usd_per_kw(turbine, n_turbines, unit_costs)), 2)
@@ -413,6 +467,7 @@ def collect_results(P_MW, turbine, config, info, res, params):
             "weather":             (f"{params['thesis_settings']['weather_reference_column']} extrapolated to hub "
                                     f"height {info['hub_height_m']:.1f} m (shear {info['shear']})"),
             "turbine_capex_usd_per_kw": info["capex_usd_per_kw"],
+            "failure_data":        params["failure_data"],
         },
         "AVAILABILITY": {
             "time_based":       {"mean": key["availability_time"], **res["spread"]["availability_time"]},

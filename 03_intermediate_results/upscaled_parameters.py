@@ -456,7 +456,7 @@ def write_exports(inputs, turbines=None, dirs=None):
     """
     paths = []
     for folder in (dirs or EXPORT_DIRS):
-        for old in glob.glob(os.path.join(folder, "technical_output*.py")):
+        for old in glob.glob(os.path.join(folder, "technical_output_*MW.py")):
             os.remove(old)
         for P, tech in exports_by_power(inputs, turbines).items():
             path = os.path.join(folder, EXPORT_PATTERN.format(P=P))

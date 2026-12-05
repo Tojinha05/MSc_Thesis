@@ -10,6 +10,7 @@
 #
 # Cost per turbine = sum of:
 #   per_kg:                 component mass (kg) × EUR/kg
+#   per_kg_parts:           component mass (kg) × part share × EUR/kg of the part (hub, misc)
 #   generator_per_material: material mass (kg) of the generator components × EUR/kg
 #   per_kw:                 rated power (kW) × EUR/kW
 # Components (or generator materials) without a unit cost are not costed and
@@ -22,7 +23,6 @@
 # Run directly: python 05_economic/costs.py  (reads every 03_intermediate_results/technical_output_<P>MW.py)
 # =============================================================================
 
-import glob
 import importlib.util
 import os
 
@@ -32,8 +32,16 @@ import yaml
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 UNIT_COSTS_FILE  = os.path.join(_HERE, "unit_costs.yaml")
-# technical_output_<P>MW.py files (written by 02_upscaling)
-TECHNICAL_OUTPUT_DIR = os.path.join(os.path.dirname(_HERE), "03_intermediate_results")
+# technical_output_<P>MW.py reader: the one shared with 04_environmental, in
+# 03_intermediate_results/read_technical_outputs.py (where the files are written)
+_loader_spec = importlib.util.spec_from_file_location(
+    "read_technical_outputs",
+    os.path.join(os.path.dirname(_HERE), "03_intermediate_results", "read_technical_outputs.py"))
+_loader = importlib.util.module_from_spec(_loader_spec)
+_loader_spec.loader.exec_module(_loader)
+TECHNICAL_OUTPUT_DIR   = _loader.TECHNICAL_OUTPUT_DIR
+load_technical_output  = _loader.load_technical_output
+load_technical_outputs = _loader.load_technical_outputs
 
 KW_PER_MW = 1000.0
 
@@ -49,34 +57,6 @@ def load_unit_costs(path=None):
     """Load unit_costs.yaml."""
     with open(path or UNIT_COSTS_FILE, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
-
-
-def load_technical_output(path):
-    """
-    Load one exported technical_output_<P>MW.py as a dict of its UPPERCASE names.
-
-    Loaded by file path so it works whatever the current working directory is.
-    """
-    spec = importlib.util.spec_from_file_location("_technical_output", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return {k: getattr(module, k) for k in dir(module) if k.isupper()}
-
-
-def load_technical_outputs(folder=None):
-    """
-    Every exported technical_output_<P>MW.py of the folder (written by
-    06_run_model/run_upscaled_parameters.py), by rated power.
-
-    Returns:
-        dict: {P_MW: technical output dict}, smallest P first
-    """
-    paths = glob.glob(os.path.join(folder or TECHNICAL_OUTPUT_DIR, "technical_output_*MW.py"))
-    if not paths:
-        raise FileNotFoundError(f"No technical_output_<P>MW.py in {folder or TECHNICAL_OUTPUT_DIR}: "
-                                "run 06_run_model/run_all.py first")
-    techs = [load_technical_output(p) for p in paths]
-    return {t["MW_PER_TURBINE"]: t for t in sorted(techs, key=lambda t: t["MW_PER_TURBINE"])}
 
 
 # =============================================================================
@@ -102,15 +82,24 @@ def cost_table(tech, costs):
     currency  = costs["currency"]
 
     # A unit cost for a component the upscaling does not have is a typo
-    unknown = sorted(set(costs["per_kg"]) - set(masses))
+    parts = costs.get("per_kg_parts", {})
+    unknown = sorted((set(costs["per_kg"]) | set(parts)) - set(masses))
     if unknown:
-        raise ValueError(f"unit_costs.yaml > per_kg: component(s) not in the upscaled masses: {unknown}")
+        raise ValueError(f"unit_costs.yaml > per_kg / per_kg_parts: component(s) not in the upscaled masses: {unknown}")
+    for comp, spec in parts.items():
+        total = sum(p["share"] for p in spec.values())
+        if abs(total - 1.0) > 1e-3:
+            raise ValueError(f"unit_costs.yaml > per_kg_parts > {comp}: shares sum to {total:.4f}, not 1")
 
     rows = []
     for comp, rate in costs["per_kg"].items():
         rows.append({"basis": "per_kg", "component": comp, "material": "",
                      "quantity": masses[comp], "unit": "kg", "rate": rate})
 
+    for comp, spec in parts.items():
+        for part, p in spec.items():
+            rows.append({"basis": "per_kg_parts", "component": comp, "material": part,
+                         "quantity": masses[comp] * p["share"], "unit": "kg", "rate": p["eur_per_kg"]})
     for comp in GENERATOR_COMPONENTS:
         for material, kg in materials.get(comp, {}).items():
             rate = costs["generator_per_material"].get(material)
@@ -140,7 +129,7 @@ def not_costed_table(tech, costs):
     """
     rows = []
     for comp, kg in tech["COMPONENT_MASSES_KG"].items():
-        if comp in costs["per_kg"]:
+        if comp in costs["per_kg"] or comp in costs.get("per_kg_parts", {}):
             continue
         if comp in GENERATOR_COMPONENTS:
             for material, m_kg in tech["COMPONENT_MATERIALS_KG"].get(comp, {}).items():
