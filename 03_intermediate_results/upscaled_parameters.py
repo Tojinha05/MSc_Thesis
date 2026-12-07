@@ -40,6 +40,8 @@ EXPORT_PATTERN = "technical_output_{P:g}MW.py"
 ORBIT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_orbit.yaml")
 # WOMBAT results (O&M), written by 09_Wombat/thesis/run_wombat.py
 WOMBAT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_wombat.yaml")
+# WAVES results (energy with wakes and losses), written by 10_Waves/thesis/run_waves.py
+WAVES_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_waves.yaml")
 
 # Array cable sizes (mm2) with a leaf in 04_environmental (inventory_masses.py / inventory_codes.yaml)
 ARRAY_CABLE_SIZES_MM2 = (185, 630)
@@ -60,15 +62,42 @@ KG_PER_T = 1000.0
 # Build the values
 # =============================================================================
 
-def capacity_factor_results(turbine):
-    """Capacity factor results of one upscaled turbine (gross and net CF, losses, AEP per turbine)."""
-    return up.upscaling.capacity_factor_package().capacity_factor(turbine["SIZE"])
+# NOT USED since 2026-12-05: energy and losses come from WAVES (FLORIS wakes, WOMBAT
+# availability, WAVES environmental / technical / electrical losses), see waves_energy().
+# Previous method (01_inputs/capacity_factor: INNWIND power curve x Weibull, fixed wake,
+# electrical and availability losses), kept for reference:
+# def capacity_factor_results(turbine):
+#     """Capacity factor results of one upscaled turbine (gross and net CF, losses, AEP per turbine)."""
+#     return up.upscaling.capacity_factor_package().capacity_factor(turbine["SIZE"])
+#
+#
+# def energy_net_kwh(P_MW, capacity_factor, inputs):
+#     """Net farm energy over the lifetime (kWh): N_TURBINES x P x CF x 8760 x lifetime."""
+#     return (farm_capacity_MW(P_MW, inputs) * KW_PER_MW * capacity_factor
+#             * HOURS_PER_YEAR * inputs["FARM"]["project_lifetime_y"])
 
 
-def energy_net_kwh(P_MW, capacity_factor, inputs):
-    """Net farm energy over the lifetime (kWh): N_TURBINES x P x CF x 8760 x lifetime."""
-    return (farm_capacity_MW(P_MW, inputs) * KW_PER_MW * capacity_factor
-            * HOURS_PER_YEAR * inputs["FARM"]["project_lifetime_y"])
+def waves_energy(P_MW, turbine, inputs):
+    """
+    Net capacity factor and net farm energy over the lifetime (kWh) from WAVES
+    (export_from_waves.yaml). Like ORBIT, the results must be for the current
+    turbine and number of turbines.
+
+    Returns:
+        tuple: (net capacity factor, net energy kWh)
+    Raises:
+        FileNotFoundError / ValueError: WAVES not run, or run for another turbine or farm
+    """
+    rerun = "rerun 10_Waves/thesis/run_waves.py, or run_all.py without --skip-waves"
+    data = load_orbit_export(WAVES_EXPORT_FILE)
+    block = (data or {}).get(f"{P_MW:g} MW")
+    if block is None:
+        raise FileNotFoundError(f"No WAVES results for {P_MW:g} MW in {os.path.basename(WAVES_EXPORT_FILE)}: {rerun}")
+    if block["GENERAL"]["upscaled_turbine_id"] != turbine_fingerprint(turbine):
+        raise ValueError(f"The WAVES results for {P_MW:g} MW were computed for another upscaled turbine: {rerun}")
+    if block["GENERAL"]["n_turbines"] != n_turbines(P_MW, inputs):
+        raise ValueError(f"The WAVES results for {P_MW:g} MW are for another number of turbines: {rerun}")
+    return block["CAPACITY_FACTOR"]["net"], block["ENERGY_KWH"]["net"]
 
 
 def load_orbit_export(path=None):
@@ -321,7 +350,7 @@ def export_dict(inputs, turbine, P_MW):
         dict: {VARIABLE_NAME: value}
     """
     farm = inputs["FARM"]
-    cf = capacity_factor_results(turbine)["cf_farm_net"]
+    cf, energy_kwh = waves_energy(P_MW, turbine, inputs)
     orbit = orbit_results(float(P_MW))
     check_orbit_turbine(orbit, turbine, P_MW, inputs)
     monopile_t, tp_t = orbit_substructure_t(orbit)
@@ -340,7 +369,7 @@ def export_dict(inputs, turbine, P_MW):
         "TOTAL_FARM_SIZE_MW":     float(farm_capacity_MW(P_MW, inputs)),
         "CAPACITY_FACTOR":        cf,
         "LIFETIME_YEARS":         farm["project_lifetime_y"],
-        "ENERGY_NET_KWH":         energy_net_kwh(P_MW, cf, inputs),
+        "ENERGY_NET_KWH":         energy_kwh,
         "COMPONENT_MASSES_KG":    component_masses_flat(turbine),
         "COMPONENT_MATERIALS_KG": turbine["MATERIALS"],
         "SUBSTRUCTURE_MONOPILE_STEEL_T":   monopile_t,
@@ -390,9 +419,9 @@ def _render(tech, inputs, P_MW):
         f"MW_PER_TURBINE          = {tech['MW_PER_TURBINE']!r}",
         f"ROTOR_DIAMETER_M        = {tech['ROTOR_DIAMETER_M']!r}",
         f"TOTAL_FARM_SIZE_MW      = {tech['TOTAL_FARM_SIZE_MW']!r}   # N_TURBINES x P_MW",
-        f"CAPACITY_FACTOR         = {tech['CAPACITY_FACTOR']!r}   # net farm CF (01_inputs/capacity_factor)",
+        f"CAPACITY_FACTOR         = {tech['CAPACITY_FACTOR']!r}   # net farm CF (WAVES: wakes + all losses)",
         f"LIFETIME_YEARS          = {tech['LIFETIME_YEARS']!r}",
-        f"ENERGY_NET_KWH          = {tech['ENERGY_NET_KWH']!r}   # farm_kW x CF x 8760 x lifetime",
+        f"ENERGY_NET_KWH          = {tech['ENERGY_NET_KWH']!r}   # WAVES net energy, whole farm, lifetime",
         "",
         "# Turbine: kg per turbine",
         "COMPONENT_MASSES_KG = " + pprint.pformat(tech["COMPONENT_MASSES_KG"], indent=4, width=100, sort_dicts=False),
@@ -423,7 +452,7 @@ def _render(tech, inputs, P_MW):
                                                      sort_dicts=False),
         "",
         "# O&M (WOMBAT, default data = placeholders), whole farm: OpEx per year by category (USD 2024),",
-        "# production-based availability (not used in CAPACITY_FACTOR yet), lifetime vessel hours",
+        "# production-based availability (information: the energy uses WAVES' own WOMBAT run), lifetime vessel hours",
         "OM_OPEX_USD_PER_YEAR = " + pprint.pformat(tech["OM_OPEX_USD_PER_YEAR"], indent=4, width=100, sort_dicts=False),
         "",
         f"OM_AVAILABILITY_WOMBAT = {tech['OM_AVAILABILITY_WOMBAT']!r}",
@@ -483,14 +512,14 @@ def farm_constants_table(inputs, turbines=None):
     turbines = turbines if turbines is not None else load_upscaled_turbines()
     rows = []
     for P, t in turbines.items():
-        cf = capacity_factor_results(t)["cf_farm_net"]
+        cf, energy_kwh = waves_energy(P, t, inputs)
         rows.append({
             "P_MW":             P,
             "n_turbines":       n_turbines(P, inputs),
             "farm_capacity_MW": farm_capacity_MW(P, inputs),
             "capacity_factor":  cf,
             "lifetime_y":       inputs["FARM"]["project_lifetime_y"],
-            "energy_net_kWh":   energy_net_kwh(P, cf, inputs),
+            "energy_net_kWh":   energy_kwh,
         })
     return pd.DataFrame(rows)
 

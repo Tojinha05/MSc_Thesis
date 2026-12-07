@@ -17,6 +17,8 @@ POWER_CURVE:
   cut_out_m_s:          30.0     # PLACEHOLDER (INNWIND default; 25 is more common today)
 
 
+# NOT USED since 2026-12-05: energy and losses come from WAVES (10_Waves/thesis).
+# Still used from this file: POWER_CURVE (rated wind speed, power curve for WOMBAT and FLORIS).
 # Net farm CF = gross CF x (1 - wake) x (1 - electrical) x (1 - availability)
 LOSSES:
   wake:                 0.09     # PLACEHOLDER (INNWIND default; not from the farm layout)

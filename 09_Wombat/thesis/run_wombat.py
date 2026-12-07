@@ -129,10 +129,12 @@ def weather_df(raw, column, hub_height_m, shear):
     })
 
 
-def wombat_layout(P_MW, export_length_km, turbine_file):
+def wombat_layout(P_MW, export_length_km, turbine_file, cable_prefix=""):
     """
     ORBIT layout (orbit_layout_<P>MW.csv, km) -> WOMBAT layout
     (layout_coords: distance, coordinates in m, cable lengths in km).
+    cable_prefix: added to the array cable file names (WAVES: avoids a clash with
+    the ORBIT cable files of the same name in a shared library).
     """
     path = LAYOUT_FILE.format(P=P_MW)
     if not os.path.isfile(path):
@@ -146,7 +148,7 @@ def wombat_layout(P_MW, export_length_km, turbine_file):
                      "type": "turbine", "longitude": float(r["longitude"]) * M_PER_KM,
                      "latitude": float(r["latitude"]) * M_PER_KM, "string": int(r["string"]),
                      "order": int(r["order"]), "distance": float(r["cable_length"]),
-                     "subassembly": turbine_file, "upstream_cable": f"{r['cable_type']}.yaml"})
+                     "subassembly": turbine_file, "upstream_cable": f"{cable_prefix}{r['cable_type']}.yaml"})
     return pd.DataFrame(rows)
 
 
@@ -240,11 +242,12 @@ def clear_files(folder, retries=5):
                     time.sleep(1)
 
 
-def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_costs):
+def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_costs, lib=None, cable_prefix=""):
     """
-    Write the WOMBAT library of one size to generated/<P>MW/ and return its config.
+    Write the WOMBAT library of one size to generated/<P>MW/ (or to lib, e.g. a
+    WAVES library: 10_Waves/thesis/run_waves.py) and return its config.
     """
-    lib = os.path.join(GENERATED_DIR, f"{P_MW:g}MW")
+    lib = lib or os.path.join(GENERATED_DIR, f"{P_MW:g}MW")
     clear_files(lib)
     for sub in ("project/config", "project/plant", "project/port", "turbines", "substations",
                 "cables", "vessels", "weather", "results"):
@@ -274,7 +277,7 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
     _dump_yaml(wt, os.path.join(lib, "turbines", turbine_file))
 
     # Layout (ORBIT) and cables / substation (placeholders, named as in the layout)
-    layout = wombat_layout(P_MW, float(orbit["EXPORT_CABLES"]["length_per_cable_km"]), turbine_file)
+    layout = wombat_layout(P_MW, float(orbit["EXPORT_CABLES"]["length_per_cable_km"]), turbine_file, cable_prefix)
     layout_file = f"layout_{P_MW:g}MW.csv"
     layout.to_csv(os.path.join(lib, "project/plant", layout_file), index=False)
     shutil.copy(os.path.join(base, params["substation"]), os.path.join(lib, "substations", SUBSTATION_FILE))

@@ -19,6 +19,7 @@
 # Farm CAPEX (section 4) = turbines + ORBIT balance of plant and installation
 # (technical_output, 2024 USD x unit_costs.yaml > usd_2024_to_eur_2025).
 # OPEX (section 4) = WOMBAT OpEx per year (technical_output, 2024 USD x the same factor).
+# LCOE (section 5) = (CAPEX x fixed_charge_rate + OPEX per year) / net energy per year.
 #
 # Run directly: python 05_economic/costs.py  (reads every 03_intermediate_results/technical_output_<P>MW.py)
 # =============================================================================
@@ -248,6 +249,37 @@ def farm_cost_summary(tech, costs):
                          * costs["usd_2024_to_eur_2025"],
         "opex_per_kW_year": tech.get("OM_OPEX_USD_PER_YEAR", {}).get("OpEx", float("nan"))
                             * costs["usd_2024_to_eur_2025"] / farm_kW,
+    }
+
+
+# =============================================================================
+# 5. LCOE
+# =============================================================================
+
+def lcoe(tech, costs):
+    """
+    Levelised cost of energy (EUR 2025 / MWh), fixed charge rate method:
+    (farm CAPEX x fixed_charge_rate + OPEX per year) / net energy per year.
+    Net energy: technical_output ENERGY_NET_KWH (WAVES) / LIFETIME_YEARS.
+
+    Returns:
+        dict: P_MW, capex_eur, opex_eur_per_year, aep_mwh, fixed_charge_rate,
+              lcoe_capex, lcoe_opex, lcoe (EUR/MWh)
+    """
+    summary = farm_cost_summary(tech, costs)
+    fcr = costs["fixed_charge_rate"]
+    aep_mwh = tech["ENERGY_NET_KWH"] / tech["LIFETIME_YEARS"] / KW_PER_MW
+    capex_part = summary["capex_total"] * fcr / aep_mwh
+    opex_part = summary["opex_per_year"] / aep_mwh
+    return {
+        "P_MW":              tech["MW_PER_TURBINE"],
+        "capex_eur":         summary["capex_total"],
+        "opex_eur_per_year": summary["opex_per_year"],
+        "aep_mwh":           aep_mwh,
+        "fixed_charge_rate": fcr,
+        "lcoe_capex":        capex_part,
+        "lcoe_opex":         opex_part,
+        "lcoe":              capex_part + opex_part,
     }
 
 
