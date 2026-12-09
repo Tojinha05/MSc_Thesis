@@ -8,9 +8,9 @@
 # Life stages (ticked in 07_run_model/run_model.ipynb, part 3):
 #   Materials (all parts), Manufacturing (material processing), Installation (ORBIT
 #   vessel fuel), Operation and Maintenance (WOMBAT: vessel fuel and turbine material
-#   replacements), End of life (EOL_FACTORS, EOL_TURBINE_FACTORS).
-# Not modelled yet: Transport (reserved for ground transport, factory -> port) and
-#   Decommissioning (vessels).
+#   replacements), Decommissioning (mirror of the installation: same vessel fuel),
+#   End of life (EOL_FACTORS, EOL_TURBINE_FACTORS).
+# Not modelled yet: Transport (reserved for ground transport, factory -> port).
 # =============================================================================
 
 
@@ -105,15 +105,20 @@ EXPORT_CABLE_FRACTIONS:
 # =========================================================================
 
 # Installation fuel = vessel days (ORBIT) x fuel rate (t/day) x 1000 x energy content (MJ/kg).
+# Decommissioning = the same fuel (mirror of the installation, decision 2026-12-09).
 # Vessel days per installation phase and vessel come from ORBIT and the fuel
 # rate per vessel from 01_inputs/other_inputs.yaml >
 # INSTALLATION_VESSEL_FUEL_T_PER_DAY (both through technical_output).
 
 ENERGY_CONTENT_FUEL_MJ_PER_KG: 42.7   # MJ/kg, marine diesel (special course)
 
-# ORBIT vessel time counted for fuel: operating, transit, mobilization, delay.
-# Transit (vessel sailing port <-> site) belongs to Installation, not to Transport.
-INSTALLATION_FUEL_TIME: [operating, transit]
+# ORBIT vessel time counted for fuel (decision 2026-12-09, R5): operating, transit, mobilization and
+# delay. Transit (vessel sailing port <-> site) belongs to Installation, not to Transport.
+# ORBIT's delays ("Delay": waiting for a weather window; "Delay: Not enough vessels ...") have no
+# location in ORBIT's log, so all of them are taken as waiting at site (engines running); ORBIT has no
+# separate waiting-in-port time. Same fuel rate (t/day) for every activity of a vessel.
+# Decommissioning uses the same fuel (mirror).
+INSTALLATION_FUEL_TIME: [operating, transit, mobilization, delay]
 
 
 # =========================================================================
@@ -126,16 +131,19 @@ INSTALLATION_FUEL_TIME: [operating, transit]
 # (CTV / LLCN, all 0): WOMBAT gives the hours per activity, so no time fractions.
 FUEL_DENSITY_KG_PER_L: 0.84   # PLACEHOLDER (marine diesel, typical)
 
-# WOMBAT activity -> fuel rate it uses
+# WOMBAT activity -> fuel rate it uses (decision 2026-12-09, R5: weather delay at site and mobilization
+# burn fuel, waiting in port does not)
 OM_FUEL_ACTIVITIES:
   transit_h:            sailing
   working_h:            working
   other_waiting_site_h: working
   other_port_h:         working
   other_h:              working
-# Activities with no fuel: moored in port until the next shift, waiting on weather,
-# mobilization (WOMBAT: fixed 10-15 day lead time per charter, a wait; sailing is in transit_h)
-OM_FUEL_EXCLUDED: [waiting_shift_port_h, weather_delay_site_h, weather_delay_port_h, mobilization_h]
+  weather_delay_site_h: working   # waiting on location for a weather window, engines running
+  mobilization_h:       sailing   # WOMBAT charter lead time (10-15 days for HLV, cable vessel, DSV): the
+                                  # vessel comes to the farm; ASSUMPTION: sailing rate for the whole time
+# Activities with no fuel: moored in port until the next shift, waiting on weather in port
+OM_FUEL_EXCLUDED: [waiting_shift_port_h, weather_delay_port_h]
 
 
 # =========================================================================

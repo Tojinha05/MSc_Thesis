@@ -11,12 +11,14 @@
 FARM:
   farm_capacity_MW:          748     # special course reference farm (34 x 22 MW)
   project_lifetime_y:        20      # special course. Operation years (WOMBAT, FLORIS)
-  decommissioning_y:         0       # NOT MODELLED (no tool gives its duration): years kept free at the
-                                     # end of the weather file after operation; 0 = operation ends in its last year
-  # Project timeline, counted back from the last complete year of the weather file (no overlap):
-  #   decommissioning (decommissioning_y) <- operation (project_lifetime_y) <- installation (ORBIT,
-  #   with weather delays: ends just before operation starts; 04_BOS (Waves)/thesis/orbit_setup.py >
-  #   schedule_installation). The model stops with a message if the weather file is too short.
+  # Project timeline (no overlap): installation (ORBIT, with weather delays: ends just before operation
+  #   starts; 04_BOS (Waves)/thesis/orbit_setup.py > schedule_installation) -> operation (project_lifetime_y,
+  #   the last complete years of the weather file) -> decommissioning.
+  # DECOMMISSIONING (decision 2026-12-09, S2): a mirror of the installation: same duration, vessel fuel
+  #   (LCA stage Decommissioning) and cost (06_economic, CAPEX category). It starts on 1 January after the
+  #   last operation year; it is not simulated, so it needs no weather data.
+  # decommissioning_y: 0             # NOT USED since 2026-12-09 (years kept free after operation)
+  # The model stops with a message if the weather file is too short.
 
 
 SITE:

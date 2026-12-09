@@ -31,3 +31,9 @@ project:
   # wakes ~0.5 % lower. Same for every size; to state in the thesis as a numerical approximation.
 # Technical (1 % hysteresis) and electrical losses (ORCA formula, from ORBIT depth and distance
 # to landfall) are computed by WAVES itself.
+# LIMITATION (V1, accepted 2026-12-09): WAVES combines the losses as independent farm-level ratios:
+#   net = potential x (1 - environmental) x (1 - availability) x (1 - wake) x (1 - technical) x (1 - electrical)
+# Availability comes from WOMBAT (no wakes) and the wake loss from FLORIS (every turbine running), each for
+# the whole farm and the whole period. Their interaction is not modelled: a stopped turbine casts no wake on
+# its neighbours, and downtime is not spread evenly over windy and calm hours. Effect: only the cross terms
+# (a few tenths of a percent of the energy at most); the same method for every turbine size. To state in the thesis.

@@ -6,7 +6,9 @@ inputs come from the thesis model instead of WinPACT: the turbine from the upsca
 (`02_upscaling/`) and the balance of plant from ORBIT (`04_BOS (Waves)/ORBIT/`, through
 `03_intermediate_results/export_from_orbit.yaml`).
 It reports GWP100 (IMPACT World+ v2.1 footprint, climate change, carbon footprint, kg CO2-Eq) in
-three scopes: **per turbine**, **full farm**, and **per functional unit** (1 kWh of net electricity).
+three scopes: **per turbine** (the turbine only: its materials, manufacturing, O&M replacements, turbine
+installation and decommissioning fuel and end of life; no substructure, cables, substations or O&M vessel fuel),
+**full farm**, and **per functional unit** (1 kWh of net electricity).
 
 **Current scope** (15 MW and 22 MW):
 
@@ -21,8 +23,9 @@ three scopes: **per turbine**, **full farm**, and **per functional unit** (1 kWh
 Transport is reserved for ground transport (factory → port), not modelled yet: vessel sailing
 between port and site is part of Installation.
 
-Manufacturing, Transport (ground), O&M, Decommissioning and End of life are still commented out
-("DISABLED for now") in `inputs/inventory_codes.yaml` and `inventory_masses.py`.
+Life stages run: Materials, Manufacturing, Installation, Operation and Maintenance, Decommissioning
+(mirror of the installation: same vessel fuel per ORBIT phase) and End of life. Transport (ground) is
+still commented out ("DISABLED") in `inputs/inventory_codes.yaml` and `inventory_masses.py`.
 
 ---
 
@@ -163,8 +166,6 @@ matching the exact method / category / indicator / unit strings in the ecoinvent
 
 ## TODO
 
-- Reintegrate Manufacturing, O&M, Decommissioning and End of life (commented out; their code
-  still uses old turbine component and cable names).
 - Literature fuel rates for the installation vessels (placeholders in
   `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`).
 - UID for `1.2.10 Hub Unspecified` (the only `null` turbine leaf).

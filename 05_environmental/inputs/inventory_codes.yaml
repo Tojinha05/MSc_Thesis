@@ -93,7 +93,7 @@ Materials:
     2.2 Transitioning piece:
       2.2.1 Transitioning piece Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     2.3 Scour protection:
-      2.3.1 Scour protection Rock: null   # TO FILL (user): ecoinvent process for the rock (mass from ORBIT)
+      2.3.1 Scour protection Rock: "c5d423f4-66fa-5cd3-b668-19b3df4857a3_37eceabd-b33f-4757-a4b9-5c51dee1710d"   # gravel production, crushed (kg; user, 2026-12-09); mass from ORBIT
 
   # Cables: the array cable sizes ORBIT uses (orbit_parameters.yaml); export cables last.
   3. Electrical Infrastructure:
@@ -253,6 +253,16 @@ Operation and Maintenance:
 # # =========================================================================
 # # DECOMMISSIONING/DISMANTLING
 # # =========================================================================
+# Mirror of the installation (decision 2026-12-09, S2): the same vessel fuel per ORBIT phase as
+# Installation (same process: diesel, burned in fishing vessel). Material treatment: End of life.
+Decommissioning:
+  1. Monopile Decommissioning: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"
+  2. Scour Protection Decommissioning: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"
+  3. Turbine Decommissioning: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"
+  4. Array Cable Decommissioning: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"
+  5. Export Cable Decommissioning: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"
+  6. Offshore Substation Decommissioning: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"
+# Original module (special course), kept for reference:
 # Decommissioning:
 #   1. Total Vessel Fuel Consumption: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"
 

@@ -101,34 +101,34 @@ def load_wind(path=None):
 def project_period(path=None):
     """
     Project timeline in the weather file, counted back from its last complete year (no overlap):
-    decommissioning (FARM > decommissioning_y) <- operation (FARM > project_lifetime_y) <-
-    installation (before operation; its dates come from ORBIT, orbit_setup.schedule_installation).
+    operation (FARM > project_lifetime_y, the last complete years) <- installation (before
+    operation; its dates come from ORBIT, orbit_setup.schedule_installation). Decommissioning
+    follows operation as a mirror of the installation (run_waves.py; not simulated, no weather).
     Stops with a message if the weather file is too short.
 
     Returns:
-        dict: first / last complete year of the weather file, operation start / end year,
-              decommissioning years
+        dict: first / last complete year of the weather file, operation start / end year
     """
     d = _load_site_yaml(path)
     lifetime = int(d["FARM"]["project_lifetime_y"])
-    decom = int(d["FARM"].get("decommissioning_y") or 0)
+    # decom = int(d["FARM"].get("decommissioning_y") or 0)   # NOT USED (2026-12-09): decommissioning mirrors installation
     wind_file = d["SITE"]["weather_files"]["wind"]
     counts = _wind(wind_file)["datetime"].dt.year.value_counts()
     full = sorted(int(y) for y, n in counts.items() if n >= HOURS_PER_YEAR)     # complete years only
     last = full[-1] if full else None
-    op_end = (last or 0) - decom
+    op_end = last or 0
     op_start = op_end - lifetime + 1
     needed = list(range(op_start - 1, (last or 0) + 1))   # + at least one year before operation (installation)
     if not full or any(y not in full for y in needed):
         raise ValueError(
             f"Not enough weather data: the model needs the installation (at least 1 year), "
-            f"{lifetime} years of operation (01_inputs/other_inputs.yaml > FARM > project_lifetime_y) and "
-            f"{decom} years of decommissioning (FARM > decommissioning_y), counted back from the last "
+            f"{lifetime} years of operation (01_inputs/other_inputs.yaml > FARM > project_lifetime_y), "
+            f"counted back from the last "
             f"complete year of the weather file ({wind_file}: complete years "
             f"{full[0] if full else '-'}-{last or '-'}, {len(full)} in total). "
             f"Use a longer weather file or a shorter lifetime.")
     return {"weather_first_year": full[0], "weather_last_year": last,
-            "operation_start_year": op_start, "operation_end_year": op_end, "decommissioning_y": decom}
+            "operation_start_year": op_start, "operation_end_year": op_end}
 
 
 def load_weather(path=None):

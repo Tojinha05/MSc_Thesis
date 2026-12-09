@@ -17,7 +17,8 @@
 # are listed in not_costed_table().
 #
 # Farm CAPEX (section 4) = turbines + ORBIT balance of plant and installation
-# (technical_output, 2024 USD x unit_costs.yaml > usd_2024_to_eur_2025).
+# (technical_output, 2024 USD x unit_costs.yaml > usd_2024_to_eur_2025) + decommissioning
+# (mirror of the installation: the same cost per phase; decision 2026-12-09).
 # OPEX (section 4) = WOMBAT OpEx per year (technical_output, 2024 USD x the same factor).
 # LCOE (section 5) = (CAPEX x fixed_charge_rate + OPEX per year) / net energy per year.
 #
@@ -193,8 +194,11 @@ CAPEX_COLUMNS = ["P_MW", "category", "item", "cost_usd_2024", "cost_eur"]
 def farm_capex_table(tech, costs):
     """
     Farm CAPEX in EUR 2025, one row per item: turbines (cost_table()), ORBIT
-    balance of plant and ORBIT installation per phase (2024 USD x
-    usd_2024_to_eur_2025). Onshore substation, soft and project costs: not included.
+    balance of plant, ORBIT installation per phase (2024 USD x usd_2024_to_eur_2025)
+    and decommissioning = a mirror of the installation (the same cost per phase).
+    LIMITATION: the decommissioning cost is counted like the other CAPEX (no discounting
+    of a cost paid after 20 years), so in the LCOE it is on the high side.
+    Onshore substation, soft and project costs: not included.
 
     Returns:
         DataFrame: P_MW, category, item, cost_usd_2024 (ORBIT rows only), cost_eur
@@ -203,7 +207,8 @@ def farm_capex_table(tech, costs):
     rows = [{"category": "Turbines", "item": f"{tech['N_TURBINES']} turbines",
              "cost_usd_2024": None, "cost_eur": cost_table(tech, costs)["cost_farm"].sum()}]
     for category, key in (("Balance of plant (ORBIT)", "BOP_CAPEX_USD"),
-                          ("Installation (ORBIT)", "INSTALLATION_CAPEX_USD")):
+                          ("Installation (ORBIT)", "INSTALLATION_CAPEX_USD"),
+                          ("Decommissioning (mirror of installation)", "INSTALLATION_CAPEX_USD")):
         for item, usd in tech.get(key, {}).items():
             rows.append({"category": category, "item": item, "cost_usd_2024": usd, "cost_eur": usd * fx})
     df = pd.DataFrame(rows)

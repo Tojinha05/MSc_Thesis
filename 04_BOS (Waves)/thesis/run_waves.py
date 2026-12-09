@@ -313,7 +313,7 @@ def main():
     period = cfp.project_period()             # operation years (stops with a message if too short)
     weather_files = ", ".join(inputs["SITE"]["weather_files"].values())
     print(f"[..] Weather: {weather_files}; operation {period['operation_start_year']}-"
-          f"{period['operation_end_year']}, decommissioning {period['decommissioning_y']} y (not modelled)")
+          f"{period['operation_end_year']}, decommissioning after it (mirror of the installation)")
 
     waves_results, orbit_results, wombat_results, floris_results = {}, {}, {}, {}
     for P_MW, turbine in turbines.items():
@@ -337,12 +337,16 @@ def main():
         wombat_results[P_MW] = rw.collect_results(P_MW, turbine, config, info, wombat_res, wombat_params)
         floris_results[P_MW] = fs.collect_results(P_MW, turbine, info["n_turbines"], floris_out, floris_params, farm_MW)
         inst = orbit_results[P_MW]["INSTALLATION"]
+        # Decommissioning (S2, 2026-12-09): mirror of the installation, same duration, starting on
+        # 1 January after the last operation year (not simulated; fuel and cost: 05_environmental, 06_economic)
+        decom_start = pd.Timestamp(period["operation_end_year"] + 1, 1, 1)
+        decom_end = decom_start + (pd.Timestamp(inst["end"]) - pd.Timestamp(inst["start"]))
         timeline = {
             "weather":         weather_files,
             "installation":    f"{inst['start']} to {inst['end']} (ORBIT, weather delays)",
             "operation":       f"{period['operation_start_year']}-{period['operation_end_year']}",
-            "decommissioning": (f"{period['decommissioning_y']} y after operation (not modelled)"
-                                if period["decommissioning_y"] else "not modelled"),
+            "decommissioning": (f"{decom_start:%Y-%m-%d %H:%M} to {decom_end:%Y-%m-%d %H:%M} "
+                                "(mirror of the installation: same duration, fuel and cost)"),
         }
         waves_results[P_MW] = collect_results(P_MW, turbine, info, mean, spread, params, floris_params, farm_MW,
                                               timeline)

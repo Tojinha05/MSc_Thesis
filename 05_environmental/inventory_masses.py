@@ -16,8 +16,14 @@
 # included), Installation (ORBIT vessel days, transit included, x fuel rate), Operation
 # and Maintenance (WOMBAT: vessel fuel and turbine materials replaced) and End of life
 # (recovered mass x recycling / incineration / landfill fractions, config.yaml > EOL_FACTORS).
-# Transport is reserved for ground transport and Decommissioning (vessels) is not
-# modelled yet: both kept commented out ("DISABLED").
+# Decommissioning (vessels): a mirror of the Installation (same fuel per ORBIT phase; decision
+# 2026-12-09). Transport is reserved for ground transport, not modelled yet: kept commented out ("DISABLED").
+#
+# Scopes: full_farm = whole farm, lifetime; per_FU = full_farm x FU_FACTOR; per_turbine (R6, decision
+# 2026-12-09) = the turbine only, balance of plant left out: turbine materials, their manufacturing,
+# O&M replacements (/ N), turbine installation and decommissioning vessel fuel (ORBIT
+# TurbineInstallation phase / N) and turbine end of life. Substructure, scour, cables, substations and
+# O&M vessel fuel (WOMBAT hours not split by system) have per_turbine = None.
 # Leaves with a null code in inventory_codes.yaml have a mass but no impact (no
 # ecoinvent process chosen yet).
 #
@@ -154,6 +160,16 @@ INSTALLATION_LEAVES = {
     "ArrayCableInstallation":         "4. Array Cable Installation",
     "ExportCableInstallation":        "5. Export Cable Installation",
     "OffshoreSubstationInstallation": "6. Offshore Substation Installation",
+}
+
+# Decommissioning = mirror of the installation: same ORBIT phase, same fuel (leaf names in inventory_codes.yaml)
+DECOMMISSIONING_LEAVES = {
+    "MonopileInstallation":           "1. Monopile Decommissioning",
+    "ScourProtectionInstallation":    "2. Scour Protection Decommissioning",
+    "TurbineInstallation":            "3. Turbine Decommissioning",
+    "ArrayCableInstallation":         "4. Array Cable Decommissioning",
+    "ExportCableInstallation":        "5. Export Cable Decommissioning",
+    "OffshoreSubstationInstallation": "6. Offshore Substation Decommissioning",
 }
 
 # End of life treatments: leaf name suffix in inventory_codes.yaml -> EOL_FACTORS key
@@ -313,18 +329,19 @@ def build_inventory_masses(tech):
         # Leaves the upscaling does not provide get 0 kg.
         "1. Wind Turbine": _turbine_leaves(),
 
-        # Substructure steel from ORBIT (technical_output <- 03_intermediate_results/export_from_orbit.yaml)
+        # Substructure steel from ORBIT (technical_output <- 03_intermediate_results/export_from_orbit.yaml).
+        # Balance of plant, not part of the turbine: no per_turbine value (R6, decision 2026-12-09)
         "2. Substructure": {
             "2.1 Monopile": {
                 "2.1.1 Monopile Steel": {
-                    "per_turbine": (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG,             "kg"),
+                    "per_turbine": (None,                                             "kg"),
                     "full_farm":   (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG * N_TURBINES,        "kg"),
                     "per_FU":      (SUBSTRUCTURE_MONOPILE_STEEL_T * TON_TO_KG * N_TURBINES * FU_FACTOR,  "kg"),
                 },
             },
             "2.2 Transitioning piece": {
                 "2.2.1 Transitioning piece Steel": {
-                    "per_turbine": (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG,             "kg"),
+                    "per_turbine": (None,                                             "kg"),
                     "full_farm":   (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG * N_TURBINES,        "kg"),
                     "per_FU":      (SUBSTRUCTURE_TRANSITION_STEEL_T * TON_TO_KG * N_TURBINES * FU_FACTOR,  "kg"),
                 },
@@ -334,7 +351,7 @@ def build_inventory_masses(tech):
             # stays on the seabed (no End of life); cost in the ORBIT balance of plant (06_economic).
             "2.3 Scour protection": {
                 "2.3.1 Scour protection Rock": {
-                    "per_turbine": (SUBSTRUCTURE_SCOUR_ROCK_T * TON_TO_KG,             "kg"),
+                    "per_turbine": (None,                                             "kg"),
                     "full_farm":   (SUBSTRUCTURE_SCOUR_ROCK_T * TON_TO_KG * N_TURBINES,        "kg"),
                     "per_FU":      (SUBSTRUCTURE_SCOUR_ROCK_T * TON_TO_KG * N_TURBINES * FU_FACTOR,  "kg"),
                 },
@@ -639,6 +656,19 @@ def build_inventory_masses(tech):
     }
     INSTALLATION_ENERGY_TOTAL_MJ = sum(INSTALLATION_ENERGY_MJ.values())
 
+    # Per turbine scope (R6, decision 2026-12-09): only the turbine phase (TurbineInstallation,
+    # whole phase / N_TURBINES); foundations, scour, cables and substation are balance of plant
+    TURBINE_PHASES = {"TurbineInstallation"}
+
+    def _vessel_fuel(phase):
+        """Installation / Decommissioning leaf (MJ) of an ORBIT phase."""
+        mj = INSTALLATION_ENERGY_MJ[phase]
+        return {
+            "per_turbine": (mj / N_TURBINES if phase in TURBINE_PHASES else None, "MJ"),
+            "full_farm":   (mj,                                                   "MJ"),
+            "per_FU":      (mj * FU_FACTOR,                                       "MJ"),
+        }
+
     # DISABLED: the Transport stage is kept for ground transport (factory -> port), not
     # modelled yet. Vessel sailing port <-> site is in the Installation stage (ORBIT transit days).
     # Old sea-freight version (mass x ORBIT port -> site distance, t·km), kept for reference:
@@ -715,9 +745,12 @@ def build_inventory_masses(tech):
         return _farm_kg(_EI["3.3 Export Cables"], material)
 
     def _manuf(turbine_materials, other_kg):
-        """Manufacturing leaf: per_turbine = turbine only; full_farm adds O&M replacements and the other parts."""
-        pt = _turbine_kg(turbine_materials)
-        ff = pt * N_TURBINES + _replaced_kg(turbine_materials) + other_kg
+        """
+        Manufacturing leaf: per_turbine = turbine + its O&M replacements / N_TURBINES (turbine
+        only, R6); full_farm adds the other parts (substructure, cables, substations).
+        """
+        pt = _turbine_kg(turbine_materials) + _replaced_kg(turbine_materials) / N_TURBINES
+        ff = pt * N_TURBINES + other_kg
         return {
             "per_turbine": (pt,             "kg"),
             "full_farm":   (ff,             "kg"),
@@ -784,8 +817,8 @@ def build_inventory_masses(tech):
         _MAT_FLAT[_name] = _farm(sum(_ff(e) for e in _cable.values()))
 
     def _eol(material_key, factor_id, scenario, n_interventions=0):
-        """Per-turbine EOL mass: per_turbine_mass x (1 + n_interventions/N_TURBINES) x recovered x scenario fraction."""
-        pt_mass = _pt(_MAT_FLAT[material_key])
+        """EOL mass per foundation: (full_farm mass / N_TURBINES) x (1 + n_interventions/N_TURBINES) x recovered x scenario fraction."""
+        pt_mass = _ff(_MAT_FLAT[material_key]) / N_TURBINES
         return pt_mass * (1 + n_interventions / N_TURBINES) * EOL_FACTORS[factor_id]["recovered"] * EOL_FACTORS[factor_id][scenario]
 
     def _eol_ff(material_key, factor_id, scenario):
@@ -797,6 +830,10 @@ def build_inventory_masses(tech):
         return _farm(_eol_ff(material_key, factor_id, scenario))
 
     _NO_MASS = {"per_turbine": (None, "kg"), "full_farm": (None, "kg"), "per_FU": (None, "kg")}
+
+    def _bop(kg):
+        """End of life leaf for a balance-of-plant mass given per foundation: no per_turbine value (R6)."""
+        return _farm(kg * N_TURBINES)
 
     def _eol_turbine_factor(lca_component, material):
         """EOL factor id of a turbine material (config.yaml > EOL_TURBINE_FACTORS)."""
@@ -845,7 +882,9 @@ def build_inventory_masses(tech):
         # =========================================================================
         # OPERATION AND MAINTENANCE — turbine materials replaced (WOMBAT replacements
         # x replacement_mapping), same leaves and codes as Materials > 1. Wind Turbine.
-        # per_turbine = whole farm / N_TURBINES. Vessel fuel: WOMBAT vessel hours (MJ, whole farm).
+        # per_turbine = whole farm / N_TURBINES. Vessel fuel: WOMBAT vessel hours (MJ, whole farm); no
+        # per_turbine value, because WOMBAT also maintains the cables and the substation and its vessel
+        # hours are not split by system (R6).
         # =========================================================================
         "Operation and Maintenance": {
             "1. Vessel Fuel": {
@@ -903,14 +942,7 @@ def build_inventory_masses(tech):
         # INSTALLATION — vessel fuel per ORBIT installation phase
         # (original module: one leaf "1. Total Vessel Fuel Consumption")
         # =========================================================================
-        "Installation": {
-            leaf: {
-                "per_turbine": (None,                                           "MJ"),
-                "full_farm":   (INSTALLATION_ENERGY_MJ[phase],                  "MJ"),
-                "per_FU":      (INSTALLATION_ENERGY_MJ[phase] * FU_FACTOR,      "MJ"),
-            }
-            for phase, leaf in INSTALLATION_LEAVES.items()
-        },
+        "Installation": {leaf: _vessel_fuel(phase) for phase, leaf in INSTALLATION_LEAVES.items()},
 
         # # =========================================================================
         # # OPERATION
@@ -970,8 +1002,14 @@ def build_inventory_masses(tech):
         #             },
         #         },
         #     },
+        # =========================================================================
+        # DECOMMISSIONING — mirror of the installation (decision 2026-12-09, S2): the same
+        # vessel fuel per ORBIT phase as Installation (whole farm, MJ)
+        # =========================================================================
+        "Decommissioning": {leaf: _vessel_fuel(phase) for phase, leaf in DECOMMISSIONING_LEAVES.items()},
+
         # # =========================================================================
-        # # DECOMMISSIONING
+        # # DECOMMISSIONING — original module (special course), kept for reference
         # # =========================================================================
         # "Decommissioning": {
         #     "1. Total Vessel Fuel Consumption": {
@@ -987,15 +1025,16 @@ def build_inventory_masses(tech):
         # =========================================================================
         "End of life": {
             "1. Wind Turbine": _eol_turbine_leaves(),
+            # Substructure: balance of plant, no per_turbine value (R6)
             "2. Substructure": {
                 # Factor 11 (80 % left in the seabed) as in the special course; factor 9 is 'Monopile (32 %)'
                 "2.1 Monopile": {
-                    "2.1.1 Monopile Steel Recycling":            _scopes(_eol("2.1.1 Monopile Steel",            11, "recycled")),
-                    "2.1.1 Monopile Steel Landfill":             _scopes(_eol("2.1.1 Monopile Steel",            11, "landfill")),
+                    "2.1.1 Monopile Steel Recycling":            _bop(_eol("2.1.1 Monopile Steel",            11, "recycled")),
+                    "2.1.1 Monopile Steel Landfill":             _bop(_eol("2.1.1 Monopile Steel",            11, "landfill")),
                 },
                 "2.2 Transitioning piece": {
-                    "2.2.1 Transitioning piece Steel Recycling": _scopes(_eol("2.2.1 Transitioning piece Steel", 1, "recycled")),
-                    "2.2.1 Transitioning piece Steel Landfill":  _scopes(_eol("2.2.1 Transitioning piece Steel", 1, "landfill")),
+                    "2.2.1 Transitioning piece Steel Recycling": _bop(_eol("2.2.1 Transitioning piece Steel", 1, "recycled")),
+                    "2.2.1 Transitioning piece Steel Landfill":  _bop(_eol("2.2.1 Transitioning piece Steel", 1, "landfill")),
                 },
             },
             # Cables (ORBIT sizes): whole cable, factor 8
