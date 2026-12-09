@@ -1,20 +1,20 @@
 # =============================================================================
 # waves_parameters.yaml — WAVES (ORBIT + WOMBAT + FLORIS) inputs for the thesis wind farm
 # =============================================================================
-# run_waves.py builds one WAVES library per turbine size in 10_Waves/thesis/generated/<P>MW/:
-#   - ORBIT:  the thesis ORBIT config (08_Orbit/thesis/run_orbit.py > build_config: turbine,
+# run_waves.py builds one WAVES library per turbine size in 08_Waves/thesis/generated/waves/<P>MW/:
+#   - ORBIT:  the thesis ORBIT config (08_Waves/thesis/run_orbit.py > build_config: turbine,
 #             site, layout, vessels, installation order; orbit_parameters.yaml)
-#   - WOMBAT: the thesis WOMBAT library (09_Wombat/thesis/run_wombat.py > build_library:
+#   - WOMBAT: the thesis WOMBAT library (08_Waves/thesis/run_wombat.py > build_library:
 #             Carroll failures, vessels, port, hub-height weather; wombat_parameters.yaml)
 #   - FLORIS: set here (wakes), with the thesis power curve and the ORBIT turbine positions
-# The original WAVES (10_Waves/), ORBIT and WOMBAT folders are only read.
+# The original WAVES, ORBIT and WOMBAT folders (08_Waves/WAVES, ORBIT, WOMBAT) are only read.
 # PLACEHOLDER = not thesis data (WAVES / FLORIS examples), to be replaced later.
 # =============================================================================
 
 # --- Thesis settings (read by run_waves.py, not passed to WAVES) -------------
 thesis_settings:
-  n_seeds: 3                  # WOMBAT random seeds 1..n, one WAVES run each; results = mean (as 09_Wombat)
-  base_library: base          # 10_Waves/library/<name>: FLORIS wake model template below
+  n_seeds: 3                  # WOMBAT random seeds 1..n, one WAVES run each; results = mean (as run_wombat.py)
+  base_library: base          # 08_Waves/WAVES/library/<name>: FLORIS wake model template below
 
 # Wind direction (FLORIS wakes): the HKN weather file has NO wind direction column.
 wind_direction:

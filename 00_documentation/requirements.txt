@@ -6,5 +6,5 @@ matplotlib
 ipywidgets
 jupyter
 jinja2          # pandas .style tables in 04_environmental/lca_analysis.ipynb
-# ORBIT (08_Orbit/, NREL) is installed from the project root with:
-#   pip install -e 08_Orbit
+# ORBIT (08_Waves/ORBIT/, NREL) is installed from the project root with:
+#   pip install -e 08_Waves/ORBIT

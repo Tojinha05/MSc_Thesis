@@ -2,14 +2,14 @@
 # wombat_parameters.yaml — WOMBAT (O&M) inputs for the thesis wind farm
 # =============================================================================
 # run_wombat.py builds one WOMBAT library per turbine size in
-# 09_Wombat/thesis/generated/<P>MW/ from:
+# 08_Waves/thesis/generated/wombat/<P>MW/ from:
 #   - the thesis model (NOT set here): farm size and number of turbines,
 #     array layout and cables (ORBIT, 03_intermediate_results/orbit_layout_<P>MW.csv),
 #     export cable length and port distance (export_from_orbit.yaml), power
 #     curve (01_inputs/capacity_factor), hub height, turbine cost per kW (05_economic),
 #     weather (shared with ORBIT) at hub height, project lifetime
 #   - this file: the WOMBAT data the thesis does not have yet. File names are
-#     in the WOMBAT library given by base_library (09_Wombat/library/).
+#     in the WOMBAT library given by base_library (08_Waves/WOMBAT/library/).
 #
 # PLACEHOLDER = WOMBAT default data (COWER 2025, USD 2024), to be replaced once
 # the model is complete.
@@ -18,8 +18,8 @@
 # --- Thesis settings (read by run_wombat.py, not passed to WOMBAT) -----------
 thesis_settings:
   n_seeds: 3                  # simulations per size (random seeds 1..n); results = mean (range: later, sensitivity)
-  base_library: default       # 09_Wombat/library/<name>
-  weather_file: ../../08_Orbit/thesis/weather/orbit_weather_HKN_2006_2025.csv   # same file as ORBIT; path from 09_Wombat/thesis/
+  base_library: default       # 08_Waves/WOMBAT/library/<name>
+  weather_file: weather/orbit_weather_HKN_2006_2025.csv   # same file as ORBIT; path from 08_Waves/thesis/
   # WOMBAT has ONE windspeed column, used for power AND vessel limits: the 100 m
   # wind is extrapolated to hub height with SITE > shear_exponent (01_inputs/other_inputs.yaml)
   weather_reference_column: windspeed_100m
@@ -28,8 +28,9 @@ thesis_settings:
 turbine_reliability: turbines/12MW_osw_fixed.yaml    # PLACEHOLDER: failure and maintenance data (COREWIND, 12 MW direct drive)
 remove_subassemblies: [ballast_pump]                 # floating-turbine part: not in a fixed-bottom turbine
 
-# Failure data: carroll = thesis/carroll_failure_data.yaml (Carroll et al., offshore, 2-4 MW geared:
-# a stated limitation) replaces the failures of the turbine file above in the generated copy;
+# Failure data: carroll = thesis/carroll_failure_data.yaml (Carroll et al., offshore, 2-4 MW geared,
+# not scaled: accepted limitation, in accordance with NREL "The Cost of Offshore Wind Energy in the
+# United States From 2025 to 2050") replaces the failures of the turbine file above in the generated copy;
 # wombat_default = the turbine file above as it is (COREWIND 2020, 2021). Maintenance: always the file above.
 failure_data: carroll
 carroll:

@@ -4,7 +4,7 @@
 # 1. Upscale the baseline turbine to UPSCALE_TO_MW (02_upscaling/upscaling_parameters.yaml)
 # 2. Save the turbine chosen by TURBINE_SOURCE (upscaled, or the stored reference
 #    turbine) of every target power to 03_intermediate_results/upscaled_turbines.yaml
-#    (read by 08_Orbit/thesis/run_orbit.py and run_upscaled_parameters.py)
+#    (read by 08_Waves/thesis/run_orbit.py and run_upscaled_parameters.py)
 # 3. Print the size variables, component masses and mass balance
 #
 # Run: python 06_run_model/run_upscaling.py  (first; then run_orbit.py,

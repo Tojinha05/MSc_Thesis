@@ -8,8 +8,11 @@
 # CAUTION: data from ~350 offshore turbines of 2-4 MW, rotor 80-120 m, GEARED
 # drive train with an induction machine. The thesis turbines are 15-22 MW
 # direct drive (PMSG): the values are not scaled to them.
-# Read by 09_Wombat/thesis/run_wombat.py when wombat_parameters.yaml > failure_data: carroll
-# (WOMBAT's own default failure data stays unchanged in 09_Wombat/library/).
+# LIMITATION (accepted): failure rates, repair times and costs of 2-4 MW turbines are used
+# for every size, in accordance with NREL, "The Cost of Offshore Wind Energy in the
+# United States From 2025 to 2050".
+# Read by 08_Waves/thesis/run_wombat.py when wombat_parameters.yaml > failure_data: carroll
+# (WOMBAT's own default failure data stays unchanged in 08_Waves/WOMBAT/library/).
 # =============================================================================
 
 
@@ -149,7 +152,7 @@ WIND_SPEED_EFFECT:
 
 
 # -----------------------------------------------------------------------------
-# Mapping used by 09_Wombat/thesis/run_wombat.py (failure_data: carroll):
+# Mapping used by 08_Waves/thesis/run_wombat.py (failure_data: carroll):
 # WOMBAT subassembly -> Carroll groups. Every level of every group becomes one
 # WOMBAT failure (rate -> Weibull scale = 1 / rate, shape 1). Vessel and
 # operation_reduction per level: as in WOMBAT's default turbine file.

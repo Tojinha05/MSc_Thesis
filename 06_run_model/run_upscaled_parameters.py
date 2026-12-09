@@ -3,7 +3,7 @@
 # =============================================================================
 # For every upscaled turbine, combine
 #   - 03_intermediate_results/upscaled_turbines.yaml   (run_upscaling.py)
-#   - 03_intermediate_results/export_from_orbit.yaml      (08_Orbit/thesis/run_orbit.py, same power)
+#   - 03_intermediate_results/export_from_orbit.yaml      (08_Waves/thesis/run_orbit.py, same power)
 #   - 01_inputs/other_inputs.yaml           (farm, installation vessel fuel rates)
 #   - 01_inputs/capacity_factor/            (capacity factor of each size)
 # with 03_intermediate_results/upscaled_parameters.py

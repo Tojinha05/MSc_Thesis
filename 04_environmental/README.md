@@ -3,7 +3,7 @@
 Adapted copy of the LCA module from the DTU special course (the original, untouched, is in
 `Special Course - LCA/winpact/LCA_module/`). Same files and same engine as the original; the
 inputs come from the thesis model instead of WinPACT: the turbine from the upscaling
-(`02_upscaling/`) and the balance of plant from ORBIT (`08_Orbit/`, through
+(`02_upscaling/`) and the balance of plant from ORBIT (`08_Waves/ORBIT/`, through
 `03_intermediate_results/export_from_orbit.yaml`).
 It reports GWP100 (IMPACT World+ v2.1 footprint, climate change, carbon footprint, kg CO2-Eq) in
 three scopes: **per turbine**, **full farm**, and **per functional unit** (1 kWh of net electricity).

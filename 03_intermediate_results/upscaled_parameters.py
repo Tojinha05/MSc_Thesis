@@ -36,11 +36,11 @@ EXPORT_DIRS = (
 # Exported file of one rated power, e.g. technical_output_15MW.py
 EXPORT_PATTERN = "technical_output_{P:g}MW.py"
 
-# ORBIT results (balance of plant), written by 08_Orbit/thesis/run_orbit.py
+# ORBIT results (balance of plant), written by 08_Waves/thesis/run_orbit.py
 ORBIT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_orbit.yaml")
-# WOMBAT results (O&M), written by 09_Wombat/thesis/run_wombat.py
+# WOMBAT results (O&M), written by 08_Waves/thesis/run_wombat.py
 WOMBAT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_wombat.yaml")
-# WAVES results (energy with wakes and losses), written by 10_Waves/thesis/run_waves.py
+# WAVES results (energy with wakes and losses), written by 08_Waves/thesis/run_waves.py
 WAVES_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_waves.yaml")
 
 # Array cable sizes (mm2) with a leaf in 04_environmental (inventory_masses.py / inventory_codes.yaml)
@@ -88,7 +88,7 @@ def waves_energy(P_MW, turbine, inputs):
     Raises:
         FileNotFoundError / ValueError: WAVES not run, or run for another turbine or farm
     """
-    rerun = "rerun 10_Waves/thesis/run_waves.py, or run_all.py without --skip-waves"
+    rerun = "rerun 08_Waves/thesis/run_waves.py, or run_all.py without --skip-waves"
     data = load_orbit_export(WAVES_EXPORT_FILE)
     block = (data or {}).get(f"{P_MW:g} MW")
     if block is None:
@@ -120,7 +120,7 @@ def orbit_results(P_MW, orbit=None):
     if block is None:
         warnings.warn(f"No ORBIT results for {P_MW:g} MW in {os.path.basename(ORBIT_EXPORT_FILE)}: "
                       "substructure, cables and installation set to 0 "
-                      "(run 08_Orbit/thesis/run_orbit.py)", stacklevel=2)
+                      "(run 08_Waves/thesis/run_orbit.py)", stacklevel=2)
     return block
 
 
@@ -137,7 +137,7 @@ def check_orbit_turbine(block, turbine, P_MW, inputs):
     """
     if block is None:
         return
-    rerun = "rerun 08_Orbit/thesis/run_orbit.py, or run_all.py without --skip-orbit"
+    rerun = "rerun 08_Waves/thesis/run_orbit.py, or run_all.py without --skip-orbit"
     if block["GENERAL"].get("upscaled_turbine_id") != turbine_fingerprint(turbine):
         raise ValueError(f"The ORBIT results for {P_MW:g} MW in {os.path.basename(ORBIT_EXPORT_FILE)} "
                          f"were computed for another upscaled turbine (the upscaling changed since ORBIT ran): {rerun}")
@@ -293,9 +293,9 @@ def wombat_results(P_MW, turbine, inputs):
     block = (data or {}).get(f"{P_MW:g} MW")
     if block is None:
         warnings.warn(f"No WOMBAT results for {P_MW:g} MW in {os.path.basename(WOMBAT_EXPORT_FILE)}: "
-                      "O&M values empty (run 09_Wombat/thesis/run_wombat.py)", stacklevel=2)
+                      "O&M values empty (run 08_Waves/thesis/run_wombat.py)", stacklevel=2)
         return None
-    rerun = "rerun 09_Wombat/thesis/run_wombat.py, or run_all.py without --skip-wombat"
+    rerun = "rerun 08_Waves/thesis/run_wombat.py, or run_all.py without --skip-wombat"
     if block["GENERAL"]["upscaled_turbine_id"] != turbine_fingerprint(turbine):
         raise ValueError(f"The WOMBAT results for {P_MW:g} MW were computed for another upscaled turbine: {rerun}")
     if block["GENERAL"]["n_turbines"] != n_turbines(P_MW, inputs):
@@ -308,7 +308,7 @@ def replaced_materials_kg(block, turbine):
     """
     Turbine materials replaced during O&M, whole farm, lifetime: for every
     WOMBAT replacement, count x fraction x the materials of each mapped
-    component (09_Wombat/thesis/wombat_parameters.yaml > replacement_mapping).
+    component (08_Waves/thesis/wombat_parameters.yaml > replacement_mapping).
 
     Returns:
         dict: {component: {material: kg}}

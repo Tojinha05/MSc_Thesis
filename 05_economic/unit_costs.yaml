@@ -52,7 +52,7 @@ per_kw:
   controls: 25.73
 
 # ORBIT CAPEX (balance of plant + installation, technical_output) is in 2024 USD
-# (ORBIT default costs, 08_Orbit/CHANGELOG.md). EUR 2025 = USD 2024 x this factor.
+# (ORBIT default costs, 08_Waves/ORBIT/CHANGELOG.md). EUR 2025 = USD 2024 x this factor.
 usd_2024_to_eur_2025: 0.9193   # US CPI-U 2025/2024 (322.18/313.69) / ECB 2025 average 1.1172 USD/EUR (Costs.xlsx)
 
 # LCOE = (CAPEX x fixed charge rate + OPEX per year) / net energy per year

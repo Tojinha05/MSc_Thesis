@@ -11,9 +11,8 @@
 __pycache__/
 .ipynb_checkpoints/
 
-# WOMBAT: generated libraries (rebuilt by run_wombat.py) and unused WOMBAT material
-09_Wombat/thesis/generated/
-09_Wombat/presentation_material/
-09_Wombat/examples/
+# WOMBAT / WAVES: generated libraries (rebuilt by run_wombat.py / run_waves.py) and unused WOMBAT material
+08_Waves/thesis/generated/
+08_Waves/WOMBAT/presentation_material/
+08_Waves/WOMBAT/examples/
 *.egg-info/
-10_Waves/thesis/generated/

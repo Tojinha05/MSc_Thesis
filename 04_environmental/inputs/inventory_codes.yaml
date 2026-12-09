@@ -204,7 +204,7 @@ Installation:
 # # OPERATION — Maintenance over project lifetime
 # # =========================================================================
 # Material replacements: turbine materials replaced during O&M (WOMBAT replacements,
-# 09_Wombat/thesis/wombat_parameters.yaml > replacement_mapping); same leaves and codes
+# 08_Waves/thesis/wombat_parameters.yaml > replacement_mapping); same leaves and codes
 # as Materials > 1. Wind Turbine (YAML alias). Vessel fuel (MJ): WOMBAT vessel hours, one
 # leaf per WOMBAT vessel type, same process as Installation (diesel, burned in fishing vessel).
 Operation and Maintenance:

@@ -1,7 +1,7 @@
 # =============================================================================
 # turbine_geometry.py — ORBIT turbine dimensions scaled to the upscaled turbine
 # =============================================================================
-# ORBIT's 15MW_generic turbine (08_Orbit/library/turbines/) gives the shape of
+# ORBIT's 15MW_generic turbine (08_Waves/ORBIT/library/turbines/) gives the shape of
 # the 15 MW; every other size keeps that shape (geometric similarity):
 #   blade length                     ∝ D
 #   blade / nacelle / tower deck space ∝ D²
@@ -17,7 +17,7 @@ import os
 import yaml
 
 THESIS_DIR = os.path.dirname(os.path.abspath(__file__))
-BASE_TURBINE_FILE = os.path.join(os.path.dirname(THESIS_DIR), "library", "turbines", "15MW_generic.yaml")
+BASE_TURBINE_FILE = os.path.join(os.path.dirname(THESIS_DIR), "ORBIT", "library", "turbines", "15MW_generic.yaml")
 
 
 def load_base_turbine(path=BASE_TURBINE_FILE):
