@@ -1,0 +1,33 @@
+# =============================================================================
+# waves_parameters.yaml — WAVES (ORBIT + WOMBAT + FLORIS) inputs for the thesis wind farm
+# =============================================================================
+# run_waves.py builds one WAVES library per turbine size in 04_BOS (Waves)/thesis/generated/waves/<P>MW/:
+#   - ORBIT:  the thesis ORBIT config (04_BOS (Waves)/thesis/orbit_setup.py > build_config: turbine,
+#             site, layout, vessels, installation order; orbit_parameters.yaml)
+#   - WOMBAT: the thesis WOMBAT library (04_BOS (Waves)/thesis/wombat_setup.py > build_library:
+#             Carroll failures, vessels, port, hub-height weather; wombat_parameters.yaml)
+#   - FLORIS: the thesis FLORIS inputs (04_BOS (Waves)/thesis/floris_setup.py > build: turbine,
+#             positions, wind direction, wake model; floris_parameters.yaml)
+# This file: the WAVES settings only. The original WAVES, ORBIT, WOMBAT and FLORIS folders
+# (04_BOS (Waves)/WAVES, ORBIT, WOMBAT, FLORIS) are only read.
+# PLACEHOLDER = not thesis data (WAVES / FLORIS examples), to be replaced later.
+# =============================================================================
+
+# --- Thesis settings (read by run_waves.py, not passed to WAVES) -------------
+thesis_settings:
+  n_seeds: 3                  # WOMBAT random seeds 1..n, one WAVES run each; results = mean
+                              # (ORBIT and FLORIS have no randomness: seed 1)
+
+# --- WAVES project settings ---------------------------------------------------
+project:
+  turbine_type: fixed
+  environmental_loss_ratio: 0.0159   # PLACEHOLDER (WAVES default)
+  # fixed_charge_rate: 0.0582        # NOT SET HERE (V4, 2026-12-09): run_waves.py passes the model's value,
+                                     # 06_economic/unit_costs.yaml > fixed_charge_rate, so there is only one.
+                                     # WAVES uses it only for its own LCOE, which the model does not use.
+  full_wind_rose: false              # FLORIS over the WOMBAT period (the project lifetime)
+  # ACCEPTED 2026-12-09 (F4): WAVES runs FLORIS on a monthly wind rose (hours grouped in wind speed
+  # and direction bins), not hour by hour. Checked against an hourly calculation: energy without
+  # wakes ~0.5 % lower. Same for every size; to state in the thesis as a numerical approximation.
+# Technical (1 % hysteresis) and electrical losses (ORCA formula, from ORBIT depth and distance
+# to landfall) are computed by WAVES itself.

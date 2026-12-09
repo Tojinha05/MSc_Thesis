@@ -2,7 +2,7 @@
 # real_turbine_22MW.yaml — IEA 22 MW reference turbine (real design, not upscaled)
 # =============================================================================
 # Zahle et al., 2024 (DTU Wind E-0243): Table 1 (size), Table 11 (masses).
-# Used to compare with the upscaled 22 MW (run_validation.py, run_mass_curves.py),
+# Used to compare with the upscaled 22 MW (run_validation.py, run_model.ipynb),
 # and as the 22 MW turbine when TURBINE_SOURCE: reference (upscaling_parameters.yaml).
 # =============================================================================
 

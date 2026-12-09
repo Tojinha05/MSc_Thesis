@@ -1,0 +1,58 @@
+# Unit costs - IEA 15 MW turbine, EUR 2025 (source: Costs.xlsx, sheet Cost_model; not in the repo)
+# Sources: NREL CSM 2015 $/kg and $/kW rates (per_kg except blades, per_kw); blades: NREL
+# detailed blade cost model (Bortolotti et al., 2019); generator: Barter et al. (2023) bill of materials.
+# To EUR 2025: US CPI-U (BLS) ratio x ECB 2025 average 1.1172 USD/EUR:
+#   USD 2015 x 1.2167 (322.18/237.02/1.1172); USD 2022 x 0.9854 (generator).
+
+price_year: 2025
+currency: EUR
+
+# EUR/kg x component mass
+per_kg:
+  1.1 Blades (Rotor): 14.45          # 11.88 USD2015/kg x 1.2167 (CPI 2025/2015, ECB 2025 FX)
+  # 1.2 Hub (Rotor):
+  1.3 Main Shaft (Nacelle): 14.48
+  1.4 TDO Shaft Bearing (Nacelle): 5.48
+  1.5 SRB Shaft Bearing (Nacelle): 5.48
+  1.6 Turret (Nacelle): 3.53         # assumption: bedplate rate
+  # 1.7 Generator Stator (Nacelle):
+  # 1.8 Generator Rotor (Nacelle):
+  1.9 Bedplate (Nacelle): 3.53
+  1.11 Yaw System (Nacelle): 10.10
+  # 1.12 Misc Equipment (Nacelle):
+  1.13 Tower: 3.53
+
+# Components made of parts with different rates: part = component mass x share, x EUR/kg.
+# Rates: NREL CSM 2015 (Costs.xlsx), USD 2015 x 1.2167.
+per_kg_parts:
+  1.2 Hub (Rotor):                   # shares: PLACEHOLDER (IEA 22 MW split; no 15 MW split available)
+    hub shell:     {share: 0.3306, eur_per_kg: 4.75}   # 40 t, 3.9 USD2015/kg
+    pitch system:  {share: 0.6446, eur_per_kg: 26.89}   # 78 t, 22.1 USD2015/kg
+    spinner:       {share: 0.0248, eur_per_kg: 13.51}   # 3 t, 11.1 USD2015/kg
+  1.12 Misc Equipment (Nacelle):     # shares: IEA 15 MW split (baseline_turbine_15MW.yaml)
+    brake:         {share: 0.1669, eur_per_kg: 4.41}   # 24.3 t, 3.6254 USD2015/kg
+    converter:     {share: 0.0824, eur_per_kg: 22.87}   # 12 t, 18.8 USD2015/kg
+    transformer:   {share: 0.2102, eur_per_kg: 22.87}   # 30.6 t, 18.8 USD2015/kg
+    HVAC:          {share: 0.0646, eur_per_kg: 150.87}   # 9.4 t, 124 USD2015/kg
+    platforms:     {share: 0.3345, eur_per_kg: 20.81}   # 48.7 t, 17.1 USD2015/kg
+    nacelle cover: {share: 0.1415, eur_per_kg: 6.94}   # 20.6 t, 5.7 USD2015/kg
+
+# EUR/kg x material mass (1.7 Generator Stator, 1.8 Generator Rotor). Barter et al. (2023):
+# (price x waste factor + energy x 0.078 USD/kWh), USD 2022 x 0.9854
+generator_per_material:
+  Steel: 3.08
+  Electrical steel: 7.36
+  Cu: 16.46
+  NdFeB: 71.82
+
+# EUR/kW x rated power (NREL CSM 2015, USD 2015 x 1.2167)
+per_kw:
+  electrical: 50.92
+  controls: 25.73
+
+# ORBIT CAPEX (balance of plant + installation, technical_output) is in 2024 USD
+# (ORBIT default costs, 04_BOS (Waves)/ORBIT/CHANGELOG.md). EUR 2025 = USD 2024 x this factor.
+usd_2024_to_eur_2025: 0.9193   # US CPI-U 2025/2024 (322.18/313.69) / ECB 2025 average 1.1172 USD/EUR (Costs.xlsx)
+
+# LCOE = (CAPEX x fixed charge rate + OPEX per year) / net energy per year
+fixed_charge_rate: 0.0582   # PLACEHOLDER: NREL 2021 Cost of Wind Energy Review (same as the WAVES default)

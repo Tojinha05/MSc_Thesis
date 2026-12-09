@@ -1,0 +1,72 @@
+# =============================================================================
+# wombat_parameters.yaml — WOMBAT (O&M) inputs for the thesis wind farm
+# =============================================================================
+# wombat_setup.py builds the WOMBAT part of each WAVES library
+# (04_BOS (Waves)/thesis/generated/waves/<P>MW/, run_waves.py) from:
+#   - the thesis model (NOT set here): farm size and number of turbines,
+#     array layout and cables (ORBIT, 03_intermediate_results/orbit_layout_<P>MW.csv),
+#     export cable length and port distance (export_from_orbit.yaml), power
+#     curve (01_inputs/capacity_factor), hub height, turbine cost per kW (06_economic),
+#     weather (shared with ORBIT) at hub height, operation years (01_inputs/other_inputs.yaml > FARM)
+#   - this file: the WOMBAT data the thesis does not have yet. File names are
+#     in the WOMBAT library given by base_library (04_BOS (Waves)/WOMBAT/library/).
+#
+# PLACEHOLDER = WOMBAT default data (COWER 2025, USD 2024), to be replaced once
+# the model is complete.
+# =============================================================================
+
+# --- Thesis settings (read by wombat_setup.py, not passed to WOMBAT) -----------
+thesis_settings:
+  # number of seeds: waves_parameters.yaml > thesis_settings > n_seeds (WOMBAT runs inside WAVES)
+  base_library: default       # 04_BOS (Waves)/WOMBAT/library/<name>
+  # Weather: 01_inputs/other_inputs.yaml > SITE > weather_files (raw ERA5, shared with ORBIT and FLORIS);
+  # WOMBAT simulates the operation years (FARM: counted back from the end of the weather file).
+  # WOMBAT has ONE windspeed column, used for power AND vessel limits: the 100 m wind is
+  # extrapolated to hub height with the shear exponent of the weather file (10 m and 100 m)
+  weather_reference_column: windspeed_100m
+
+# --- Data from the WOMBAT library (all PLACEHOLDERS) ---------------------------
+turbine_reliability: turbines/12MW_osw_fixed.yaml    # PLACEHOLDER: failure and maintenance data (COREWIND, 12 MW direct drive)
+remove_subassemblies: [ballast_pump]                 # floating-turbine part: not in a fixed-bottom turbine
+
+# Failure data: carroll = thesis/carroll_failure_data.yaml (Carroll et al., offshore, 2-4 MW geared,
+# not scaled: accepted limitation, in accordance with NREL "The Cost of Offshore Wind Energy in the
+# United States From 2025 to 2050") replaces the failures of the turbine file above in the generated copy;
+# wombat_default = the turbine file above as it is (COREWIND 2020, 2021). Maintenance: always the file above.
+failure_data: carroll
+carroll:
+  file: carroll_failure_data.yaml
+  eur_2015_to_usd_2024: 1.4684   # ECB 2015 average 1.1095 USD/EUR x US CPI-U 2024/2015 (313.69/237.02, Costs.xlsx)
+
+# O&M material replacements (LCA): every WOMBAT failure with replacement: true replaces
+# the mass of thesis components x fraction (same materials as the turbine).
+# Every subassembly with a replacement failure needs an entry here.
+# TO DECIDE (mapping reviewed later): fractions marked "?"
+replacement_mapping:
+  generator:              {1.7 Generator Stator (Nacelle): 1.0, 1.8 Generator Rotor (Nacelle): 1.0}
+  drive_train:            {1.3 Main Shaft (Nacelle): 1.0}       # ? bearings 1.4 / 1.5 not included
+  rotor_blades:           {1.1 Blades (Rotor): 0.3333}          # ? one blade of three
+  yaw_system:             {1.11 Yaw System (Nacelle): 1.0}
+  hydraulic_pitch_system: {1.2 Hub (Rotor): 0.65}               # ? pitch share of hub (IEA 22 MW: 78 of 120 t)
+  power_converter:        {1.12 Misc Equipment (Nacelle): 0.0825}   # ? converter 12.0 of 145.5 t (IEA 15 MW)
+  electrical_system:      {1.12 Misc Equipment (Nacelle): 0.2103}   # ? transformer 30.6 of 145.5 t (IEA 15 MW)
+substation:          substations/osw_substation.yaml # PLACEHOLDER
+array_cable:         cables/osw_array.yaml           # PLACEHOLDER: used for every ORBIT array cable type
+export_cable:        cables/osw_export.yaml          # PLACEHOLDER
+fixed_costs:         project/config/fixed_costs_osw_fixed.yaml   # PLACEHOLDER
+port:                project/port/port_116km.yaml    # PLACEHOLDER: port template; distance from ORBIT
+port_annual_fee_usd_per_kw: 0.5                      # PLACEHOLDER (WOMBAT default rule)
+
+# Vessels: [file, number] or file (one). PLACEHOLDERS (WOMBAT default fleet)
+service_equipment:
+  - [vessels/ctv.yaml, 3]     # crew transfer vessels
+  - vessels/cab.yaml          # cable vessel
+  - vessels/hlv.yaml          # heavy lift (jack-up) vessel: major replacements
+  - vessels/dsv.yaml          # diving support vessel
+port_vessels: [vessels/tugboat.yaml]   # used by the port template (tow-to-port)
+
+# Project settings (PLACEHOLDERS: WOMBAT defaults)
+project:
+  workday_start: 7
+  workday_end: 19
+  inflation_rate: 0

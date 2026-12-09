@@ -4,7 +4,7 @@
 *Cumulative_LCIA*
 *ecoinvent*.xlsx
 *ecoinvent*.7z
-04_environmental/.cache/
+05_environmental/.cache/
 *.pkl
 
 # Python / Jupyter
@@ -12,7 +12,7 @@ __pycache__/
 .ipynb_checkpoints/
 
 # WOMBAT / WAVES: generated libraries (rebuilt by run_wombat.py / run_waves.py) and unused WOMBAT material
-08_Waves/thesis/generated/
-08_Waves/WOMBAT/presentation_material/
-08_Waves/WOMBAT/examples/
+04_BOS (Waves)/thesis/generated/
+04_BOS (Waves)/WOMBAT/presentation_material/
+04_BOS (Waves)/WOMBAT/examples/
 *.egg-info/

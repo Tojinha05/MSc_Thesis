@@ -148,8 +148,8 @@ def _cf_inputs():
 def rated_wind_speed(P_kW, D_m, inputs):
     """
     Rated wind speed (m/s): where the generic power curve of
-    01_inputs/capacity_factor reaches the rated power, the same value the
-    capacity factor uses (10.72 m/s at constant specific power). Used for every
+    01_inputs/capacity_factor reaches the rated power (10.72 m/s at constant
+    specific power; the same power curve is given to WOMBAT and FLORIS). Used for every
     turbine, also with TURBINE_SOURCE: reference; the IEA report values (15 MW
     10.59, 22 MW 11.0 m/s) are only comments in 01_inputs.
     """

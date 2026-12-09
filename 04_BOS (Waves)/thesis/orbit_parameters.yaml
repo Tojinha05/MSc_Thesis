@@ -1,0 +1,99 @@
+# =============================================================================
+# orbit_parameters.yaml — ORBIT inputs for the thesis wind farm
+# =============================================================================
+# ORBIT config format (see 04_BOS (Waves)/ORBIT/examples/configs/example_fixed_project.yaml).
+# ORBIT runs inside WAVES (run_waves.py). orbit_setup.py adds the values that come from the thesis inputs, so they are
+# NOT set here:
+#   site.depth            <- 01_inputs/other_inputs.yaml (SITE > water_depth_m)
+#   site.mean_windspeed,  <- SITE wind resource at the turbine's hub height
+#   monopile_design          (weather files, operation years): mean wind speed,
+#     weibull_shape_factor,  Weibull k and air density, used by MonopileDesign
+#     air_density
+#   plant.num_turbines    <- N_TURBINES of the main model: round(farm_capacity_MW / P)
+#   turbine               <- ORBIT 15MW_generic file, with rotor diameter, hub
+#                            height, rated wind speed, rating and component
+#                            masses replaced by the thesis values, and blade
+#                            length, deck spaces and tower length / sections
+#                            scaled to the rotor diameter (turbine_geometry.py)
+#
+# String values (vessels, cables) are file names in 04_BOS (Waves)/thesis/orbit_library/
+# first, then in the ORBIT library (04_BOS (Waves)/ORBIT/library/).
+#
+# PLACEHOLDER = value not specific to the thesis site, taken from the special
+# course or the ORBIT example project (kept for now, decided 2026-11-08).
+# =============================================================================
+
+# --- Thesis settings (read by orbit_setup.py, not passed to ORBIT) -------------
+thesis_weather:
+  include: true    # must be true: inside WAVES, ORBIT always uses the weather (vessels wait for wind / wave limits)
+                   # weather: 01_inputs/other_inputs.yaml > SITE > weather_files (raw ERA5)
+
+# --- Site -------------------------------------------------------------------
+site:
+  distance: 100              # km, installation port -> site. PLACEHOLDER: special course HLV port distance
+  distance_to_landfall: 110  # km, offshore substation -> shore. PLACEHOLDER: special course DISTANCE_TO_SHORE_KM
+
+# --- Plant layout -----------------------------------------------------------
+# grid (used): one offshore substation on the left edge, halfway up; strings are rows of
+#   turbines (as many as the thickest array cable carries) going out from it. The turbine
+#   positions are also used by WOMBAT (cable lengths) and FLORIS (wakes).
+# NOTE: ORBIT has other options: ring (substation in the centre, strings as spokes: about
+#   half the array cable, but neighbouring spokes only ~2 D apart near the centre with
+#   substation_distance 1 km) and custom (own coordinates, CustomArraySystemDesign).
+plant:
+  layout: grid               # grid | ring | custom
+  turbine_spacing: 7         # PLACEHOLDER (ORBIT example); rotor diameters between turbines in a string
+  row_spacing: 7             # PLACEHOLDER (ORBIT example); rotor diameters between strings
+  substation_distance: 1     # km, only used by the ring layout
+
+# --- Vessels: all PLACEHOLDERS (ORBIT example vessels) -----------------------
+wtiv: example_wtiv
+array_cable_install_vessel: example_cable_lay_vessel
+export_cable_install_vessel: example_cable_lay_vessel
+export_cable_bury_vessel: example_cable_lay_vessel
+oss_install_vessel: example_heavy_lift_vessel
+spi_vessel: example_scour_protection_vessel
+
+OffshoreSubstationInstallation:
+  feeder: example_heavy_feeder
+  num_feeders: 1
+
+# --- Design modules ---------------------------------------------------------
+array_system_design:
+  cables:                    # ORBIT picks the thinnest cable at the end of each string
+  - XLPE_185mm_66kV
+  - XLPE_630mm_66kV
+export_system_design:
+  cables: XLPE_1000mm_220kV        # PLACEHOLDER (ORBIT library cable)
+  percent_added_length: 0.0
+  landfall:
+    interconnection_distance: 3   # PLACEHOLDER (ORBIT example); km, onshore part
+    trench_length: 2              # PLACEHOLDER (ORBIT example); km
+scour_protection_design:
+  cost_per_tonne: 40              # PLACEHOLDER (ORBIT example); USD/t, year not stated: taken as 2024 USD like ORBIT defaults
+  scour_protection_depth: 1       # PLACEHOLDER (ORBIT example); m
+
+design_phases:
+- MonopileDesign
+- ScourProtectionDesign
+- ArraySystemDesign
+- ExportSystemDesign
+- OffshoreSubstationDesign
+
+# --- Installation phases --------------------------------------------------------
+# Start date (mm/dd/yyyy) or [phase it waits for, fraction of that phase completed]
+# (orbit_setup.py turns the lists into ORBIT's tuples).
+# PLACEHOLDER: sequence of the ORBIT tutorial (04_BOS (Waves)/ORBIT/docs/tutorials/project_manager.md,
+# "Phase Dependent Timing").
+# The dates here only give the order and the gap between the dated phases (here 4 months):
+# orbit_setup.py > schedule_installation moves them (same gap) so that the installation, with
+# weather delays, ends before operation starts (no overlap; 01_inputs/other_inputs.yaml > FARM).
+# LIMITATION: kept as placeholders, no project-specific installation schedule (dates,
+# order) available. Real projects often place scour protection with the monopiles.
+install_phases:
+  MonopileInstallation: 04/01/2006
+  TurbineInstallation: [MonopileInstallation, 0.3]
+  ArrayCableInstallation: [TurbineInstallation, 0.25]
+  ScourProtectionInstallation: [ArrayCableInstallation, 0.8]
+  OffshoreSubstationInstallation: 08/01/2006
+  ExportCableInstallation: [OffshoreSubstationInstallation, 1]

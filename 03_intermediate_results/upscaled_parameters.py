@@ -1,5 +1,5 @@
 # =============================================================================
-# upscaled_parameters.py — writes technical_output_<P>MW.py for 04 and 05
+# upscaled_parameters.py — writes technical_output_<P>MW.py for 05_environmental and 06_economic
 # =============================================================================
 # Per target power: farm constants, capacity factor (01_inputs/capacity_factor),
 # turbine masses and materials (upscaled_turbines.yaml), ORBIT substructure,
@@ -29,21 +29,21 @@ component_masses_flat, load_upscaled_turbines, turbine_fingerprint = (
     up.component_masses_flat, up.load_upscaled_turbines, up.turbine_fingerprint)
 KW_PER_MW, farm_capacity_MW, n_turbines = up.upscaling.KW_PER_MW, up.farm_capacity_MW, up.n_turbines
 
-# Read from here by 04_environmental (inventory_masses.py) and 05_economic (costs.py)
+# Read from here by 05_environmental (inventory_masses.py) and 06_economic (costs.py)
 EXPORT_DIRS = (
     os.path.dirname(os.path.abspath(__file__)),
 )
 # Exported file of one rated power, e.g. technical_output_15MW.py
 EXPORT_PATTERN = "technical_output_{P:g}MW.py"
 
-# ORBIT results (balance of plant), written by 08_Waves/thesis/run_orbit.py
+# ORBIT results (balance of plant), written by 04_BOS (Waves)/thesis/run_waves.py (ORBIT inside WAVES)
 ORBIT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_orbit.yaml")
-# WOMBAT results (O&M), written by 08_Waves/thesis/run_wombat.py
+# WOMBAT results (O&M), written by 04_BOS (Waves)/thesis/run_waves.py (WOMBAT inside WAVES)
 WOMBAT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_wombat.yaml")
-# WAVES results (energy with wakes and losses), written by 08_Waves/thesis/run_waves.py
+# WAVES results (energy with wakes and losses), written by 04_BOS (Waves)/thesis/run_waves.py
 WAVES_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_waves.yaml")
 
-# Array cable sizes (mm2) with a leaf in 04_environmental (inventory_masses.py / inventory_codes.yaml)
+# Array cable sizes (mm2) with a leaf in 05_environmental (inventory_masses.py / inventory_codes.yaml)
 ARRAY_CABLE_SIZES_MM2 = (185, 630)
 
 # ORBIT installation phases, in order
@@ -62,19 +62,8 @@ KG_PER_T = 1000.0
 # Build the values
 # =============================================================================
 
-# NOT USED since 2026-12-05: energy and losses come from WAVES (FLORIS wakes, WOMBAT
-# availability, WAVES environmental / technical / electrical losses), see waves_energy().
-# Previous method (01_inputs/capacity_factor: INNWIND power curve x Weibull, fixed wake,
-# electrical and availability losses), kept for reference:
-# def capacity_factor_results(turbine):
-#     """Capacity factor results of one upscaled turbine (gross and net CF, losses, AEP per turbine)."""
-#     return up.upscaling.capacity_factor_package().capacity_factor(turbine["SIZE"])
-#
-#
-# def energy_net_kwh(P_MW, capacity_factor, inputs):
-#     """Net farm energy over the lifetime (kWh): N_TURBINES x P x CF x 8760 x lifetime."""
-#     return (farm_capacity_MW(P_MW, inputs) * KW_PER_MW * capacity_factor
-#             * HOURS_PER_YEAR * inputs["FARM"]["project_lifetime_y"])
+# Energy and losses come from WAVES (FLORIS wakes, WOMBAT availability, WAVES environmental /
+# technical / electrical losses), see waves_energy(). The INNWIND capacity factor was removed.
 
 
 def waves_energy(P_MW, turbine, inputs):
@@ -88,7 +77,7 @@ def waves_energy(P_MW, turbine, inputs):
     Raises:
         FileNotFoundError / ValueError: WAVES not run, or run for another turbine or farm
     """
-    rerun = "rerun 08_Waves/thesis/run_waves.py, or run_all.py without --skip-waves"
+    rerun = "rerun 04_BOS (Waves)/thesis/run_waves.py (run_model.ipynb, part 2b)"
     data = load_orbit_export(WAVES_EXPORT_FILE)
     block = (data or {}).get(f"{P_MW:g} MW")
     if block is None:
@@ -120,14 +109,14 @@ def orbit_results(P_MW, orbit=None):
     if block is None:
         warnings.warn(f"No ORBIT results for {P_MW:g} MW in {os.path.basename(ORBIT_EXPORT_FILE)}: "
                       "substructure, cables and installation set to 0 "
-                      "(run 08_Waves/thesis/run_orbit.py)", stacklevel=2)
+                      "(run 04_BOS (Waves)/thesis/run_waves.py)", stacklevel=2)
     return block
 
 
 def check_orbit_turbine(block, turbine, P_MW, inputs):
     """
     The ORBIT results must come from the current farm: the turbine id stored by
-    run_orbit.py must equal the id of the turbine in upscaled_turbines.yaml, and
+    run_waves.py (ORBIT) must equal the id of the turbine in upscaled_turbines.yaml, and
     ORBIT's number of turbines must equal N_TURBINES. Otherwise (the upscaling
     or the farm size changed after ORBIT ran) the run stops instead of mixing
     new inputs with old ORBIT results.
@@ -137,7 +126,7 @@ def check_orbit_turbine(block, turbine, P_MW, inputs):
     """
     if block is None:
         return
-    rerun = "rerun 08_Waves/thesis/run_orbit.py, or run_all.py without --skip-orbit"
+    rerun = "rerun 04_BOS (Waves)/thesis/run_waves.py (run_model.ipynb, part 2b)"
     if block["GENERAL"].get("upscaled_turbine_id") != turbine_fingerprint(turbine):
         raise ValueError(f"The ORBIT results for {P_MW:g} MW in {os.path.basename(ORBIT_EXPORT_FILE)} "
                          f"were computed for another upscaled turbine (the upscaling changed since ORBIT ran): {rerun}")
@@ -148,18 +137,22 @@ def check_orbit_turbine(block, turbine, P_MW, inputs):
 
 def orbit_substructure_t(block):
     """
-    Monopile and transition piece steel (t per turbine).
+    Monopile and transition piece steel and scour protection rock (t per turbine).
 
     Args:
         block (dict): orbit_results() of the rated power (None: 0)
 
     Returns:
-        tuple: (monopile_t, transition_piece_t)
+        tuple: (monopile_t, transition_piece_t, scour_rock_t)
     """
     if block is None:
-        return 0.0, 0.0
+        return 0.0, 0.0, 0.0
     sub = block["COMPONENTS"]["substructure"]
-    return sub["2.1 Monopile"] / KG_PER_T, sub["2.2 Transitioning piece"] / KG_PER_T
+    if "2.3 Scour protection" not in sub:
+        raise ValueError("export_from_orbit.yaml has no scour protection mass (COMPONENTS > substructure > "
+                         "2.3 Scour protection): rerun 04_BOS (Waves)/thesis/run_waves.py")
+    return (sub["2.1 Monopile"] / KG_PER_T, sub["2.2 Transitioning piece"] / KG_PER_T,
+            sub["2.3 Scour protection"] / KG_PER_T)
 
 
 def orbit_cables(block):
@@ -263,7 +256,7 @@ BOP_CAPEX_ITEMS = {
 
 def orbit_capex_usd(block):
     """
-    ORBIT CAPEX of the whole farm, in ORBIT's 2024 USD (converted to EUR in 05_economic).
+    ORBIT CAPEX of the whole farm, in ORBIT's 2024 USD (converted to EUR in 06_economic).
 
     Args:
         block (dict): orbit_results() of the rated power (None: empty)
@@ -293,9 +286,9 @@ def wombat_results(P_MW, turbine, inputs):
     block = (data or {}).get(f"{P_MW:g} MW")
     if block is None:
         warnings.warn(f"No WOMBAT results for {P_MW:g} MW in {os.path.basename(WOMBAT_EXPORT_FILE)}: "
-                      "O&M values empty (run 08_Waves/thesis/run_wombat.py)", stacklevel=2)
+                      "O&M values empty (run 04_BOS (Waves)/thesis/run_waves.py)", stacklevel=2)
         return None
-    rerun = "rerun 08_Waves/thesis/run_wombat.py, or run_all.py without --skip-wombat"
+    rerun = "rerun 04_BOS (Waves)/thesis/run_waves.py (run_model.ipynb, part 2b)"
     if block["GENERAL"]["upscaled_turbine_id"] != turbine_fingerprint(turbine):
         raise ValueError(f"The WOMBAT results for {P_MW:g} MW were computed for another upscaled turbine: {rerun}")
     if block["GENERAL"]["n_turbines"] != n_turbines(P_MW, inputs):
@@ -308,7 +301,7 @@ def replaced_materials_kg(block, turbine):
     """
     Turbine materials replaced during O&M, whole farm, lifetime: for every
     WOMBAT replacement, count x fraction x the materials of each mapped
-    component (08_Waves/thesis/wombat_parameters.yaml > replacement_mapping).
+    component (04_BOS (Waves)/thesis/wombat_parameters.yaml > replacement_mapping).
 
     Returns:
         dict: {component: {material: kg}}
@@ -353,7 +346,7 @@ def export_dict(inputs, turbine, P_MW):
     cf, energy_kwh = waves_energy(P_MW, turbine, inputs)
     orbit = orbit_results(float(P_MW))
     check_orbit_turbine(orbit, turbine, P_MW, inputs)
-    monopile_t, tp_t = orbit_substructure_t(orbit)
+    monopile_t, tp_t, scour_t = orbit_substructure_t(orbit)
     array_km, array_kgm, export_t = orbit_cables(orbit)
     cables = {}
     cables.update({f"ARRAY_CABLE_{s}MM2_LENGTH_KM": km for s, km in array_km.items()})
@@ -374,6 +367,7 @@ def export_dict(inputs, turbine, P_MW):
         "COMPONENT_MATERIALS_KG": turbine["MATERIALS"],
         "SUBSTRUCTURE_MONOPILE_STEEL_T":   monopile_t,
         "SUBSTRUCTURE_TRANSITION_STEEL_T": tp_t,
+        "SUBSTRUCTURE_SCOUR_ROCK_T":       scour_t,
         **cables,
         "INSTALLATION_DAYS":               installation_days,
         "INSTALLATION_VESSEL_FUEL_T_PER_DAY": installation_vessel_fuel(inputs, installation_days),
@@ -411,7 +405,7 @@ def _render(tech, inputs, P_MW):
     lines = [
         "# =============================================================================",
         f"# {EXPORT_PATTERN.format(P=P_MW)} -- AUTO-GENERATED by 03_intermediate_results/upscaled_parameters.py ({now})",
-        "# Do not edit. Re-run: python 06_run_model/run_upscaled_parameters.py (or run_all.py)",
+        "# Do not edit. Re-run: python 07_run_model/run_upscaled_parameters.py (or run_model.ipynb)",
         "# =============================================================================",
         "",
         "# General",
@@ -428,9 +422,10 @@ def _render(tech, inputs, P_MW):
         "",
         "COMPONENT_MATERIALS_KG = " + pprint.pformat(tech["COMPONENT_MATERIALS_KG"], indent=4, width=100, sort_dicts=False),
         "",
-        "# Substructure (ORBIT): steel, t per turbine",
+        "# Substructure (ORBIT): steel and scour protection rock, t per turbine",
         f"SUBSTRUCTURE_MONOPILE_STEEL_T   = {tech['SUBSTRUCTURE_MONOPILE_STEEL_T']!r}",
         f"SUBSTRUCTURE_TRANSITION_STEEL_T = {tech['SUBSTRUCTURE_TRANSITION_STEEL_T']!r}",
+        f"SUBSTRUCTURE_SCOUR_ROCK_T       = {tech['SUBSTRUCTURE_SCOUR_ROCK_T']!r}",
         "",
         "# Cables (ORBIT), whole farm: array length (km) and kg/m per size, export mass (t)",
         *[f"{f'ARRAY_CABLE_{s}MM2_LENGTH_KM':<31} = {tech[f'ARRAY_CABLE_{s}MM2_LENGTH_KM']!r}"

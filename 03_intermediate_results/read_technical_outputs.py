@@ -1,7 +1,7 @@
 # =============================================================================
 # read_technical_outputs.py — reads the technical_output_<P>MW.py files of this folder
 # =============================================================================
-# The one reader used by 04_environmental (inventory_masses.py) and 05_economic
+# The one reader used by 05_environmental (inventory_masses.py) and 06_economic
 # (costs.py). The files are written by upscaled_parameters.py.
 # =============================================================================
 
@@ -34,6 +34,6 @@ def load_technical_outputs(folder=None):
     folder = folder or TECHNICAL_OUTPUT_DIR
     paths = glob.glob(os.path.join(folder, "technical_output_*MW.py"))
     if not paths:
-        raise FileNotFoundError(f"No technical_output_<P>MW.py in {folder}: run 06_run_model/run_all.py first")
+        raise FileNotFoundError(f"No technical_output_<P>MW.py in {folder}: run 07_run_model/run_model.ipynb (part 2) first")
     techs = [load_technical_output(p) for p in paths]
     return {t["MW_PER_TURBINE"]: t for t in sorted(techs, key=lambda t: t["MW_PER_TURBINE"])}

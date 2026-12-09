@@ -5,6 +5,9 @@ pyyaml
 matplotlib
 ipywidgets
 jupyter
-jinja2          # pandas .style tables in 04_environmental/lca_analysis.ipynb
-# ORBIT (08_Waves/ORBIT/, NREL) is installed from the project root with:
-#   pip install -e 08_Waves/ORBIT
+jinja2          # pandas .style tables in 05_environmental/lca_analysis.ipynb
+# NREL tools (04_BOS (Waves)/, original code, not modified) are installed from the project root with:
+#   pip install -e "04_BOS (Waves)/ORBIT"
+#   pip install -e "04_BOS (Waves)/WOMBAT"
+#   pip install -e "04_BOS (Waves)/FLORIS"
+#   pip install -e "04_BOS (Waves)/WAVES"

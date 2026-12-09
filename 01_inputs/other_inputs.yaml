@@ -10,18 +10,31 @@
 # 01_inputs/capacity_factor/. Values: special course.
 FARM:
   farm_capacity_MW:          748     # special course reference farm (34 x 22 MW)
-  project_lifetime_y:        20      # special course. CAUTION: above 20 y a longer weather file is needed
-                                     # (WOMBAT simulates only the 20 years of the HKN file, 2006-2025)
+  project_lifetime_y:        20      # special course. Operation years (WOMBAT, FLORIS)
+  decommissioning_y:         0       # NOT MODELLED (no tool gives its duration): years kept free at the
+                                     # end of the weather file after operation; 0 = operation ends in its last year
+  # Project timeline, counted back from the last complete year of the weather file (no overlap):
+  #   decommissioning (decommissioning_y) <- operation (project_lifetime_y) <- installation (ORBIT,
+  #   with weather delays: ends just before operation starts; 04_BOS (Waves)/thesis/orbit_setup.py >
+  #   schedule_installation). The model stops with a message if the weather file is too short.
 
 
 SITE:
   water_depth_m:             30      # PLACEHOLDER (source not recorded); used by ORBIT
-  # Wind resource: capacity factor and ORBIT monopile design (both at hub height)
-  mean_wind_speed_m_s:       9.0     # PLACEHOLDER (INNWIND default); annual mean at wind_reference_height_m
-  wind_reference_height_m:   106     # PLACEHOLDER (INNWIND default)
-  weibull_k:                 2.0     # PLACEHOLDER (INNWIND default)
-  shear_exponent:            0.11    # PLACEHOLDER (INNWIND default); power law, offshore ~0.10-0.14
-  air_density_kg_m3:         1.225   # standard atmosphere (ISA, sea level)
+  # Weather of the site: Hollandse Kust Noord, raw ERA5 hourly time series as downloaded
+  # (Copernicus Climate Data Store, "ERA5 hourly time-series data on single levels", 1976-2025);
+  # paths from the project root. Read by 01_inputs/capacity_factor/inputs.py > load_weather:
+  #   wind:  u10, v10, u100, v100 (m/s, eastward / northward) -> wind speed at 10 m and 100 m,
+  #          wind direction at 100 m (deg, where the wind comes from)
+  #   waves: swh (significant height of combined wind waves and swell, m) -> wave height
+  # Used by ORBIT (weather delays), WOMBAT and FLORIS, and for the wind resource
+  # (inputs.py > load_site), computed over the operation years: mean wind speed at 100 m,
+  # shear exponent from the 10 m and 100 m means, Weibull k of the hourly 100 m wind.
+  weather_files:
+    wind:  04_BOS (Waves)/thesis/weather/era5_wind_52.75N_4.25E_1976-2025.csv
+    waves: 04_BOS (Waves)/thesis/weather/era5_waves_52.5N_4.5E_1976-2025.csv   # TO REPLACE: every swh value is
+                                     # empty (ERA5 wave grid point on the coast, masked as land)
+  air_density_kg_m3:         1.225   # standard atmosphere (ISA, sea level); not in the weather file
 
 
 # Fuel per ORBIT vessel (t/day); names = ORBIT vessels without their number.
@@ -54,7 +67,7 @@ OM_VESSEL_FUEL_L_PER_H:
 BILL_OF_MATERIALS:
   blades:
     components: [1.1 Blades (Rotor)]
-    # INNWIND. TO FIX (needs Carbon/Paint codes in 04): layup gives Glass 52.47, Carbon 15.41,
+    # INNWIND. TO FIX (needs Carbon/Paint codes in 05_environmental): layup gives Glass 52.47, Carbon 15.41,
     # Resin 24.41, Foam/balsa 5.62, Paint 2.10
     shares:     {Resin: 26.5, Glass: 64.5, Carbon: 0, Foam/balsa: 9, Paint: 0, Steel: 0, Cu: 0}
   hub_pitch:

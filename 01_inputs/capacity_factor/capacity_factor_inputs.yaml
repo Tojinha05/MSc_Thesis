@@ -1,8 +1,8 @@
 # =============================================================================
-# capacity_factor_inputs.yaml — inputs of the capacity factor (INNWIND / DTU-EIC method)
+# capacity_factor_inputs.yaml — generic power curve (INNWIND / DTU-EIC method)
 # =============================================================================
 # Turbine size (P, D, hub height) comes from 03_intermediate_results/upscaled_turbines.yaml,
-# the wind resource from 01_inputs/other_inputs.yaml > SITE (shared with ORBIT).
+# the wind resource from 01_inputs/other_inputs.yaml > SITE (computed from the raw ERA5 weather files, operation years).
 # Defaults: INNWIND Excel model (Abrahamsen, 2020).
 # =============================================================================
 
@@ -15,18 +15,3 @@ POWER_CURVE:
   eta_10pct_load:       0.85     # drivetrain efficiency at 10 % load
   cut_in_m_s:           4.0
   cut_out_m_s:          30.0     # PLACEHOLDER (INNWIND default; 25 is more common today)
-
-
-# NOT USED since 2026-12-05: energy and losses come from WAVES (08_Waves/thesis).
-# Still used from this file: POWER_CURVE (rated wind speed, power curve for WOMBAT and FLORIS).
-# Net farm CF = gross CF x (1 - wake) x (1 - electrical) x (1 - availability)
-LOSSES:
-  wake:                 0.09     # PLACEHOLDER (INNWIND default; not from the farm layout)
-  electrical:           0.02     # PLACEHOLDER (INNWIND default); array + export cables
-  availability:         innwind  # innwind: ~6 %, falls slightly with size; or a fixed fraction, e.g. 0.06
-  reliability_surcharge: 0.0     # INNWIND availability formula only
-
-
-NUMERICS:
-  bin_width_m_s:        1.0      # INNWIND uses 1 m/s bins
-  max_wind_speed_m_s:   40.0

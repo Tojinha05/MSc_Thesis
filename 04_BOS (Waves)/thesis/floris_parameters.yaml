@@ -1,0 +1,34 @@
+# =============================================================================
+# floris_parameters.yaml — FLORIS (wake) inputs for the thesis wind farm
+# =============================================================================
+# floris_setup.py builds the FLORIS part of each WAVES library
+# (04_BOS (Waves)/thesis/generated/waves/<P>MW/, run_waves.py) from:
+#   - the thesis model (NOT set here): turbine power curve (01_inputs/capacity_factor),
+#     rotor diameter and hub height, turbine positions (ORBIT layout), air density and
+#     wind shear (01_inputs/other_inputs.yaml > SITE, ERA5 weather), hourly hub-height wind and direction
+#   - this file: the FLORIS data the thesis does not have yet
+# FLORIS runs inside WAVES as a wind rose over the operation years (WOMBAT period).
+# PLACEHOLDER = not thesis data (WAVES / FLORIS examples), to be replaced later.
+# =============================================================================
+
+# Wind direction: hourly, from the ERA5 wind file (01_inputs/capacity_factor/inputs.py > load_wind:
+# direction of the 100 m wind, used at hub height, no veer with height).
+wind_direction:
+  column: wind_direction_100m # direction column (deg, where the wind comes from); null -> placeholder
+  placeholder: uniform        # only if column is null: 0, 10, ..., 350 deg in turn, hour by hour
+                              # (every direction equally frequent, no prevailing wind)
+
+# Wake model. PLACEHOLDER: WAVES example (Jensen velocity, Jimenez deflection, Crespo-Hernandez
+# turbulence, SOSFS combination); its layout, turbine and flow field are replaced by the thesis values
+# DECISION 2026-12-09 (F3, option a): keep Jensen (wake expansion 0.05) and turbulence intensity 0.06,
+# cited in the thesis as the WAVES / NREL example settings. Possible later: a Gaussian model or
+# TurbOPark with a turbulence intensity from a source (North Sea measurements or literature).
+base_library: base            # 04_BOS (Waves)/WAVES/library/<name>
+config: project/config/base_osw_fixed_bottom_floris_jensen.yaml
+
+# NOTE (thrust curve): the thesis model has no thrust coefficient (Ct) curve. FLORIS's own
+# IEA 15 MW turbine (04_BOS (Waves)/FLORIS/floris/turbine_library/iea_15MW.yaml) gives Ct vs wind
+# speed, TSR, tilt and cosine-loss settings for every turbine size. PLACEHOLDER until a Ct
+# curve per size exists. OPEN (F2): user investigating; FLORIS also has iea_22MW.yaml.
+thrust_curve_turbine: iea_15MW
+turbulence_intensity: 0.06    # PLACEHOLDER (WAVES example), kept: decision F3 above
