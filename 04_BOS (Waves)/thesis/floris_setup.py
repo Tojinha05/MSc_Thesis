@@ -2,8 +2,9 @@
 # floris_setup.py — FLORIS (wakes) part of the WAVES run (used by run_waves.py, not run on its own)
 # =============================================================================
 # 1. build(): FLORIS inputs inside the WAVES library of one size:
-#      turbine  thesis power curve (01_inputs/capacity_factor), rotor diameter, hub height;
-#               thrust curve, TSR and operation model from a FLORIS turbine (PLACEHOLDER)
+#      turbine  thesis power and thrust curve (01_inputs/capacity_factor: IEA 15 MW scaled to the
+#               rated power), rotor diameter, hub height; TSR and operation model from the
+#               FLORIS turbine in floris_parameters.yaml
 #      layout   turbine positions of the ORBIT layout (floris_x, floris_y, m)
 #      weather  wind direction column (ERA5, 100 m; floris_parameters.yaml > wind_direction)
 #      config   WAVES example wake model with the thesis layout, turbine and site
@@ -47,6 +48,8 @@ KW_PER_MW = 1000.0
 # (e.g. 54.84 % instead of ~54.80 %). Only the CF: the energy (kWh) is not affected.
 HOURS_PER_YEAR = 8760.0
 WIND_DIRECTION_COLUMN = "wind_direction"
+# Label of the power / thrust curve in the exports
+POWER_THRUST_CURVE = "IEA 15 MW (FLORIS iea_15MW.yaml), power x P / 15 MW, Ct unchanged"
 
 
 def _load_yaml(path):
@@ -74,23 +77,30 @@ def power_key(P_MW):
 
 def floris_turbine(P_MW, size, cf_inputs, params):
     """
-    FLORIS turbine of one size: thesis power curve (01_inputs/capacity_factor),
-    rotor diameter and hub height; thrust curve (Ct vs wind speed), TSR and the
-    other settings from the FLORIS turbine in floris_parameters.yaml (PLACEHOLDER).
+    FLORIS turbine of one size: thesis power and thrust curve (01_inputs/capacity_factor:
+    the IEA 15 MW table, power x P / 15 MW, Ct unchanged, its reference air density),
+    rotor diameter and hub height; TSR and the other settings from the FLORIS turbine in
+    floris_parameters.yaml.
     """
     import floris
     base_file = os.path.join(os.path.dirname(floris.__file__), "turbine_library",
-                             f"{params['thrust_curve_turbine']}.yaml")
+                             f"{params['base_turbine']}.yaml")
     base = _load_yaml(base_file)
     table = base["power_thrust_table"]
-    curve = rw.power_curve_df(size, cf_inputs)
-    ws = curve["windspeed_ms"].to_numpy()
-    ct = np.interp(ws, table["wind_speed"], table["thrust_coefficient"])
-    ct[curve["power_kw"].to_numpy() <= 0] = 0.0                 # no thrust where the turbine is stopped
+    curve = cfp.power_curve(size["rated_power_MW"] * KW_PER_MW, cf_inputs)
+    _, ref_air_density = cfp.reference_curve(cf_inputs)
     new_table = {k: v for k, v in table.items() if k not in ("wind_speed", "power", "thrust_coefficient")}
-    new_table.update({"ref_air_density": cf_inputs.site.air_density,
-                      "wind_speed": ws.tolist(), "power": curve["power_kw"].tolist(),
-                      "thrust_coefficient": ct.tolist()})
+    new_table.update({"ref_air_density": ref_air_density,
+                      "wind_speed": curve["wind_speed"].tolist(), "power": curve["power_kW"].tolist(),
+                      "thrust_coefficient": curve["thrust_coefficient"].tolist()})
+    # NOT USED (2026-12-09): generic INNWIND power curve with the Ct of the FLORIS turbine
+    # curve = rw.power_curve_df(size, cf_inputs)
+    # ws = curve["windspeed_ms"].to_numpy()
+    # ct = np.interp(ws, table["wind_speed"], table["thrust_coefficient"])
+    # ct[curve["power_kw"].to_numpy() <= 0] = 0.0                 # no thrust where the turbine is stopped
+    # new_table.update({"ref_air_density": cf_inputs.site.air_density,
+    #                   "wind_speed": ws.tolist(), "power": curve["power_kw"].tolist(),
+    #                   "thrust_coefficient": ct.tolist()})
     return {"turbine_type": f"thesis_{P_MW:g}MW", "hub_height": float(size["hub_height_m"]),
             "rotor_diameter": float(size["rotor_diameter_m"]), "TSR": base["TSR"],
             "operation_model": base["operation_model"], "power_thrust_table": new_table}
@@ -203,7 +213,7 @@ def collect_results(P_MW, turbine, n_turbines, res, params, farm_MW):
             "farm_MW":             farm_MW,
             "operations_years":    res["operations_years"],
             "wind_direction":      wd["column"] or f"PLACEHOLDER: {wd['placeholder']}",
-            "thrust_curve":        f"PLACEHOLDER: FLORIS {params['thrust_curve_turbine']}",
+            "power_thrust_curve":  POWER_THRUST_CURVE,
             "wake_model":          f"PLACEHOLDER: {params['config']}",
             "turbulence_intensity": params["turbulence_intensity"],
             "wind_rose_bins":      f"{res['n_wind_directions']} directions x {res['n_wind_speeds']} wind speeds",
@@ -232,7 +242,7 @@ HEADER = """# ==================================================================
 # One block per turbine size. FLORIS wind rose over the operation years (no randomness:
 # WAVES seed 1). Energy in kWh, whole farm, over the operation years, WITHOUT availability,
 # environmental, technical or electrical losses (those are in export_from_waves.yaml).
-# Wind direction (ERA5), thrust curve and wake model (PLACEHOLDERS): see GENERAL.
+# Wind direction (ERA5), power / thrust curve and wake model (PLACEHOLDERS): see GENERAL.
 # =============================================================================
 """
 SECTION_TITLES = {

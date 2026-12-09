@@ -15,7 +15,7 @@
 
 # --- Thesis settings (read by run_waves.py, not passed to WAVES) -------------
 thesis_settings:
-  n_seeds: 3                  # WOMBAT random seeds 1..n, one WAVES run each; results = mean
+  n_seeds: 1                  # WOMBAT random seeds 1..n, one WAVES run each; results = mean (1 for now, 2026-12-09; was 3)
                               # (ORBIT and FLORIS have no randomness: seed 1)
 
 # --- WAVES project settings ---------------------------------------------------

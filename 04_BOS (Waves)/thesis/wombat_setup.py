@@ -87,11 +87,18 @@ def turbine_capex_usd_per_kw(turbine, n_turbines, unit_costs):
 
 
 def power_curve_df(size, cf_inputs):
-    """Thesis power curve (01_inputs/capacity_factor) in WOMBAT format: windspeed_ms, power_kw."""
-    t = cfp.turbine_from_size(size, cf_inputs)
-    u = np.arange(0.0, t.cut_out + POWER_CURVE_STEP / 2, POWER_CURVE_STEP)
-    pc = cfp.power_curve(t, u, cf_inputs.site.air_density)
-    return pd.DataFrame({"windspeed_ms": u, "power_kw": pc["p_el_kW"]})
+    """
+    Thesis power curve (01_inputs/capacity_factor: IEA 15 MW curve scaled to the rated power)
+    in WOMBAT format: windspeed_ms, power_kw, every POWER_CURVE_STEP m/s up to cut-out.
+    """
+    P_kW = size["rated_power_MW"] * KW_PER_MW
+    u = np.arange(0.0, cfp.cut_out(cf_inputs) + POWER_CURVE_STEP / 2, POWER_CURVE_STEP)
+    return pd.DataFrame({"windspeed_ms": u, "power_kw": cfp.power_at(P_kW, u, cf_inputs)})
+    # NOT USED (2026-12-09): generic INNWIND curve
+    # t = cfp.turbine_from_size(size, cf_inputs)
+    # u = np.arange(0.0, t.cut_out + POWER_CURVE_STEP / 2, POWER_CURVE_STEP)
+    # pc = cfp.power_curve(t, u, cf_inputs.site.air_density)
+    # return pd.DataFrame({"windspeed_ms": u, "power_kw": pc["p_el_kW"]})
 
 
 def weather_df(raw, column, hub_height_m, shear):

@@ -494,9 +494,14 @@ def save_layout(project, P_MW):
     ORBIT's array layout of one size (ArraySystemDesign.create_layout_df(): one
     row per substation / turbine with position (km), string, order, cable type
     and cable length (km)) to 03_intermediate_results/orbit_layout_<P>MW.csv.
-    Note: the substation row is at (0, 0), which does not match the cable lengths of
-    the first turbines of each string. Not used: WOMBAT takes the cable lengths
-    (layout_coords: distance) and FLORIS only the turbine positions (spacing correct).
+    LIMITATION (O6, accepted 2026-12-09, no effect on the results): ORBIT's grid layout
+    writes the substation row at (0, 0), while the turbine positions start one turbine
+    spacing away along each string, so the distance substation -> first turbine read from
+    the coordinates does not match ORBIT's cable length for that section. ORBIT designs the
+    array cables from the spacing (cable lengths), not from these coordinates, and the
+    coordinates of this file are not used for distances: WOMBAT takes the cable lengths
+    (layout_coords: distance) and FLORIS only the turbine positions (spacing correct). The
+    substation position only matters for a plot of the layout.
     """
     path = LAYOUT_FILE.format(P=P_MW)
     project.phases["ArraySystemDesign"].create_layout_df().to_csv(path, index=False)

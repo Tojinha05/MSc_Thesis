@@ -15,7 +15,8 @@ TURBINE_SOURCE: upscaled
 #   rotor diameter:    constant specific power, D = D0 * sqrt(P / P0)
 #   max tip speed:     same as the baseline
 #   hub height:        constant tip clearance, hub = D/2 + (hub0 - D0/2)
-#   rated wind speed:  where the power curve reaches P (01_inputs/capacity_factor)
+#   rated wind speed:  where the power curve reaches P (01_inputs/capacity_factor: IEA 15 MW curve
+#                      scaled to P, so the same at every size)
 
 
 # Mass laws: m = m0 * f(x) / f(x0), anchored at the baseline (x0, m0).

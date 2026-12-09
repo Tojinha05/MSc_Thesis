@@ -1,6 +1,6 @@
 """
-inputs.py — power curve inputs (capacity_factor_inputs.yaml), site wind resource and
-weather (01_inputs/other_inputs.yaml > FARM, SITE).
+inputs.py — power curve inputs (capacity_factor_inputs.yaml > REFERENCE_CURVE), site wind
+resource and weather (01_inputs/other_inputs.yaml > FARM, SITE).
 """
 import functools
 import math
@@ -35,18 +35,20 @@ class TurbineInputs:
     rated_power_kW: float             # [kW]
     rotor_diameter: float             # [m]
     hub_height: float                 # [m]
-    cp_max: float = 0.478             # [-]
-    eta_full_load: float = 0.92       # [-]
-    eta_10pct_load: float = 0.85      # [-]
-    cut_in: float = 4.0               # [m/s]
-    cut_out: float = 30.0             # [m/s]
-    rated_wind_speed: Optional[float] = None  # [m/s] None -> from P, D, Cp, eta
+    # NOT USED (2026-12-09): generic INNWIND power curve fields (power_curve.py, commented)
+    # cp_max: float = 0.478             # [-]
+    # eta_full_load: float = 0.92       # [-]
+    # eta_10pct_load: float = 0.85      # [-]
+    # cut_in: float = 4.0               # [m/s]
+    # cut_out: float = 30.0             # [m/s]
+    # rated_wind_speed: Optional[float] = None  # [m/s] None -> from P, D, Cp, eta
 
 
 @dataclass
 class CapacityFactorInputs:
     site: SiteInputs
-    power_curve: dict                 # TurbineInputs keyword arguments (cp_max, eta, cut-in/out)
+    reference_curve: dict             # capacity_factor_inputs.yaml > REFERENCE_CURVE (file, rated_power_kW)
+    # power_curve: dict               # NOT USED (2026-12-09): generic curve (cp_max, eta, cut-in/out)
 
 
 def weibull_k_fit(u):
@@ -178,19 +180,22 @@ def load_site(path=None) -> SiteInputs:
 
 
 def load_cf_inputs(path=None, site_path=None) -> CapacityFactorInputs:
-    """Read capacity_factor_inputs.yaml (power curve) and the wind resource (other_inputs.yaml > SITE)."""
+    """Read capacity_factor_inputs.yaml (reference power curve) and the wind resource (other_inputs.yaml > SITE)."""
     with open(path or CF_INPUTS_FILE, encoding="utf-8") as f:
-        pc = yaml.safe_load(f)["POWER_CURVE"]
+        ref = yaml.safe_load(f)["REFERENCE_CURVE"]
     return CapacityFactorInputs(
         site=load_site(site_path),
-        power_curve={"cp_max": pc["cp_max"], "eta_full_load": pc["eta_full_load"],
-                     "eta_10pct_load": pc["eta_10pct_load"], "cut_in": pc["cut_in_m_s"],
-                     "cut_out": pc["cut_out_m_s"]},
+        reference_curve={"file": ref["file"], "rated_power_kW": float(ref["rated_power_kW"])},
     )
+    # NOT USED (2026-12-09): generic INNWIND curve
+    #     pc = yaml.safe_load(f)["POWER_CURVE"]
+    #     power_curve={"cp_max": pc["cp_max"], "eta_full_load": pc["eta_full_load"],
+    #                  "eta_10pct_load": pc["eta_10pct_load"], "cut_in": pc["cut_in_m_s"],
+    #                  "cut_out": pc["cut_out_m_s"]},
 
 
 def turbine_from_size(size: dict, cf: CapacityFactorInputs) -> TurbineInputs:
     """TurbineInputs from the SIZE block of an upscaled turbine (upscaled_turbines.yaml)."""
     P_MW = size["rated_power_MW"]
-    return TurbineInputs(f"{P_MW:g} MW", P_MW * 1000.0, size["rotor_diameter_m"], size["hub_height_m"],
-                         **cf.power_curve)
+    return TurbineInputs(f"{P_MW:g} MW", P_MW * 1000.0, size["rotor_diameter_m"], size["hub_height_m"])
+    # NOT USED (2026-12-09): generic INNWIND curve fields: ..., **cf.power_curve)

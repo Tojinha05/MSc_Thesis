@@ -256,7 +256,7 @@ def collect_results(P_MW, turbine, info, mean, spread, params, floris_params, fa
             "decommissioning":     timeline["decommissioning"],
             "operations_years":    years,
             "wind_direction":      wd["column"] or f"PLACEHOLDER: {wd['placeholder']}",
-            "thrust_curve":        f"PLACEHOLDER: FLORIS {floris_params['thrust_curve_turbine']}",
+            "power_thrust_curve":  fs.POWER_THRUST_CURVE,
         },
         "ENERGY_KWH": {
             "potential":             mean["energy_potential_kwh"],

@@ -147,15 +147,17 @@ def _cf_inputs():
 
 def rated_wind_speed(P_kW, D_m, inputs):
     """
-    Rated wind speed (m/s): where the generic power curve of
-    01_inputs/capacity_factor reaches the rated power (10.72 m/s at constant
-    specific power; the same power curve is given to WOMBAT and FLORIS). Used for every
-    turbine, also with TURBINE_SOURCE: reference; the IEA report values (15 MW
-    10.59, 22 MW 11.0 m/s) are only comments in 01_inputs.
+    Rated wind speed (m/s) of the power curve of 01_inputs/capacity_factor: the real
+    IEA 15 MW curve scaled to the rated power (since 2026-12-09), so the same at every
+    size (10.67 m/s, first point of the IEA table at rated power; the same curve is
+    given to WOMBAT and FLORIS). Used for every turbine, also with TURBINE_SOURCE:
+    reference; the IEA report values (15 MW 10.59, 22 MW 11.0 m/s) are only comments in 01_inputs.
     """
     cfp, cf = capacity_factor_package(), _cf_inputs()
-    turbine = cfp.TurbineInputs("", P_kW, D_m, 0.0, **cf.power_curve)
-    return float(cfp.rated_wind_speed(turbine, cf.site.air_density))
+    return float(cfp.rated_wind_speed(cf))
+    # NOT USED (2026-12-09): generic INNWIND curve (rated speed depends on P, D and air density)
+    # turbine = cfp.TurbineInputs("", P_kW, D_m, 0.0, **cf.power_curve)
+    # return float(cfp.rated_wind_speed(turbine, cf.site.air_density))
 
 
 def rotor_speed(P_kW, inputs):
@@ -454,9 +456,9 @@ def reference_size_variables(P_MW, inputs):
     """
     size_variables() of the reference turbine: its stored rotor diameter, hub
     height, max tip speed, rated rotor speed and rated torque (error if one is
-    not stored). Rated wind speed: from the capacity factor power curve at the
-    reference rotor diameter, as for the upscaled turbines (the IEA report
-    values are only kept as comments in 01_inputs).
+    not stored). Rated wind speed: from the power curve of 01_inputs/capacity_factor
+    (IEA 15 MW scaled, the same at every size), as for the upscaled turbines (the IEA
+    report values are only kept as comments in 01_inputs).
     """
     ref = reference_turbine(P_MW, inputs)
     sv = size_variables(P_MW, inputs, D_m=_reference_value(ref, "rotor_diameter_m", P_MW))

@@ -1,17 +1,37 @@
 # =============================================================================
-# capacity_factor_inputs.yaml — generic power curve (INNWIND / DTU-EIC method)
+# capacity_factor_inputs.yaml — power and thrust curve of every turbine size
 # =============================================================================
 # Turbine size (P, D, hub height) comes from 03_intermediate_results/upscaled_turbines.yaml,
 # the wind resource from 01_inputs/other_inputs.yaml > SITE (computed from the raw ERA5 weather files, operation years).
-# Defaults: INNWIND Excel model (Abrahamsen, 2020).
+# The curve is given to WOMBAT (availability) and FLORIS (wakes) inside WAVES, and gives the
+# rated wind speed of every size (02_upscaling). Method: power_curve.py.
 # =============================================================================
 
 
-# Generic power curve, the same for every size (only the size changes).
-# Rated wind speed: where Cp_max x wind power reaches P / eta_full_load.
-POWER_CURVE:
-  cp_max:               0.478    # constant up to rated (INNWIND blade model 1)
-  eta_full_load:        0.92     # drivetrain efficiency at 100 % load
-  eta_10pct_load:       0.85     # drivetrain efficiency at 10 % load
-  cut_in_m_s:           4.0
-  cut_out_m_s:          30.0     # PLACEHOLDER (INNWIND default; 25 is more common today)
+# ACTIVE (since 2026-12-09): real IEA 15 MW power and thrust curve, scaled to every size:
+#   P(v) = P_IEA15(v) x P / rated_power_kW,  Ct(v) = Ct_IEA15(v)
+# (valid at constant specific power and maximum tip speed, the upscaling rules).
+# Source: IEA-15-240-RWT tabular data (Gaertner et al., 2020), as copied in FLORIS's turbine library.
+# Notes on that file: small power variations above rated removed; cut-in 3 m/s, rated 10.67 m/s,
+# cut-out 25 m/s; air density 1.225 kg/m3 (FLORIS corrects the power for the site air density,
+# WOMBAT uses the curve as it is).
+# LIMITATION (F1, 2026-12-09): the FLORIS file uses a generator efficiency of 100 % (its header), so
+# below rated wind speed its power is the shaft power, not the electrical power: about 3-4 % too high
+# (the IEA 15 MW generator efficiency is ~96 %). At and above rated (10.67 m/s and more) the power is
+# the rated power, so not affected. The energy is therefore slightly overestimated, in nearly the same
+# way for every size (the same curve, scaled), so the comparison between sizes is hardly affected. No
+# correction is applied, so that the curve stays the published one; to state in the thesis. (WAVES'
+# electrical loss covers the cables and transformers of the farm, not the generator.)
+REFERENCE_CURVE:
+  file:           04_BOS (Waves)/FLORIS/floris/turbine_library/iea_15MW.yaml   # path from the project root
+  rated_power_kW: 15000
+
+
+# NOT USED (2026-12-09): generic INNWIND / DTU-EIC power curve (Abrahamsen, 2020), kept for reference
+# (code commented in power_curve.py). Rated wind speed: where Cp_max x wind power reaches P / eta_full_load.
+# POWER_CURVE:
+#   cp_max:               0.478    # constant up to rated (INNWIND blade model 1)
+#   eta_full_load:        0.92     # drivetrain efficiency at 100 % load
+#   eta_10pct_load:       0.85     # drivetrain efficiency at 10 % load
+#   cut_in_m_s:           4.0
+#   cut_out_m_s:          30.0     # PLACEHOLDER (INNWIND default; 25 is more common today)

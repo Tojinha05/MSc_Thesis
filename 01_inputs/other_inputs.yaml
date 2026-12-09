@@ -6,8 +6,8 @@
 
 
 # Target farm size: every size gets whole turbines, round(farm_capacity_MW / P)
-# (15 MW: 50 = 750 MW; 22 MW: 34 = 748 MW). Capacity factor per size:
-# 01_inputs/capacity_factor/. Values: special course.
+# (15 MW: 50 = 750 MW; 22 MW: 34 = 748 MW). Energy and capacity factor per size:
+# WAVES (04_BOS (Waves)/thesis/run_waves.py). Values: special course.
 FARM:
   farm_capacity_MW:          748     # special course reference farm (34 x 22 MW)
   project_lifetime_y:        20      # special course. Operation years (WOMBAT, FLORIS)
@@ -32,8 +32,8 @@ SITE:
   # shear exponent from the 10 m and 100 m means, Weibull k of the hourly 100 m wind.
   weather_files:
     wind:  04_BOS (Waves)/thesis/weather/era5_wind_52.75N_4.25E_1976-2025.csv
-    waves: 04_BOS (Waves)/thesis/weather/era5_waves_52.5N_4.5E_1976-2025.csv   # TO REPLACE: every swh value is
-                                     # empty (ERA5 wave grid point on the coast, masked as land)
+    waves: 04_BOS (Waves)/thesis/weather/era5_waves_53.0N_4.5E_1976-2025.csv   # nearest ERA5 wave grid point in
+                                     # the sea (0.5 deg grid; 52.5N 4.5E is masked as land), ~30 km from the wind point
   air_density_kg_m3:         1.225   # standard atmosphere (ISA, sea level); not in the weather file
 
 

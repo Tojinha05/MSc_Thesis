@@ -26,9 +26,9 @@ wind_direction:
 base_library: base            # 04_BOS (Waves)/WAVES/library/<name>
 config: project/config/base_osw_fixed_bottom_floris_jensen.yaml
 
-# NOTE (thrust curve): the thesis model has no thrust coefficient (Ct) curve. FLORIS's own
-# IEA 15 MW turbine (04_BOS (Waves)/FLORIS/floris/turbine_library/iea_15MW.yaml) gives Ct vs wind
-# speed, TSR, tilt and cosine-loss settings for every turbine size. PLACEHOLDER until a Ct
-# curve per size exists. OPEN (F2): user investigating; FLORIS also has iea_22MW.yaml.
-thrust_curve_turbine: iea_15MW
+# Power and thrust (Ct) curve: NOT set here, from 01_inputs/capacity_factor (since 2026-12-09: the
+# real IEA 15 MW curve, power scaled to the rated power, Ct unchanged; F1 closed).
+# This FLORIS turbine (04_BOS (Waves)/FLORIS/floris/turbine_library/<name>.yaml) only gives the other
+# settings: TSR, tilt and cosine-loss exponents, operation model.
+base_turbine: iea_15MW
 turbulence_intensity: 0.06    # PLACEHOLDER (WAVES example), kept: decision F3 above

@@ -11,7 +11,7 @@
 __pycache__/
 .ipynb_checkpoints/
 
-# WOMBAT / WAVES: generated libraries (rebuilt by run_wombat.py / run_waves.py) and unused WOMBAT material
+# WAVES (ORBIT + WOMBAT + FLORIS): generated libraries (rebuilt by run_waves.py) and unused WOMBAT material
 04_BOS (Waves)/thesis/generated/
 04_BOS (Waves)/WOMBAT/presentation_material/
 04_BOS (Waves)/WOMBAT/examples/
