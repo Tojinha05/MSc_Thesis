@@ -17,7 +17,7 @@ installation and decommissioning fuel and end of life; no substructure, cables, 
 | **Materials** | Turbine | upscaling (`COMPONENT_MATERIALS_KG`) |
 | | Substructure (monopile, transition piece) | ORBIT |
 | | Array cables (185 and 630 mm², 66 kV), export cables | ORBIT length / mass × material fractions (`config.yaml`) |
-| | Offshore and onshore substation | special course tonnages (`config.yaml`), 748 MW farm, not upscaled |
+| | Offshore and onshore substation | special course tonnages (`config.yaml`), sized for 1,000 MW = the thesis farm, not upscaled |
 | **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days (operating + transit port ↔ site) × fuel rate (`01_inputs/other_inputs.yaml`, placeholders) × 42.7 MJ/kg |
 
 Transport is reserved for ground transport (factory → port), not modelled yet: vessel sailing

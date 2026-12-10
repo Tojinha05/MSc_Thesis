@@ -6,10 +6,11 @@
 
 
 # Target farm size: every size gets whole turbines, round(farm_capacity_MW / P)
-# (15 MW: 50 = 750 MW; 22 MW: 34 = 748 MW). Energy and capacity factor per size:
-# WAVES (04_BOS (Waves)/thesis/run_waves.py). Values: special course.
+# (15 MW: 67 = 1,005 MW; 22 MW: 45 = 990 MW). Energy and capacity factor per size:
+# WAVES (04_BOS (Waves)/thesis/run_waves.py). Lifetime: special course.
+# Farm capacity 1,000 MW (decision 2026-12-10; was 748 MW, the special course farm of 34 x 22 MW).
 FARM:
-  farm_capacity_MW:          748     # special course reference farm (34 x 22 MW)
+  farm_capacity_MW:          1000    # thesis farm (decision 2026-12-10); was 748 (special course, 34 x 22 MW)
   project_lifetime_y:        20      # special course. Operation years (WOMBAT, FLORIS)
   # Project timeline (no overlap): installation (ORBIT, with weather delays: ends just before operation
   #   starts; 04_BOS (Waves)/thesis/orbit_setup.py > schedule_installation) -> operation (project_lifetime_y,

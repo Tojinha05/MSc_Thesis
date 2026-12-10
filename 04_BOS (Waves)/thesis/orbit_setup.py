@@ -290,6 +290,17 @@ def component_masses(project):
     Monopile and TP converted from ORBIT's US short tons to metric. Scour protection:
     rock around each monopile (ScourProtectionDesign: DNV OS-J101 scour radius x
     scour_protection_depth x rock density 2,600 kg/m3), already in metric tonnes.
+
+    LIMITATION (O2, accepted 2026-12-10): the transition piece (TP) is ORBIT's simplified
+    design (MonopileDesign.design_transition_piece, Arany 2016), not a load-based design:
+    a plain steel tube, diameter just above the monopile, wall thickness = monopile wall
+    thickness, length fixed at 25 m (same at every turbine size and water depth). Its
+    mass is that tube's steel only; secondary steel (platform, boat landing, ladders,
+    J-tubes) is not counted separately, so the LCA sees plain steel. Its cost is that mass
+    x one default price (ORBIT common_costs.yaml: tp_steel_cost 9,926 USD/short ton,
+    ~10,940 USD/t, ~2.7x the monopile price), which covers the extra fabrication and
+    equipment. Result: TP 438 t (15 MW) / 597 t (22 MW) per turbine, ~1/3 of the
+    monopile mass but almost the same cost (~9 % of farm CAPEX). To state in the thesis.
     """
     mp = project.design_results["monopile"]
     tp = project.design_results["transition_piece"]

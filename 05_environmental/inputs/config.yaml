@@ -42,9 +42,10 @@ IMPACT_COLUMNS:
 
 # Source of the values below (special course, Special Course - LCA/winpact/LCA_module):
 # reference farm 748 MW (34 x 22 MW), capacity factor 0.53, 20 years.
-# The thesis farm is the same farm (01_inputs/other_inputs.yaml > FARM),
-# and its capacity does not change with the turbine size: the offshore and
-# onshore substations are not upscaled.
+# The offshore and onshore substation tonnages below are for a 1,000 MW substation (user, 2026-12-10;
+# the special course used them for its 748 MW farm). The thesis farm is 1,000 MW since 2026-12-10
+# (01_inputs/other_inputs.yaml > FARM), so they match it. The capacity does not change with the
+# turbine size: the substations are not upscaled.
 
 # --- ARRAY CABLE MATERIAL FRACTIONS (kg material / kg cable) ---
 # Applied to every array cable size. Lengths and linear densities come from

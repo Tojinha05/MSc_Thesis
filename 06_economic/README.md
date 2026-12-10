@@ -16,4 +16,7 @@ Input: `03_intermediate_results/technical_output_<P>MW.py`, one per target power
 
 Components without a unit cost are not costed; `not_costed_table()` lists them.
 
-**Not included yet:** onshore substation (ORBIT does not design it here), ORBIT soft and project costs.
+**Onshore substation:** 0.165 M USD per MW x farm MW (ORBIT's commented-out BNEF formula,
+`unit_costs.yaml > onshore_substation_usd_per_mw`). Limitation: one cost per MW, not a design.
+
+**Not included yet:** ORBIT soft and project costs.
