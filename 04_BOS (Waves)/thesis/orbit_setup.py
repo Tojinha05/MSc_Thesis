@@ -13,6 +13,10 @@
 #
 # The ORBIT code (04_BOS (Waves)/ORBIT/) is not modified: every thesis-specific step
 # (unit conversion, grouping of the installation hours, ...) is done here.
+# ADDED 2026-12-14 (vessel update): vessel per turbine size (orbit_parameters.yaml >
+# thesis_vessels_by_size, files in thesis/orbit_library/vessels/: brave_tern, wind_ally), vessel
+# files read here (load_vessel) and passed to ORBIT as their contents, and vessel_checks (warning
+# when a vessel cannot do its jobs in theory) -> export_from_orbit.yaml > VESSELS.
 # ORBIT installed: pip install -e "04_BOS (Waves)/ORBIT"
 # =============================================================================
 
@@ -45,6 +49,7 @@ ROOT       = os.path.dirname(TOOLS_DIR)                           # thesis-model
 
 PARAMETERS_FILE   = os.path.join(THESIS_DIR, "orbit_parameters.yaml")
 THESIS_LIBRARY    = os.path.join(THESIS_DIR, "orbit_library")   # thesis ORBIT files (ORBIT falls back to its own library)
+ORBIT_LIBRARY     = os.path.join(TOOLS_DIR, "ORBIT", "library")  # original ORBIT library (read only)
 EXPORT_FILE       = os.path.join(ROOT, "03_intermediate_results", "export_from_orbit.yaml")
 # Turbine-by-turbine array layout per size (read by wombat_setup.py)
 LAYOUT_FILE       = os.path.join(ROOT, "03_intermediate_results", "orbit_layout_{P:g}MW.csv")
@@ -64,6 +69,30 @@ H_PER_DAY = 24.0
 ORBIT_WEATHER_COLUMNS = ["windspeed_100m", "windspeed_10m", "waveheight"]
 ORBIT_DATE_FORMAT = "%m/%d/%Y"          # ORBIT install_phases start dates
 MAX_SCHEDULE_RUNS = 20
+
+# ADDED 2026-12-14 (vessel update). ORBIT vessels of the thesis installation, by ORBIT agent
+# name (vessel type, as in export_from_orbit.yaml > INSTALLATION; 'Feeder 0' -> 'Feeder'):
+# key = name in orbit_parameters.yaml > thesis_vessels_by_size, path = place in the ORBIT config,
+# phases = ORBIT installation phases the vessel works in.
+VESSEL_ROLES = {
+    "WTIV":                             {"key": "wtiv", "path": ("wtiv",),
+                                         "phases": ("MonopileInstallation", "TurbineInstallation")},
+    "Heavy Lift Vessel":                {"key": "oss_install_vessel", "path": ("oss_install_vessel",),
+                                         "phases": ("OffshoreSubstationInstallation",)},
+    "Feeder":                           {"key": "feeder", "path": ("OffshoreSubstationInstallation", "feeder"),
+                                         "phases": ("OffshoreSubstationInstallation",)},
+    "Array Cable Installation Vessel":  {"key": "array_cable_install_vessel", "path": ("array_cable_install_vessel",),
+                                         "phases": ("ArrayCableInstallation",)},
+    "Export Cable Installation Vessel": {"key": "export_cable_install_vessel", "path": ("export_cable_install_vessel",),
+                                         "phases": ("ExportCableInstallation",)},
+    "Export Cable Burial Vessel":       {"key": "export_cable_bury_vessel", "path": ("export_cable_bury_vessel",),
+                                         "phases": ("ExportCableInstallation",)},
+    "SPI Vessel":                       {"key": "spi_vessel", "path": ("spi_vessel",),
+                                         "phases": ("ScourProtectionInstallation",)},
+}
+# ORBIT jacks the legs down to the water depth + this air gap (core/logic/vessel_logic.py >
+# jackdown_if_required: extension = site_depth + 10)
+ORBIT_JACKING_AIR_GAP_M = 10.0
 
 
 # =============================================================================
@@ -122,7 +151,7 @@ def load_thesis_inputs(turbine, inputs):
 # 2. ORBIT config
 # =============================================================================
 
-def build_turbine(thesis):
+def build_turbine(thesis, blade_stack_height=1):
     """
     ORBIT turbine: the 15MW_generic file with the thesis rotor diameter, hub
     height, rated wind speed, rating and masses, and its dimensions (blade
@@ -130,6 +159,8 @@ def build_turbine(thesis):
     diameter (turbine_geometry.py).
     Masses for installation: blade = blades / 3, tower = tower,
     nacelle = every other component (hub included, lifted with the nacelle).
+    ADDED 2026-12-14: blade deck space = footprint / blade_stack_height (blades stacked in
+    racks, orbit_parameters.yaml > thesis_blade_stack_height; 1 = flat, ORBIT as delivered).
     """
     turbine = load_base_turbine()
     geo = scaled_geometry(thesis["rotor_diameter_m"], thesis["hub_height_m"], turbine)
@@ -147,7 +178,7 @@ def build_turbine(thesis):
     turbine["nacelle"]["mass"] = nacelle_kg / KG_PER_T
     turbine["tower"]["mass"]   = tower_kg / KG_PER_T
     turbine["blade"]["length"]       = geo["blade_length_m"]
-    turbine["blade"]["deck_space"]   = geo["blade_deck_space_m2"]
+    turbine["blade"]["deck_space"]   = geo["blade_deck_space_m2"] / blade_stack_height
     turbine["nacelle"]["deck_space"] = geo["nacelle_deck_space_m2"]
     turbine["tower"]["length"]       = geo["tower_length_m"]
     turbine["tower"]["deck_space"]   = geo["tower_deck_space_m2"]
@@ -161,16 +192,71 @@ def load_parameters():
     (thesis_* blocks, not passed to ORBIT).
 
     Returns:
-        tuple: (orbit_config, {"weather": thesis_weather block})
+        tuple: (orbit_config, {"weather": thesis_weather block,
+                               "vessels_by_size": thesis_vessels_by_size block})
     """
     config = copy.deepcopy(_load_yaml(PARAMETERS_FILE))
-    settings = {"weather": config.pop("thesis_weather", {"include": False})}
+    settings = {"weather":         config.pop("thesis_weather", {"include": False}),
+                "vessels_by_size": config.pop("thesis_vessels_by_size", None) or {},
+                # ADDED 2026-12-14: blades stacked on the WTIV deck (1 = flat, ORBIT as delivered)
+                "blade_stack_height": int(config.pop("thesis_blade_stack_height", 1) or 1)}
+    if settings["blade_stack_height"] < 1:
+        raise ValueError("orbit_parameters.yaml > thesis_blade_stack_height must be 1 or more")
     return config, settings
 
 
+def _get_path(config, path):
+    for key in path[:-1]:
+        config = config.get(key, {})
+    return config.get(path[-1])
+
+
+def _set_path(config, path, value):
+    for key in path[:-1]:
+        config = config.setdefault(key, {})
+    config[path[-1]] = value
+
+
+def vessel_files(P_MW):
+    """
+    ADDED 2026-12-14. Vessel file name per ORBIT vessel (VESSEL_ROLES) for one turbine size:
+    orbit_parameters.yaml > thesis_vessels_by_size for that size, else the ORBIT keys of the file.
+
+    Returns:
+        dict: {agent: file name without .yaml}
+    """
+    config, settings = load_parameters()
+    by_size = {float(k): v or {} for k, v in settings["vessels_by_size"].items()}
+    overrides = by_size.get(float(P_MW), {})
+    known = {r["key"] for r in VESSEL_ROLES.values()}
+    unknown = sorted(set(overrides) - known)
+    if unknown:
+        raise ValueError(f"orbit_parameters.yaml > thesis_vessels_by_size > {P_MW:g}: unknown vessel key(s) "
+                         f"{unknown}; use {sorted(known)}")
+    return {agent: overrides.get(r["key"], _get_path(config, r["path"])) for agent, r in VESSEL_ROLES.items()}
+
+
+def load_vessel(name):
+    """
+    ADDED 2026-12-14. ORBIT vessel file `name`: 04_BOS (Waves)/thesis/orbit_library/vessels/ first,
+    then the ORBIT library (read only). Read here because inside WAVES ORBIT only searches the
+    WAVES library (generated/waves/<P>MW) and its own one, never thesis/orbit_library.
+    """
+    for folder in (THESIS_LIBRARY, ORBIT_LIBRARY):
+        path = os.path.join(folder, "vessels", f"{name}.yaml")
+        if os.path.isfile(path):
+            return _load_yaml(path)
+    raise FileNotFoundError(f"Vessel file '{name}.yaml' not found in {THESIS_LIBRARY}/vessels or {ORBIT_LIBRARY}/vessels")
+
+
 def build_config(thesis):
-    """orbit_parameters.yaml (without thesis settings) + the thesis values (depth, number of turbines, turbine)."""
-    config, _ = load_parameters()
+    """
+    orbit_parameters.yaml (without thesis settings) + the thesis values (depth, number of turbines,
+    turbine) + the vessels of this size (vessel_files), passed to ORBIT as their file contents.
+    """
+    config, settings = load_parameters()
+    for agent, name in vessel_files(thesis["P_MW"]).items():
+        _set_path(config, VESSEL_ROLES[agent]["path"], load_vessel(name))
     config["site"]["depth"] = thesis["water_depth_m"]
     config["site"]["mean_windspeed"] = thesis["hub_wind"]["mean_speed_m_s"]
     config.setdefault("monopile_design", {}).update({
@@ -181,7 +267,7 @@ def build_config(thesis):
     # Dependent phases: YAML lists -> the (phase, fraction) tuples ORBIT expects
     config["install_phases"] = {k: tuple(v) if isinstance(v, list) else v
                                 for k, v in config["install_phases"].items()}
-    config["turbine"] = build_turbine(thesis)
+    config["turbine"] = build_turbine(thesis, settings["blade_stack_height"])
     return config
 
 
@@ -251,9 +337,15 @@ def schedule_installation(config, weather, operation_start_year):
 
 
 def design_for_wombat(project, config):
-    """Export cable length (km) and port distance (km) from run_design(), for wombat_setup.build_library."""
+    """
+    Export cable length (km) and port distance (km) from run_design(), and (ADDED 2026-12-14) the
+    WTIV of this size (file name and specs: the WOMBAT heavy lift vessel is matched to it),
+    for wombat_setup.build_library.
+    """
     return {"export_length_km": float(project.design_results["export_system"]["cable"]["sections"][0]),
-            "port_km":          float(config["site"]["distance"])}
+            "port_km":          float(config["site"]["distance"]),
+            "wtiv": {"file":  vessel_files(config["turbine"]["turbine_rating"])["WTIV"],
+                     "specs": copy.deepcopy(config["wtiv"])}}
 
 
 # =============================================================================
@@ -274,10 +366,15 @@ def _clean(x):
 
 
 def turbine_used(config):
-    """The turbine ORBIT installed: dimensions (m, m2) and lifted masses (t)."""
+    """
+    The turbine ORBIT installed: dimensions (m, m2) and lifted masses (t). Blade deck_space = what
+    ORBIT used per blade (footprint / stack height, ADDED 2026-12-14: stack_height and footprint).
+    """
     t = config["turbine"]
+    stack = load_parameters()[1]["blade_stack_height"]
     return {
-        "blade":   {k: t["blade"][k] for k in ("length", "deck_space", "mass")},
+        "blade":   {**{k: t["blade"][k] for k in ("length", "deck_space", "mass")},
+                    "stack_height": stack, "footprint_m2": t["blade"]["deck_space"] * stack},
         "nacelle": {k: t["nacelle"][k] for k in ("deck_space", "mass")},
         "tower":   {k: t["tower"][k] for k in ("length", "deck_space", "sections", "mass")},
     }
@@ -428,6 +525,159 @@ def cost_results(project, config):
     }
 
 
+# =============================================================================
+# ADDED 2026-12-14: vessel checks (warning only; ORBIT itself is not changed)
+# =============================================================================
+# ORBIT runs with any vessel: it never compares the crane (max_lift, max_hook_height) with the
+# components, and when one set does not fit the deck / cargo it only writes a debug log and
+# loads it anyway. These checks say, per vessel of the run, whether it could do its jobs in
+# theory. Physical masses in metric tonnes (ORBIT's monopile / TP design masses are US short
+# tons, converted). Hook height: hub height with NO allowance for rigging or the nacelle above
+# the hub (ORBIT has no rule, so none is set: decision 2026-12-14, Q7).
+
+def _check(required, available, unit, what):
+    """One check: required <= available. available None: the vessel file does not give it."""
+    return {"required": float(required), "available": None if available is None else float(available),
+            "unit": unit, "what": what,
+            "ok": None if available is None else bool(required <= available + 1e-9)}
+
+
+def _spec(specs, group, key):
+    return (specs.get(group) or {}).get(key)
+
+
+def _jacking_checks(specs, depth):
+    """Water depth and leg extension (ORBIT stops with an error itself if they are exceeded)."""
+    if not specs.get("jacksys_specs"):
+        return {}
+    return {
+        "water_depth_m":   _check(depth, _spec(specs, "jacksys_specs", "max_depth"), "m", "site water depth"),
+        "leg_extension_m": _check(depth + ORBIT_JACKING_AIR_GAP_M, _spec(specs, "jacksys_specs", "max_extension"),
+                                  "m", f"leg extension (depth + {ORBIT_JACKING_AIR_GAP_M:g} m, ORBIT)"),
+    }
+
+
+def vessel_checks(project, config, thesis):
+    """
+    Can every vessel of the run do its jobs in theory? (warning only, ORBIT has run anyway)
+
+    Checks per vessel (VESSEL_ROLES):
+      WTIV          heaviest single lift (monopile, TP, nacelle, tower section, blade) <= max_lift;
+                    hub height <= max_hook_height; one turbine set and one monopile + TP set fit
+                    max_deck_space / max_cargo; water depth and leg extension
+      Heavy Lift    heaviest substation lift (topside, substructure) <= max_lift; depth, extension.
+                    Not checked: deck (ORBIT gives the substation 1 m2) and hook height (no lift height)
+      Feeder        topside + substructure <= max_cargo; depth, extension (deck: as above)
+      Array / Export cable vessels   heaviest array cable section / one export cable <= cable max_mass
+                    (ORBIT splits a longer export cable into several trips: a cable joint is needed)
+      Burial vessel nothing carried or lifted: no check
+      SPI vessel    scour rock of one substructure <= max_cargo
+
+    Returns:
+        dict: {agent: {file, day_rate_usd, phases, checks: {name: check}, notes, warnings: [text]}}
+    """
+    d = project.design_results
+    files = vessel_files(thesis["P_MW"])
+    depth = config["site"]["depth"]
+    t = config["turbine"]
+    n_sec = t["tower"].get("sections", 1)
+    hub = t["hub_height"]
+    mp_t = d["monopile"]["mass"] * SHORT_TON_TO_T
+    tp_t = d["transition_piece"]["mass"] * SHORT_TON_TO_T
+    lifts = {"monopile": mp_t, "transition piece": tp_t, "nacelle": t["nacelle"]["mass"],
+             "tower section": t["tower"]["mass"] / n_sec, "blade": t["blade"]["mass"]}
+    heaviest = max(lifts, key=lifts.get)
+    # One turbine set as ORBIT loads it (TurbineInstallation.initialize_turbines: tower in
+    # sections of ceil(value / sections), nacelle, 3 blades)
+    set_deck = (n_sec * np.ceil(t["tower"]["deck_space"] / n_sec) + t["nacelle"]["deck_space"]
+                + 3 * t["blade"]["deck_space"])
+    set_mass = t["tower"]["mass"] + t["nacelle"]["mass"] + 3 * t["blade"]["mass"]
+    top_t = d["offshore_substation_topside"]["mass"]
+    sub_t = d["offshore_substation_substructure"]["mass"]
+    exp = d["export_system"]["cable"]
+    export_t = exp["sections"][0] * exp["linear_density"]
+    array_t = max(length * c["linear_density"]
+                  for c in d["array_system"]["cables"].values() for length, _ in c["cable_sections"])
+    rock_t = d["scour_protection"]["tonnes_per_substructure"]
+
+    out = {}
+    for agent, role in VESSEL_ROLES.items():
+        s = _get_path(config, role["path"])
+        checks, notes = {}, []
+        if agent == "WTIV":
+            checks = {
+                "crane_lift_t":         _check(lifts[heaviest], _spec(s, "crane_specs", "max_lift"), "t",
+                                               f"heaviest single lift ({heaviest})"),
+                "hook_height_m":        _check(hub, _spec(s, "crane_specs", "max_hook_height"), "m",
+                                               "hub height (no rigging allowance)"),
+                "turbine_set_deck_m2":  _check(set_deck, _spec(s, "storage_specs", "max_deck_space"), "m2",
+                                               "deck space of one turbine set"),
+                "turbine_set_cargo_t":  _check(set_mass, _spec(s, "storage_specs", "max_cargo"), "t",
+                                               "mass of one turbine set"),
+                "monopile_set_deck_m2": _check(d["monopile"]["deck_space"] + d["transition_piece"]["deck_space"],
+                                               _spec(s, "storage_specs", "max_deck_space"), "m2",
+                                               "deck space of one monopile + TP"),
+                "monopile_set_cargo_t": _check(mp_t + tp_t, _spec(s, "storage_specs", "max_cargo"), "t",
+                                               "mass of one monopile + TP"),
+                **_jacking_checks(s, depth),
+            }
+            stack = load_parameters()[1]["blade_stack_height"]
+            if stack > 1:
+                notes.append(f"blades stacked {stack} high in racks (US 10,385,827 B2): deck space per blade = "
+                             f"footprint / {stack}; rack mass and footprint not counted")
+            notes.append(f"deck shape not checked (areas only): blades {t['blade']['length']:.0f} m long "
+                         "overhang the deck (information, no warning)")
+        elif agent == "Heavy Lift Vessel":
+            name = "topside" if top_t >= sub_t else "substructure"
+            checks = {"crane_lift_t": _check(max(top_t, sub_t), _spec(s, "crane_specs", "max_lift"), "t",
+                                             f"heaviest substation lift ({name})"),
+                      **_jacking_checks(s, depth)}
+            notes.append("deck not checked (ORBIT gives the substation 1 m2); hook height not checked "
+                         "(ORBIT has no lift height for the substation)")
+        elif agent == "Feeder":
+            checks = {"cargo_t": _check(top_t + sub_t, _spec(s, "storage_specs", "max_cargo"), "t",
+                                        "substation topside + substructure"),
+                      **_jacking_checks(s, depth)}
+            notes.append("deck not checked (ORBIT gives the substation 1 m2)")
+        elif agent == "Array Cable Installation Vessel":
+            checks = {"cable_t": _check(array_t, _spec(s, "cable_storage", "max_mass"), "t",
+                                        "heaviest array cable section")}
+        elif agent == "Export Cable Installation Vessel":
+            checks = {"cable_t": _check(export_t, _spec(s, "cable_storage", "max_mass"), "t", "one export cable")}
+            notes.append("if exceeded, ORBIT carries the cable in several trips (a cable joint is needed)")
+        elif agent == "Export Cable Burial Vessel":
+            notes.append("burial only, nothing carried or lifted: no check")
+        elif agent == "SPI Vessel":
+            checks = {"cargo_t": _check(rock_t, _spec(s, "storage_specs", "max_cargo"), "t",
+                                        "scour rock of one substructure")}
+        warnings_ = []
+        for c in checks.values():
+            if c["ok"] is False:
+                warnings_.append(f"{c['what']} {c['required']:,.1f} {c['unit']} > {c['available']:,.1f} {c['unit']}")
+            elif c["ok"] is None:
+                warnings_.append(f"{c['what']} {c['required']:,.1f} {c['unit']}: the vessel file gives no limit")
+        out[agent] = {
+            "file":         files[agent],
+            "day_rate_usd": _spec(s, "vessel_specs", "day_rate"),
+            "phases":       list(role["phases"]),
+            "checks":       checks,
+            "notes":        notes,
+            "warnings":     warnings_,
+        }
+    return out
+
+
+def print_vessel_warnings(vessels, P_MW):
+    """ADDED 2026-12-14. Print the vessels that cannot do their jobs in theory (run_waves.py)."""
+    found = False
+    for agent, v in vessels.items():
+        for w in v["warnings"]:
+            print(f"     [WARNING] {P_MW:g} MW, {agent} ({v['file']}): {w} - ORBIT ran anyway")
+            found = True
+    if not found:
+        print(f"     Vessels: every vessel can do its jobs in theory (export_from_orbit.yaml > VESSELS)")
+
+
 def collect_results(project, config, thesis, settings):
     """Everything exported to export_from_orbit.yaml."""
     n_orbit = config["plant"]["num_turbines"]
@@ -451,6 +701,7 @@ def collect_results(project, config, thesis, settings):
             "distance_port_to_site_km": config["site"]["distance"],
         },
         "INSTALLATION":        installation_results(project),
+        "VESSELS":             vessel_checks(project, config, thesis),   # ADDED 2026-12-14
         "COSTS_USD":           cost_results(project, config),
     })
 
@@ -490,6 +741,7 @@ SECTION_TITLES = {
     "EXPORT_CABLES": "EXPORT CABLES — number, length (km) and mass (t), whole farm",
     "TRANSPORT":     "TRANSPORT — installation port -> site distance (km)",
     "INSTALLATION":  "INSTALLATION — dates (counted back from the start of operation), vessel hours per phase and vessel, whole farm",
+    "VESSELS":       "VESSELS — file, day rate and checks per vessel: can it do its jobs in theory? (warning only, ORBIT ran anyway)",
     "COSTS_USD":     "COSTS — ORBIT CAPEX (USD, ORBIT defaults = 2024 USD), whole farm",
 }
 SEPARATOR = "# " + "=" * 73

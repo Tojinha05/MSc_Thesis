@@ -228,20 +228,57 @@ def om_vessel_fuel(inputs, om_vessel_hours):
     return {v: {k: float(x) for k, x in r.items()} for v, r in rates.items()}
 
 
-def installation_vessel_fuel(inputs, installation_days):
+# ORBIT agents that are not vessels: no fuel (0 h in practice)
+NON_VESSEL_AGENTS = ("Onshore Construction",)
+
+
+def installation_vessel_fuel(inputs, installation_days, block):
     """
-    Fuel rate (t/day) per vessel type from 01_inputs/other_inputs.yaml >
-    INSTALLATION_VESSEL_FUEL_T_PER_DAY.
+    Fuel rate (t/day) per ORBIT vessel type and vessel time (operating, transit, mobilization,
+    delay). CHANGED 2026-12-14 (vessel update): the rates are given per vessel FILE in
+    01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY, either one number (all
+    times) or per activity {transit, standby, crane_work}, mapped to the ORBIT times by
+    INSTALLATION_FUEL_ACTIVITY_RATE. The file each ORBIT vessel used: export_from_orbit.yaml >
+    VESSELS (the WTIV depends on the turbine size).
+
+    Args:
+        inputs (dict): 01_inputs/other_inputs.yaml
+        installation_days (dict): orbit_installation_days()
+        block (dict): orbit_results() of the rated power (None: no vessels)
+
+    Returns:
+        dict: {vessel_type: {"file": vessel file, "operating": t/day, "transit": t/day,
+                             "mobilization": t/day, "delay": t/day}}
 
     Raises:
-        ValueError: an ORBIT vessel has no fuel rate
+        ValueError: a vessel has no file in the ORBIT export, or its file no fuel rate
     """
     rates = inputs["INSTALLATION_VESSEL_FUEL_T_PER_DAY"]
-    missing = sorted({v for vessels in installation_days.values() for v in vessels} - set(rates))
-    if missing:
-        raise ValueError(f"ORBIT vessel(s) {missing} have no fuel rate in other_inputs.yaml > "
-                         "INSTALLATION_VESSEL_FUEL_T_PER_DAY")
-    return {v: float(t) for v, t in rates.items()}
+    activity_rate = inputs["INSTALLATION_FUEL_ACTIVITY_RATE"]
+    if set(activity_rate) != set(INSTALLATION_TIME_KEYS):
+        raise ValueError(f"other_inputs.yaml > INSTALLATION_FUEL_ACTIVITY_RATE must give {sorted(INSTALLATION_TIME_KEYS)}")
+    files = {agent: v["file"] for agent, v in ((block or {}).get("VESSELS") or {}).items()}
+    out = {}
+    for vessel in sorted({v for vessels in installation_days.values() for v in vessels}):
+        if vessel in NON_VESSEL_AGENTS:
+            out[vessel] = {"file": None, **{t: 0.0 for t in INSTALLATION_TIME_KEYS}}
+            continue
+        if vessel not in files:
+            raise ValueError(f"ORBIT vessel {vessel} has no vessel file in export_from_orbit.yaml > VESSELS "
+                             "(rerun 04_BOS (Waves)/thesis/run_waves.py)")
+        rate = rates.get(files[vessel])
+        if rate is None:
+            raise ValueError(f"Vessel file {files[vessel]} ({vessel}) has no fuel rate in other_inputs.yaml > "
+                             "INSTALLATION_VESSEL_FUEL_T_PER_DAY")
+        if isinstance(rate, dict):
+            missing = sorted(set(activity_rate.values()) - set(rate))
+            if missing:
+                raise ValueError(f"other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY > {files[vessel]}: "
+                                 f"missing {missing}")
+            out[vessel] = {"file": files[vessel], **{t: float(rate[a]) for t, a in activity_rate.items()}}
+        else:
+            out[vessel] = {"file": files[vessel], **{t: float(rate) for t in INSTALLATION_TIME_KEYS}}
+    return out
 
 
 # ORBIT CAPEX items exported (export_from_orbit.yaml > COSTS_USD key -> name in technical_output)
@@ -315,6 +352,32 @@ def replaced_materials_kg(block, turbine):
     return out
 
 
+def om_replaced_array_cable_km(wombat_block, orbit_block):
+    """
+    ADDED 2026-12-14 (R13, decision a): array cable length replaced during O&M per size, whole
+    farm, lifetime (WOMBAT: one whole cable section per completed array cable replacement,
+    export_from_wombat.yaml > REPLACED_ARRAY_CABLES). The size of each ORBIT cable type comes
+    from export_from_orbit.yaml > ARRAY_CABLES.
+
+    Returns:
+        dict: {size_mm2: km} (0 for every size if WOMBAT was not run)
+
+    Raises:
+        ValueError: a replaced cable type is not an ORBIT array cable of this size
+    """
+    km = {s: 0.0 for s in ARRAY_CABLE_SIZES_MM2}
+    replaced = (wombat_block or {}).get("REPLACED_ARRAY_CABLES") or {}
+    if replaced and orbit_block is None:
+        raise ValueError("WOMBAT replaced array cables but there are no ORBIT results (cable sizes)")
+    cables = (orbit_block or {}).get("ARRAY_CABLES", {}).get("cables", {})
+    for cable_type, r in replaced.items():
+        if cable_type not in cables:
+            raise ValueError(f"WOMBAT replaced array cable type {cable_type} is not in export_from_orbit.yaml > "
+                             "ARRAY_CABLES: rerun 04_BOS (Waves)/thesis/run_waves.py")
+        km[cables[cable_type]["conductor_size_mm2"]] += float(r["km"])
+    return km
+
+
 def wombat_om(block, turbine):
     """
     O&M values of one size from WOMBAT (empty if block is None).
@@ -354,7 +417,9 @@ def export_dict(inputs, turbine, P_MW):
     cables["EXPORT_CABLE_MASS_T"] = export_t
     installation_days = orbit_installation_days(orbit)
     bop_usd, installation_usd = orbit_capex_usd(orbit)
-    opex_usd, availability, om_vessel_hours, om_replaced = wombat_om(wombat_results(P_MW, turbine, inputs), turbine)
+    wombat = wombat_results(P_MW, turbine, inputs)
+    opex_usd, availability, om_vessel_hours, om_replaced = wombat_om(wombat, turbine)
+    om_cable_km = om_replaced_array_cable_km(wombat, orbit)   # ADDED 2026-12-14 (R13)
     return {
         "N_TURBINES":             n_turbines(P_MW, inputs),
         "MW_PER_TURBINE":         float(P_MW),
@@ -370,7 +435,7 @@ def export_dict(inputs, turbine, P_MW):
         "SUBSTRUCTURE_SCOUR_ROCK_T":       scour_t,
         **cables,
         "INSTALLATION_DAYS":               installation_days,
-        "INSTALLATION_VESSEL_FUEL_T_PER_DAY": installation_vessel_fuel(inputs, installation_days),
+        "INSTALLATION_VESSEL_FUEL_T_PER_DAY": installation_vessel_fuel(inputs, installation_days, orbit),
         "BOP_CAPEX_USD":                   bop_usd,
         "INSTALLATION_CAPEX_USD":          installation_usd,
         "OM_OPEX_USD_PER_YEAR":            opex_usd,
@@ -378,6 +443,8 @@ def export_dict(inputs, turbine, P_MW):
         "OM_VESSEL_HOURS":                 om_vessel_hours,
         "OM_VESSEL_FUEL_L_PER_H":          om_vessel_fuel(inputs, om_vessel_hours),
         "OM_REPLACED_MATERIALS_KG":        om_replaced,
+        # ADDED 2026-12-14 (R13): array cable km replaced in O&M per size, whole farm, lifetime
+        **{f"OM_REPLACED_ARRAY_CABLE_{s}MM2_KM": km for s, km in om_cable_km.items()},
     }
 
 
@@ -434,7 +501,7 @@ def _render(tech, inputs, P_MW):
         f"{'EXPORT_CABLE_MASS_T':<31} = {tech['EXPORT_CABLE_MASS_T']!r}",
         "",
         "# Installation (ORBIT), whole farm: vessel days per phase (operating, transit, mobilization,",
-        "# delay); fuel t/day (placeholders)",
+        "# delay); fuel t/day per vessel and time (vessel file: export_from_orbit.yaml > VESSELS)",
         "INSTALLATION_DAYS = " + pprint.pformat(tech["INSTALLATION_DAYS"], indent=4, width=100, sort_dicts=False),
         "",
         "INSTALLATION_VESSEL_FUEL_T_PER_DAY = " + pprint.pformat(tech["INSTALLATION_VESSEL_FUEL_T_PER_DAY"],
@@ -460,6 +527,11 @@ def _render(tech, inputs, P_MW):
         "# O&M replacements (WOMBAT x replacement_mapping): turbine materials replaced, kg, whole farm, lifetime",
         "OM_REPLACED_MATERIALS_KG = " + pprint.pformat(tech["OM_REPLACED_MATERIALS_KG"], indent=4, width=100,
                                                        sort_dicts=False),
+        "",
+        "# ADDED 2026-12-14 (R13): array cable replaced in O&M (WOMBAT, one whole section per replacement),",
+        "# km per size, whole farm, lifetime (same kg/m and materials as the installed cable)",
+        *[f"{f'OM_REPLACED_ARRAY_CABLE_{s}MM2_KM':<35} = {tech[f'OM_REPLACED_ARRAY_CABLE_{s}MM2_KM']!r}"
+          for s in ARRAY_CABLE_SIZES_MM2],
         "",
     ]
     return "\n".join(lines)

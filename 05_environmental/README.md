@@ -18,10 +18,25 @@ installation and decommissioning fuel and end of life; no substructure, cables, 
 | | Substructure (monopile, transition piece) | ORBIT |
 | | Array cables (185 and 630 mm², 66 kV), export cables | ORBIT length / mass × material fractions (`config.yaml`) |
 | | Offshore and onshore substation | special course tonnages (`config.yaml`), sized for 1,000 MW = the thesis farm, not upscaled |
-| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days (operating + transit port ↔ site) × fuel rate (`01_inputs/other_inputs.yaml`, placeholders) × 42.7 MJ/kg |
+| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days (operating, transit port ↔ site, delay; mobilization = a cost, no fuel since 2026-12-14) × fuel rate of that time (`01_inputs/other_inputs.yaml`: per vessel file; Brave Tern / Wind Ally per activity since 2026-12-14, the rest placeholders) × 42.7 MJ/kg |
+| **Operation and Maintenance** | Vessel fuel per WOMBAT vessel type; material replacements | WOMBAT vessel hours × fuel rate; turbine parts replaced (WOMBAT replacements × `replacement_mapping`); array cable sections replaced (ADDED 2026-12-14, R13: one whole section per WOMBAT "array cable replacement", same kg/m and materials as installed; also counted in Manufacturing and End of life) |
 
 Transport is reserved for ground transport (factory → port), not modelled yet: vessel sailing
 between port and site is part of Installation.
+
+**Limitation (R11, 2026-12-14):** Installation and Decommissioning count only the vessels ORBIT
+models. Support vessels (tugs, anchor handlers, crew transfer, guard, survey / UXO, walk-to-work),
+onshore works and port operations are not modelled, so their fuel is not in the LCA.
+
+**Limitation (R18, 2026-12-14):** the export cable mass from ORBIT includes the onshore section
+(landfall → onshore substation, 3 km per cable, ORBIT default), counted with the subsea cable
+materials (armour, lead sheath). A land cable is lighter: ~1,380 t of the 52,000 t (~2.7 %) is overstated.
+
+**Limitation (R15, 2026-12-14):** Operation and Maintenance counts vessel fuel and replaced parts
+only. Direct operational emissions and consumables are not included: SF6 leakage from switchgear,
+oil and grease changes (gearless turbine, transformers), coolants, sacrificial anodes (zinc /
+aluminium released to sea), paint and coating repairs, and the electricity used by the farm when it
+does not produce. Their share is expected to be small but is not quantified.
 
 Life stages run: Materials, Manufacturing, Installation, Operation and Maintenance, Decommissioning
 (mirror of the installation: same vessel fuel per ORBIT phase) and End of life. Transport (ground) is
@@ -57,27 +72,29 @@ masses are **built from `inventory_codes.yaml`**, so both trees always have the 
 
 `Materials > 1. Wind Turbine` has the 13 components of `01_inputs/baseline_turbine_15MW.yaml >
 COMPONENTS` (e.g. `"1.9 Bedplate (Nacelle)"`). Each has one leaf per material, named
-`"<component code>.<material index> <short name> <material>"`:
+`"<component code>.<n> <short name> <material>"` (n = order of the leaf in the component):
 
 ```yaml
 1.9 Bedplate (Nacelle):
-  1.9.1 Bedplate Steel: "be165311-..."   # market for steel, low-alloyed, hot rolled
-  1.9.5 Bedplate Glass: "616ccbc9-..."   # market for glass fibre
-1.2 Hub (Rotor):
-  1.2.10 Hub Unspecified: null           # no process chosen yet
+  1.9.1 Bedplate Cast iron: "5914dddc-..."          # market for cast iron
+  1.9.2 Bedplate Low-alloyed steel: "be165311-..."  # market for steel, low-alloyed, hot rolled
+  1.9.3 Bedplate Paint: null                        # no process chosen yet
 1.10 Flange (Nacelle):
   1.10.1 Flange Steel: "be165311-..."
-  1.10.x:                                # mass not read by a material leaf
+  1.10.x:                                           # mass not read by a material leaf
 ```
 
-Material index: 1 Steel, 2 Cu, 3 NdFeB, 4 Resin, 5 Glass, 6 Carbon, 7 Foam/balsa,
-8 Electrical steel, 10 Unspecified.
+Material mix and codes (CHANGED 2026-12-14): the user's "Material shares and ecoinvent UUIDs"
+(Table A codes, ecoinvent 3.12 cut-off; Table B shares, thesis Section 6.3), in
+`01_inputs/other_inputs.yaml > BILL_OF_MATERIALS`. Materials: Steel, Low-alloyed steel, Chromium steel,
+Cast iron, Paint, GFRP, Transformer, Electronics, Electrical steel, Cu, NdFeB, Glass fibre, Polymers,
+Epoxy resin, Balsa, Carbon fibre, Aluminium. Misc equipment (six parts in Table B) takes their
+mass-weighted mix; generator stator and rotor share one mix.
 
 `inventory_masses.py` reads the material from the leaf name and takes its mass from
 `COMPONENT_MATERIALS_KG`:
 
-- **A leaf the upscaling does not provide gets 0 kg** (e.g. Electrical steel until the generator
-  has its own material mix).
+- **A leaf the upscaling does not provide gets 0 kg.**
 - **A `<code>.x` leaf** takes the component mass not read by its material leaves (0 kg when every
   material has a leaf).
 - **A `null` UID never crashes anything:** the leaf keeps its mass in the inventory, the engine
@@ -166,7 +183,10 @@ matching the exact method / category / indicator / unit strings in the ecoinvent
 
 ## TODO
 
-- Literature fuel rates for the installation vessels (placeholders in
-  `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`).
-- UID for `1.2.10 Hub Unspecified` (the only `null` turbine leaf).
-- Scour protection rock (designed by ORBIT) has no Materials or Transport leaf yet.
+- Literature fuel rates for the installation vessels other than the WTIVs (placeholders in
+  `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`; Brave Tern and Wind Ally
+  have sourced rates per activity since 2026-12-14).
+- Turbine and cable UIDs still blank (2026-12-14): Paint, Balsa, Electrical steel ("UUID pending"),
+  cable Liquids/other.
+- Scour protection rock: End of life leaves added 2026-12-14 (R10) with blank codes and a blank
+  factor (`config.yaml > EOL_FACTORS > 14`): fill both for the rock to have an end of life impact.

@@ -1,0 +1,50 @@
+# =============================================================================
+# brave_tern.yaml — ADDED for the thesis (2026-12-14): ORBIT vessel file of the
+# Fred. Olsen Windcarrier jack-up "Brave Tern", WTIV of the 15 MW case
+# =============================================================================
+# ADDITION, not a change: the ORBIT library (04_BOS (Waves)/ORBIT/library/vessels/) is
+# untouched and its example vessels stay selectable (orbit_parameters.yaml).
+# Same keys and units as ORBIT's example_wtiv.yaml. Source of every value: user's table
+# "ORBIT vessel inputs - Brave Tern (15 MW case) vs Wind Ally (22 MW case)", page 2.
+# Labels: PUBLISHED = vessel specification; CALCULATED = formula from published values;
+# ORBIT DEFAULT = value of example_wtiv.yaml; ANALOGUE = taken from a similar vessel / design;
+# DECISION = thesis decision (2026-12-14).
+# Values ORBIT stores but never uses (no check in ORBIT): max_lift, max_hook_height,
+# leg_length, max_deck_load. orbit_setup.vessel_checks compares max_lift and max_hook_height
+# with the components (warning only).
+# =============================================================================
+
+crane_specs:
+  max_hook_height: 176.5    # m above sea level. CALCULATED: 157.5 m above deck + 9 m hull depth
+                            # (Brave Tern specification sheet v6) + 10 m air gap (ORBIT: leg extension
+                            # = depth + 10 m)
+  max_lift: 1600            # t at 31 m. PUBLISHED: Brave Tern specification sheet v6
+  max_windspeed: 15         # m/s, wind limit for lifts. ORBIT DEFAULT (example_wtiv)
+
+jacksys_specs:
+  leg_length: 92.4          # m. PUBLISHED: Brave Tern specification sheet v6
+  max_depth: 60             # m. PUBLISHED: Brave Tern specification sheet v6 (operation water depth 6.7-60 m)
+  max_extension: 72         # m, leg below hull. PUBLISHED: Brave Tern specification sheet v6
+                            # (max leg below ship baseline 72 m)
+  speed_above_depth: 0.4    # m/min, hull jacking. PUBLISHED: Brave Tern specification sheet v6 (hull lifting up to 0.4 m/min)
+  speed_below_depth: 0.6    # m/min, legs through the water. PUBLISHED: Brave Tern specification sheet v6 (leg handling 0.6 m/min)
+
+storage_specs:
+  max_cargo: 9000           # t. PUBLISHED: Brave Tern specification sheet v6 (max variable load 9,000 t)
+  max_deck_load: 7.5        # t/m2. CALCULATED: (5 + 10) / 2, range 5-10 t/m2 (Brave Tern specification sheet v6)
+  max_deck_space: 4000      # m2. PUBLISHED: Brave Tern specification sheet v6
+
+transport_specs:
+  max_waveheight: 1.8       # m (Hs). PUBLISHED: Brave Tern specification sheet v6 (jacking limit 1.8 m Hs).
+                            # ORBIT uses this one wave limit for EVERY task (transit, jacking, lifts)
+  max_windspeed: 14         # m/s, transit and other work. ANALOGUE: GustoMSC NG-9000CHPE design description,
+                            # UT3 magazine (Q1 2010): operating condition Hs 1.8 m, wind 14 m/s
+  transit_speed: 18.52      # km/h. CALCULATED: 10 kn x 1.852 (speed of the transit fuel figure,
+                            # Brave Tern specification sheet v6)
+
+vessel_specs:
+  day_rate: 400000          # USD/day (taken as 2024 USD, like all ORBIT costs). DECISION 2026-12-14: base rate
+                            # = ORBIT example_wtiv.yaml (the Scylla analogue of the table, 255,000, is not used)
+  mobilization_days: 7      # days. ORBIT DEFAULT (example_wtiv); same in Shields et al. (2021),
+                            # Applied Energy 298:117189, Table 6
+  mobilization_mult: 1      # x day_rate. ORBIT DEFAULT (example_wtiv)

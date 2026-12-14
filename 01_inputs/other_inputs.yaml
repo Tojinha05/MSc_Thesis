@@ -40,17 +40,42 @@ SITE:
   air_density_kg_m3:         1.225   # standard atmosphere (ISA, sea level); not in the weather file
 
 
-# Fuel per ORBIT vessel (t/day); names = ORBIT vessels without their number.
-# All PLACEHOLDERS (special course values).
+# Fuel per ORBIT VESSEL FILE (t/day). CHANGED 2026-12-14 (vessel update): keyed by vessel file
+# (04_BOS (Waves)/thesis/orbit_library/vessels/ or the ORBIT library), no longer by ORBIT vessel
+# role, because the WTIV now depends on the turbine size (orbit_parameters.yaml >
+# thesis_vessels_by_size). Which file each ORBIT vessel used: export_from_orbit.yaml > VESSELS.
+# A value is either one number (same rate for every activity) or the rate per activity
+# {transit, standby, crane_work}; INSTALLATION_FUEL_ACTIVITY_RATE says which ORBIT time uses which.
+# ORBIT's "Onshore Construction" is not a vessel: no fuel (0 h).
 INSTALLATION_VESSEL_FUEL_T_PER_DAY:
-  WTIV:                              17    # PLACEHOLDER; monopile + turbine installation
-  SPI Vessel:                        10    # PLACEHOLDER; scour protection
-  Array Cable Installation Vessel:   10    # PLACEHOLDER
-  Export Cable Installation Vessel:  10    # PLACEHOLDER
-  Export Cable Burial Vessel:        10    # PLACEHOLDER
-  Heavy Lift Vessel:                 20    # PLACEHOLDER; offshore substation
-  Feeder:                            20    # PLACEHOLDER; offshore substation feeder
-  Onshore Construction:              0     # not a vessel (0 h)
+  # ADDED 2026-12-14. Sources: user's table "ORBIT vessel inputs - Brave Tern vs Wind Ally", page 2
+  brave_tern:   # WTIV 15 MW. Fred. Olsen Windcarrier, Brave Tern specification sheet v6
+    transit:    50.0   # 50 t/24 h at 10 kn (published)
+    standby:    5.5    # elevated standby: (5 + 6) / 2, range 5-6 t/24 h (published range)
+    crane_work: 7.0    # elevated crane work: (6 + 8) / 2, range 6-8 t/24 h (published range)
+  wind_ally:    # WTIV 22 MW. ESTIMATED: Brave Tern x 21.6 / 17.1 (installed genset power, MW: Maritime Reporter,
+                # "Great Ships of 2025: Wind Ally", Dec 2025 / Brave Tern sheet v6); method: Nykiel, Zmuda &
+                # Abramowski (2025), Sustainability 17(6):2752, Eq. 23 and 27 (fuel scales with installed power)
+    transit:    63.2   # 50 x 21.6 / 17.1
+    standby:    6.9    # 5.5 x 21.6 / 17.1
+    crane_work: 8.8    # 7 x 21.6 / 17.1
+  # ORBIT example vessels (kept, still selectable). All PLACEHOLDERS (special course values)
+  example_wtiv:                     17    # PLACEHOLDER; was the WTIV of every size until 2026-12-14
+  example_scour_protection_vessel:  10    # PLACEHOLDER; scour protection
+  example_cable_lay_vessel:         10    # PLACEHOLDER; array cables, export cables and their burial
+  example_heavy_lift_vessel:        20    # PLACEHOLDER; offshore substation
+  example_heavy_feeder:             20    # PLACEHOLDER; offshore substation feeder
+
+# ADDED 2026-12-14 (decision Q5): rate used for each ORBIT vessel time when a vessel gives rates per
+# activity (one number: that number for all). transit (+ mobilization, not counted since R5b
+# 2026-12-14: 05_environmental config.yaml > INSTALLATION_FUEL_TIME) = sailing; operating (lifts,
+# jacking, positioning, loading) = crane work; delay (waiting for weather, taken as at site,
+# 05_environmental config.yaml > INSTALLATION_FUEL_TIME) = elevated standby.
+INSTALLATION_FUEL_ACTIVITY_RATE:
+  transit:      transit
+  mobilization: transit
+  operating:    crane_work
+  delay:        standby
 
 
 # Fuel per WOMBAT O&M vessel (l/h) while sailing / working; names = WOMBAT vessels
@@ -58,37 +83,58 @@ INSTALLATION_VESSEL_FUEL_T_PER_DAY:
 # = the installation rates above (t/day) / 24 h / 0.84 kg/l.
 OM_VESSEL_FUEL_L_PER_H:
   Crew Transfer Vessel:   {sailing: 300, working: 60}    # PLACEHOLDER (assumed)
-  Heavy Lift Vessel:      {sailing: 843, working: 843}   # PLACEHOLDER (= WTIV 17 t/day)
+  Heavy Lift Vessel:      {sailing: 843, working: 843}   # PLACEHOLDER (= old example_wtiv 17 t/day). NOTE 2026-12-14:
+                                                         # its day rate and weather limits now follow the WTIV of each
+                                                         # size (wombat_parameters.yaml > hlv_matches_orbit_wtiv), its
+                                                         # fuel does not (one value for both sizes)
   Cable Laying Vessel:    {sailing: 496, working: 496}   # PLACEHOLDER (= cable vessel 10 t/day)
   Diving Support Vessel:  {sailing: 496, working: 496}   # PLACEHOLDER (= 10 t/day)
 
 
 # Material mix (mass %) of every component group, the same for every turbine size
-# (an accepted limitation). Current shares: the IEA 15 MW baseline (INNWIND,
-# Abrahamsen 2020; generator from the IEA 15 MW report, Tables 5-1 and 5-4).
-# The rest to 100 % is "Unspecified".
+# (an accepted limitation). The rest to 100 % is "Unspecified" (every group below sums to 100 %).
+# CHANGED 2026-12-14 (user, "Material shares and ecoinvent UUIDs", Table B = thesis Section 6.3):
+# all groups replaced (were INNWIND whole-nacelle averages, Abrahamsen 2020, and per-part generator
+# shares). Material names = the turbine leaf names in 05_environmental/inputs/inventory_codes.yaml
+# (Table A material_id in brackets): Steel (steel_unspecified, structural_steel), Low-alloyed steel,
+# Chromium steel, Cast iron, Paint, GFRP, Transformer (transformer_lv), Electronics
+# (electronics_control_units), Electrical steel, Cu (copper), NdFeB (permanent_magnet), Glass fibre,
+# Polymers (polyester_pvc_polymers), Epoxy resin, Balsa (balsa_wood), Carbon fibre, Aluminium.
+# Steel, Electrical steel, Cu and NdFeB keep their old names (06_economic generator_per_material).
 BILL_OF_MATERIALS:
-  blades:
+  blades:    # Table 10, Kröhnert et al. (2025)
     components: [1.1 Blades (Rotor)]
-    # INNWIND. TO FIX (needs Carbon/Paint codes in 05_environmental): layup gives Glass 52.47, Carbon 15.41,
-    # Resin 24.41, Foam/balsa 5.62, Paint 2.10
-    shares:     {Resin: 26.5, Glass: 64.5, Carbon: 0, Foam/balsa: 9, Paint: 0, Steel: 0, Cu: 0}
-  hub_pitch:
+    shares:     {Glass fibre: 57.5, Polymers: 16.9, Epoxy resin: 11.4, Balsa: 6.7, Carbon fibre: 5.1, Steel: 2.4}
+  hub_system:   # Table 11, IEA Wind Task 37 (hub, cast iron) + Kröhnert et al. (2025) (pitch system and spinner, steel)
     components: [1.2 Hub (Rotor)]
-    # PLACEHOLDER (source not verified; sums to 99.4 %)
-    shares:     {Steel: 97, Resin: 1.2, Glass: 1.2, Carbon: 0}
-  # Generator shares per part from the report (stator: 71.1 t steel, 146.5 t laminations,
-  # 9.01 t Cu; rotor: 86.2 t steel, 34.6 t laminations, 24.2 t NdFeB)
-  generator_stator:
-    components: [1.7 Generator Stator (Nacelle)]
-    shares:     {Steel: 31.3728604901, Electrical steel: 64.6514788487, Cu: 3.9756606613}
-  generator_rotor:
-    components: [1.8 Generator Rotor (Nacelle)]
-    shares:     {Steel: 59.4634492940, Electrical steel: 23.8426357070, NdFeB: 16.6939149990}
-  nacelle:   # INNWIND whole-nacelle average
-    components: [1.3 Main Shaft (Nacelle), 1.4 TDO Shaft Bearing (Nacelle), 1.5 SRB Shaft Bearing (Nacelle),
-                 1.9 Bedplate (Nacelle), 1.11 Yaw System (Nacelle), 1.12 Misc Equipment (Nacelle)]
-    shares:     {Steel: 88.5, Cu: 3, NdFeB: 0.5, Resin: 4, Glass: 4, Carbon: 0}
-  tower:     # assumption: all steel
-    components: [1.13 Tower, 1.6 Turret (Nacelle)]
-    shares:     {Steel: 100}
+    shares:     {Cast iron: 31.1, Steel: 68.9}
+  main_shaft:   # Table 8, Nordelöf (2024)
+    components: [1.3 Main Shaft (Nacelle)]
+    shares:     {Chromium steel: 84.9, Low-alloyed steel: 15.1}
+  chromium_steel:   # Table 8, Nordelöf (2024): shaft bearings and yaw system
+    components: [1.4 TDO Shaft Bearing (Nacelle), 1.5 SRB Shaft Bearing (Nacelle), 1.11 Yaw System (Nacelle)]
+    shares:     {Chromium steel: 100}
+  turret:   # Table 8, Nordelöf (2024)
+    components: [1.6 Turret (Nacelle)]
+    shares:     {Cast iron: 64.3, Low-alloyed steel: 35.7}
+  bedplate:   # Table 8, Nordelöf (2024)
+    components: [1.9 Bedplate (Nacelle)]
+    shares:     {Cast iron: 63.7, Low-alloyed steel: 35.4, Paint: 0.9}
+  # Generator (stator and rotor, one mix): Table 9, Gaertner et al. (2020) Table 5-4 shares
+  # (was a mix per part from the same report table, until 2026-12-14)
+  generator:
+    components: [1.7 Generator Stator (Nacelle), 1.8 Generator Rotor (Nacelle)]
+    shares:     {Electrical steel: 48.71, Cu: 2.43, NdFeB: 6.51, Steel: 42.35}
+  # Misc equipment = six parts in Table 8 (Nordelöf 2024; transformer and converter: ecoinvent, as
+  # Brussa et al. 2023 / Kröhnert et al. 2025), weighted here by their IEA 15 MW masses
+  # (baseline_turbine_15MW.yaml, t): brake 24.3 (cast iron 65.1, low-alloyed 34.9), converter 12.0
+  # (electronics 100), transformer 30.6 (transformer 100), HVAC 9.4 (low-alloyed 98.9, paint 1.1),
+  # platform 48.7 (cast iron 65.3, low-alloyed 34.7), nacelle cover 20.6 (GFRP 96.5, paint 3.5); total 145.6 t.
+  # e.g. cast iron = (24.3 x 65.1 + 48.7 x 65.3) / 145.6 = 32.706 %
+  misc_equipment:
+    components: [1.12 Misc Equipment (Nacelle)]
+    shares:     {Cast iron: 32.706319, Low-alloyed steel: 23.816071, Transformer: 21.016484, GFRP: 13.653159,
+                 Electronics: 8.241758, Paint: 0.566209}
+  tower:   # Table 12, Kröhnert et al. (2025)
+    components: [1.13 Tower]
+    shares:     {Low-alloyed steel: 99.24, Aluminium: 0.76}

@@ -12,10 +12,11 @@
 #
 # Life stages run: Materials (turbine; substructure and cables from ORBIT through
 # technical_output; offshore and onshore substations from config.yaml), Manufacturing
-# (processing of the materials, grouped by material; turbine parts replaced in O&M
-# included), Installation (ORBIT vessel days, transit included, x fuel rate), Operation
-# and Maintenance (WOMBAT: vessel fuel and turbine materials replaced) and End of life
-# (recovered mass x recycling / incineration / landfill fractions, config.yaml > EOL_FACTORS).
+# (processing of the materials, grouped by material; turbine parts and array cables replaced
+# in O&M included), Installation (ORBIT vessel days, transit included, x fuel rate), Operation
+# and Maintenance (WOMBAT: vessel fuel, turbine materials replaced and, ADDED 2026-12-14 (R13),
+# array cable sections replaced) and End of life (recovered mass x recycling / incineration /
+# landfill fractions, config.yaml > EOL_FACTORS; replaced parts included).
 # Decommissioning (vessels): a mirror of the Installation (same fuel per ORBIT phase; decision
 # 2026-12-09). Transport is reserved for ground transport, not modelled yet: kept commented out ("DISABLED").
 #
@@ -77,7 +78,7 @@ CABLE_FRACTION_COPPER          = _cfg["CABLE_FRACTION_COPPER"]
 CABLE_FRACTION_POLYETHYLENE    = _cfg["CABLE_FRACTION_POLYETHYLENE"]
 CABLE_FRACTION_LEAD            = _cfg["CABLE_FRACTION_LEAD"]
 CABLE_FRACTION_STEEL           = _cfg["CABLE_FRACTION_STEEL"]
-CABLE_FRACTION_GLASS           = _cfg["CABLE_FRACTION_GLASS"]
+CABLE_FRACTION_LIQUIDS_OTHER   = _cfg["CABLE_FRACTION_LIQUIDS_OTHER"]   # was CABLE_FRACTION_GLASS until 2026-12-14
 OSS_STEEL_UNALLOYED_T          = _cfg["OSS_STEEL_UNALLOYED_T"]
 OSS_STEEL_HIGHLY_ALLOYED_T     = _cfg["OSS_STEEL_HIGHLY_ALLOYED_T"]
 OSS_CAST_IRON_T                = _cfg["OSS_CAST_IRON_T"]
@@ -244,8 +245,13 @@ def build_inventory_masses(tech):
     CABLE_KGM_185MM2                = tech["CABLE_KGM_185MM2"]
     CABLE_KGM_630MM2                = tech["CABLE_KGM_630MM2"]
     EXPORT_CABLE_MASS_T             = tech["EXPORT_CABLE_MASS_T"]
+    # ADDED 2026-12-14 (R13): array cable km replaced in O&M (WOMBAT, one whole section per
+    # replacement), whole farm, lifetime; 0 in technical outputs written before this addition
+    OM_REPLACED_ARRAY_CABLE_185MM2_KM = tech.get("OM_REPLACED_ARRAY_CABLE_185MM2_KM", 0.0)
+    OM_REPLACED_ARRAY_CABLE_630MM2_KM = tech.get("OM_REPLACED_ARRAY_CABLE_630MM2_KM", 0.0)
     # Installation: vessel days per ORBIT phase and vessel
-    # {phase: {vessel: {operating, mobilization, delay}}} and fuel rate per vessel (t/day)
+    # {phase: {vessel: {operating, transit, mobilization, delay}}} and fuel rate per vessel and
+    # time (t/day): {vessel: {file, operating, transit, mobilization, delay}} (changed 2026-12-14)
     INSTALLATION_DAYS                  = tech["INSTALLATION_DAYS"]
     INSTALLATION_VESSEL_FUEL_T_PER_DAY = tech["INSTALLATION_VESSEL_FUEL_T_PER_DAY"]
     COMPONENT_MATERIALS_KG          = tech["COMPONENT_MATERIALS_KG"]
@@ -347,8 +353,9 @@ def build_inventory_masses(tech):
                 },
             },
             # Scour protection rock around each monopile (ORBIT ScourProtectionDesign). Its
-            # placement is in Installation (2. Scour Protection Installation, vessel fuel); it
-            # stays on the seabed (no End of life); cost in the ORBIT balance of plant (06_economic).
+            # placement is in Installation (2. Scour Protection Installation, vessel fuel) and its
+            # removal in Decommissioning (mirror); End of life: ADDED 2026-12-14 (R10), factor 14
+            # and codes to fill; cost in the ORBIT balance of plant (06_economic).
             "2.3 Scour protection": {
                 "2.3.1 Scour protection Rock": {
                     "per_turbine": (None,                                             "kg"),
@@ -361,6 +368,9 @@ def build_inventory_masses(tech):
         # array cables: length (km) x linear density (kg/m) x material fraction (config.yaml);
         # km x 1000 (m/km, written TON_TO_KG) x kg/m = kg. Only the sizes ORBIT uses have a leaf.
         # Export cables: total mass (t) x material fraction (config.yaml > EXPORT_CABLE_FRACTIONS).
+        # LIMITATION (R18, 2026-12-14): ORBIT's export cable length includes the onshore section landfall ->
+        # onshore substation (landfall > interconnection_distance, 3 km per cable); it is counted here as
+        # subsea cable (armour, lead sheath), although a land cable is lighter (~1,380 t, ~2.7 % of the mass).
         "3. Electrical Infrastructure": {
             "3.1 Array Cables 185mm2 (66kV)": {
                 "3.1.1 Copper": {
@@ -383,10 +393,10 @@ def build_inventory_masses(tech):
                     "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_STEEL, "kg"),
                     "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_STEEL * FU_FACTOR, "kg"),
                 },
-                "3.1.5 Glass": {
+                "3.1.5 Liquids/other": {
                     "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_GLASS, "kg"),
-                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_GLASS * FU_FACTOR, "kg"),
+                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_LIQUIDS_OTHER, "kg"),
+                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_LIQUIDS_OTHER * FU_FACTOR, "kg"),
                 },
             },
             "3.2 Array Cables 630mm2 (66kV)": {
@@ -410,10 +420,10 @@ def build_inventory_masses(tech):
                     "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_STEEL, "kg"),
                     "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_STEEL * FU_FACTOR, "kg"),
                 },
-                "3.2.5 Glass": {
+                "3.2.5 Liquids/other": {
                     "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_GLASS, "kg"),
-                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_GLASS * FU_FACTOR, "kg"),
+                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LIQUIDS_OTHER, "kg"),
+                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LIQUIDS_OTHER * FU_FACTOR, "kg"),
                 },
             },
             "3.3 Export Cables": {
@@ -432,10 +442,16 @@ def build_inventory_masses(tech):
                     "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Steel"], "kg"),
                     "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Steel"] * FU_FACTOR, "kg"),
                 },
-                "3.3.4 Polyethylene": {
+                "3.3.4 Polyethylene": {   # PP/PE
                     "per_turbine": (None, "kg"),
                     "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Polyethylene"], "kg"),
                     "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Polyethylene"] * FU_FACTOR, "kg"),
+                },
+                # ADDED 2026-12-14 (export cable mix, user's Table B: Kröhnert et al. 2025)
+                "3.3.5 Bitumen": {
+                    "per_turbine": (None, "kg"),
+                    "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Bitumen"], "kg"),
+                    "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Bitumen"] * FU_FACTOR, "kg"),
                 },
             },
         },
@@ -641,16 +657,32 @@ def build_inventory_masses(tech):
     # Turbine materials replaced in O&M (WOMBAT), per turbine, same leaves as Materials
     _OM_T = _turbine_leaves(_om_per_turbine, _om_used)
 
+    # ADDED 2026-12-14 (R13, decision a): array cables replaced in O&M (WOMBAT), whole farm: the
+    # Materials leaves of each array cable size x replaced km / installed km (same kg/m and
+    # material fractions); same leaf names and codes as Materials (inventory_codes.yaml alias)
+    _OM_ARRAY_KM = {"3.1 Array Cables 185mm2 (66kV)": (OM_REPLACED_ARRAY_CABLE_185MM2_KM, ARRAY_CABLE_185MM2_LENGTH_KM),
+                    "3.2 Array Cables 630mm2 (66kV)": (OM_REPLACED_ARRAY_CABLE_630MM2_KM, ARRAY_CABLE_630MM2_LENGTH_KM)}
+    for _name, (_km, _installed) in _OM_ARRAY_KM.items():
+        if _km > 0 and _installed <= 0:
+            raise ValueError(f"O&M replaced {_km:.1f} km of '{_name}' but ORBIT installed none")
+    _OM_CABLES = {name: {leaf: _farm(_ff(e) * km / installed if installed > 0 else 0.0)
+                         for leaf, e in _EI[name].items()}
+                  for name, (km, installed) in _OM_ARRAY_KM.items()}
+
     # =========================================================================
     # Preliminary calculations - installation/decommissioning
     # =========================================================================
 
-    # Installation fuel energy (MJ) per ORBIT phase: sum over its vessels of
-    # vessel days (time types in INSTALLATION_FUEL_TIME) × vessel t/day × kg/t × MJ/kg
+    # Installation fuel energy (MJ) per ORBIT phase: sum over its vessels and over the time types
+    # in INSTALLATION_FUEL_TIME of vessel days × vessel t/day of that time × kg/t × MJ/kg.
+    # CHANGED 2026-12-14 (vessel update, Q5): the t/day depends on the time type (transit:
+    # transit rate; operating: crane work; delay: standby; mobilization not counted since R5b), see
+    # 01_inputs/other_inputs.yaml > INSTALLATION_FUEL_ACTIVITY_RATE; vessels with one rate use it for all.
     # (original module: sum over INSTALLATION_ACTIVITIES of t/day × days × kg/t × MJ/kg)
     INSTALLATION_ENERGY_MJ = {
-        phase: sum(sum(days[t] for t in INSTALLATION_FUEL_TIME) * INSTALLATION_VESSEL_FUEL_T_PER_DAY[vessel]
-                   for vessel, days in INSTALLATION_DAYS.get(phase, {}).items())
+        phase: sum(days[t] * INSTALLATION_VESSEL_FUEL_T_PER_DAY[vessel][t]
+                   for vessel, days in INSTALLATION_DAYS.get(phase, {}).items()
+                   for t in INSTALLATION_FUEL_TIME)
                * TON_TO_KG * ENERGY_CONTENT_FUEL_MJ_PER_KG
         for phase in INSTALLATION_LEAVES
     }
@@ -718,7 +750,7 @@ def build_inventory_masses(tech):
     # =========================================================================
     # Processing of the materials (e.g. steel: sheet rolling), grouped by material over
     # all parts. Turbine: upscaled turbine (per turbine) + parts replaced in O&M (WOMBAT).
-    # Entries 1-7: special course; 8-22: added, no process yet (null code in inventory_codes.yaml).
+    # Entries 1-7: special course; 8-27: added, no process yet (null code in inventory_codes.yaml).
 
     def _turbine_kg(materials):
         """kg per turbine of the given turbine materials (all components)."""
@@ -737,8 +769,9 @@ def build_inventory_masses(tech):
         return _farm_kg(_OSS, *materials) + _farm_kg(_ONS, *materials)
 
     def _array(material):
-        """kg, whole farm, all array cable sizes."""
-        return sum(_farm_kg(cable, material) for name, cable in _EI.items() if "Array Cables" in name)
+        """kg, whole farm, all array cable sizes (installed + replaced in O&M: ADDED 2026-12-14, R13)."""
+        return (sum(_farm_kg(cable, material) for name, cable in _EI.items() if "Array Cables" in name)
+                + sum(_farm_kg(cable, material) for cable in _OM_CABLES.values()))
 
     def _export(material):
         """kg, whole farm, export cables."""
@@ -761,18 +794,19 @@ def build_inventory_masses(tech):
                               + _ff(_SUB["2.2 Transitioning piece"]["2.2.1 Transitioning piece Steel"]))
 
     # {leaf: (turbine materials, other parts kg whole farm)}
+    # CHANGED 2026-12-14 (turbine material mix, user's Table B): new turbine material names; 23-27 added
     MANUFACTURING_MATERIALS = {
-        "1. Steel":                       (["Steel"],            _SUBSTRUCTURE_STEEL_KG + _subst("Steel")),
-        "2. Chromium Steel":              ([],                   0.0),
+        "1. Steel":                       (["Steel", "Low-alloyed steel"], _SUBSTRUCTURE_STEEL_KG + _subst("Steel")),
+        "2. Chromium Steel":              (["Chromium steel"],   0.0),
         "3. Copper":                      (["Cu"],               _subst("Copper")),
-        "4. Cast Iron":                   ([],                   _subst("Cast Iron")),
+        "4. Cast Iron":                   (["Cast iron"],        _subst("Cast Iron")),
         "5. Polyethylene PE":             ([],                   _subst("Polyethylene")),
         "8. Electrical steel":            (["Electrical steel"], 0.0),
         "9. NdFeB":                       (["NdFeB"],            0.0),
-        "10. Resin":                      (["Resin"],            0.0),
-        "11. Glass fibre":                (["Glass"],            0.0),
-        "12. Foam/balsa":                 (["Foam/balsa"],       0.0),
-        "13. Aluminium":                  ([],                   _subst("Aluminium")),
+        "10. Epoxy resin":                (["Epoxy resin"],      0.0),
+        "11. Glass fibre":                (["Glass fibre"],      0.0),
+        "12. Balsa":                      (["Balsa"],            0.0),
+        "13. Aluminium":                  (["Aluminium"],        _subst("Aluminium")),
         "14. Zinc alloys":                ([],                   _subst("Zinc alloys")),
         "15. Kraft paper":                ([],                   _subst("Kraft paper")),
         "16. Vegetable oil methyl ester": ([],                   _subst("Vegetable oil methyl ester")),
@@ -780,8 +814,13 @@ def build_inventory_masses(tech):
         "18. Concrete":                   ([],                   _subst("Concrete")),
         "19. SF6 Gas":                    ([],                   _subst("SF6 Gas")),
         "20. Lubricating oil":            ([],                   _subst("Lubricating oil")),
-        "21. Electronics and electrics":  ([],                   _subst("Electronics", "Electrics")),
+        "21. Electronics and electrics":  (["Electronics"],      _subst("Electronics", "Electrics")),
         "22. Unspecified":                (["Unspecified"],      _subst("Not specified")),
+        "23. Carbon fibre":               (["Carbon fibre"],     0.0),
+        "24. Polymers":                   (["Polymers"],         0.0),
+        "25. Paint":                      (["Paint"],            0.0),
+        "26. GFRP":                       (["GFRP"],             0.0),
+        "27. Transformer":                (["Transformer"],      0.0),
     }
     # Check: every turbine material (upscaling or O&M) is in a Manufacturing entry
     _manuf_turbine = {m for mats, _ in MANUFACTURING_MATERIALS.values() for m in mats}
@@ -797,13 +836,14 @@ def build_inventory_masses(tech):
         "6.2 Steel":           _farm(_array("Steel")),
         "6.3 Polyethylene PE": _farm(_array("Polyethylene")),
         "6.4 Lead":            _farm(_array("Lead")),
-        "6.5 Glass":           _farm(_array("Glass")),
+        "6.5 Liquids/other":   _farm(_array("Liquids/other")),   # was 6.5 Glass until 2026-12-14
     }
     MANUFACTURING["7. Export Cables"] = {
         "7.1 Copper":          _farm(_export("Copper")),
         "7.2 Steel":           _farm(_export("Steel")),
         "7.3 Polyethylene PE": _farm(_export("Polyethylene")),
         "7.4 Lead":            _farm(_export("Lead")),
+        "7.5 Bitumen":         _farm(_export("Bitumen")),        # ADDED 2026-12-14
     }
 
     # =========================================================================
@@ -814,7 +854,9 @@ def build_inventory_masses(tech):
     # Flat lookup: Materials leaf name -> entry; cables: one entry per cable (all its materials)
     _MAT_FLAT = _leaves(_MAT)
     for _name, _cable in _EI.items():
-        _MAT_FLAT[_name] = _farm(sum(_ff(e) for e in _cable.values()))
+        _MAT_FLAT[_name] = _farm(sum(_ff(e) for e in _cable.values())
+                                 # ADDED 2026-12-14 (R13): + array cable replaced in O&M
+                                 + sum(_ff(e) for e in _OM_CABLES.get(_name, {}).values()))
 
     def _eol(material_key, factor_id, scenario, n_interventions=0):
         """EOL mass per foundation: (full_farm mass / N_TURBINES) x (1 + n_interventions/N_TURBINES) x recovered x scenario fraction."""
@@ -830,6 +872,16 @@ def build_inventory_masses(tech):
         return _farm(_eol_ff(material_key, factor_id, scenario))
 
     _NO_MASS = {"per_turbine": (None, "kg"), "full_farm": (None, "kg"), "per_FU": (None, "kg")}
+
+    def _eol_rock(scenario):
+        """
+        ADDED 2026-12-14 (R10): End of life leaf of the scour protection rock (factor 14,
+        config.yaml). No mass while the factor values are blank (to be filled by the user).
+        """
+        f = EOL_FACTORS[14]
+        if f["recovered"] is None or f[scenario] is None:
+            return _NO_MASS
+        return _bop(_eol("2.3.1 Scour protection Rock", 14, scenario))
 
     def _bop(kg):
         """End of life leaf for a balance-of-plant mass given per foundation: no per_turbine value (R6)."""
@@ -897,6 +949,8 @@ def build_inventory_masses(tech):
             },
             "2. Material Replacements": {
                 "2.1 Wind Turbine": _OM_T,
+                # ADDED 2026-12-14 (R13): array cable sections replaced (WOMBAT), whole farm; no per_turbine (R6)
+                "2.2 Array Cables": _OM_CABLES,
             },
         },
 
@@ -1036,8 +1090,13 @@ def build_inventory_masses(tech):
                     "2.2.1 Transitioning piece Steel Recycling": _bop(_eol("2.2.1 Transitioning piece Steel", 1, "recycled")),
                     "2.2.1 Transitioning piece Steel Landfill":  _bop(_eol("2.2.1 Transitioning piece Steel", 1, "landfill")),
                 },
+                # ADDED 2026-12-14 (R10): scour protection rock, factor 14 and codes to fill
+                "2.3 Scour protection": {
+                    "2.3.1 Scour protection Rock Recycling":     _eol_rock("recycled"),
+                    "2.3.1 Scour protection Rock Landfill":      _eol_rock("landfill"),
+                },
             },
-            # Cables (ORBIT sizes): whole cable, factor 8
+            # Cables (ORBIT sizes): whole cable, factor 8; array cables + the sections replaced in O&M (R13)
             "3. Electrical Infrastructure": {name: _eol_farm(name, 8, "recycled") for name in _EI},
             "4. Offshore Substation": {
                 "4.1 Offshore Substation Steel Recycling":              _eol_farm("4.1 Steel", 3, "recycled"),

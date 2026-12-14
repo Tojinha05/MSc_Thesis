@@ -52,6 +52,11 @@ replacement_mapping:
   electrical_system:      {1.12 Misc Equipment (Nacelle): 0.2103}   # ? transformer 30.6 of 145.5 t (IEA 15 MW)
 substation:          substations/osw_substation.yaml # PLACEHOLDER
 array_cable:         cables/osw_array.yaml           # PLACEHOLDER: used for every ORBIT array cable type
+# ADDED 2026-12-14 (R13, decision a): every completed array cable failure with replacement: true
+# (osw_array.yaml: "array cable replacement") replaces one whole cable section (turbine to its
+# upstream node, ORBIT length and cable type) -> export_from_wombat.yaml > REPLACED_ARRAY_CABLES
+# -> LCA: O&M material replacements, Manufacturing and End of life. Export cable and substation
+# files have no replacement failure (repairs only: no material counted).
 export_cable:        cables/osw_export.yaml          # PLACEHOLDER
 fixed_costs:         project/config/fixed_costs_osw_fixed.yaml   # PLACEHOLDER
 port:                project/port/port_116km.yaml    # PLACEHOLDER: port template; distance from ORBIT
@@ -64,6 +69,20 @@ service_equipment:
   - vessels/hlv.yaml          # heavy lift (jack-up) vessel: major replacements
   - vessels/dsv.yaml          # diving support vessel
 port_vessels: [vessels/tugboat.yaml]   # used by the port template (tow-to-port)
+
+# ADDED 2026-12-14 (vessel update, decision Q10): the heavy lift vessel of WOMBAT (major
+# replacements) is matched to the ORBIT installation WTIV of each size (orbit_parameters.yaml >
+# thesis_vessels_by_size: Brave Tern 15 MW, Wind Ally 22 MW). In the GENERATED copy only
+# (generated/waves/<P>MW/vessels/), the WOMBAT library file stays untouched. Replaced keys:
+#   equipment_rate            <- ORBIT vessel_specs > day_rate          (USD/day)
+#   max_windspeed_transport   <- ORBIT transport_specs > max_windspeed  (m/s)
+#   max_windspeed_repair      <- ORBIT crane_specs > max_windspeed      (m/s, lifts)
+#   max_waveheight_transport  <- ORBIT transport_specs > max_waveheight (m)
+#   max_waveheight_repair     <- ORBIT transport_specs > max_waveheight (m; ORBIT has one wave limit)
+# Everything else (speed, mobilization, charter days, crew) stays WOMBAT's. NOTE: WOMBAT compares
+# these limits with its hub-height wind (thesis_settings above), ORBIT with its own weather columns.
+# null = keep the WOMBAT file as it is.
+hlv_matches_orbit_wtiv: vessels/hlv.yaml
 
 # Project settings (PLACEHOLDERS: WOMBAT defaults)
 project:

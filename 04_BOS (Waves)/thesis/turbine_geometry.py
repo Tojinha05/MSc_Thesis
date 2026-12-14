@@ -9,6 +9,8 @@
 #   tower sections                   = ceil(tower length / longest 15 MW section)
 # with D = rotor diameter of the upscaled turbine. At D = 240 m it returns the
 # 15 MW file unchanged.
+# Blade deck space here = footprint of one blade lying flat; orbit_setup.build_turbine divides it by
+# orbit_parameters.yaml > thesis_blade_stack_height (blades stacked in racks, added 2026-12-14).
 # =============================================================================
 
 import math

@@ -40,7 +40,11 @@ SCALING_LAWS:
     1.11 Yaw System (Nacelle):         {driver: D, exponent: 3.314}
     1.12 Misc Equipment (Nacelle):     {driver: P, exponent: 1.5}          # Harden (brake + cover)
   tower:
-    1.13 Tower:                        {driver: D, exponent: 2.25}         # Harden; INNWIND: P^1.25
+    # CHANGED 2026-12-14 (R2, user): INNWIND (Abrahamsen, 2020) D^2.5 is the reference (was Harden D^2.25).
+    # NOTE (R2, accepted): no hub height driver. 22 MW tower = 1,377 t vs 1,684 t of the real IEA 22 MW
+    # (-18 %; D^2.25 gave 1,313 t, -22 %). Matching it would need an exponent of ~3.5: the taller hub
+    # (175 m vs 150 m) is not in the law. Accepted difference, to state in the thesis.
+    1.13 Tower:                        {driver: D, exponent: 2.5}          # INNWIND
 
 
 # Component formulas: f(x) = (a·x - b)·x^exponent, or x^exponent without a and b.

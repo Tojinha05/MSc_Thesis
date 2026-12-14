@@ -16,6 +16,10 @@
 # --- Thesis settings (read by run_waves.py, not passed to WAVES) -------------
 thesis_settings:
   n_seeds: 1                  # WOMBAT random seeds 1..n, one WAVES run each; results = mean (1 for now, 2026-12-09; was 3)
+  # LIMITATION (R19, accepted 2026-12-14, to raise later): with one seed the WOMBAT failures are one random
+  # draw. Frequent events (generator replacements, vessel hours) are stable; rare ones (blade, yaw, hub,
+  # array cable replacements) can differ by tens of % between seeds, so part of the 15 vs 22 MW difference
+  # in O&M replacements is noise.
                               # (ORBIT and FLORIS have no randomness: seed 1)
 
 # --- WAVES project settings ---------------------------------------------------
@@ -31,6 +35,10 @@ project:
   # wakes ~0.5 % lower. Same for every size; to state in the thesis as a numerical approximation.
 # Technical (1 % hysteresis) and electrical losses (ORCA formula, from ORBIT depth and distance
 # to landfall) are computed by WAVES itself.
+# ACCEPTED (V2, 2026-12-14): the WAVES loss method is kept as it is. Environmental 1.59 % (WAVES default),
+# technical 1 % (ORCA, fixed-bottom) and electrical 3.94 % (ORCA regression on depth and distance to landfall
+# only, not on the ORBIT cables) are the same for 15 and 22 MW: they change the absolute energy (and g/kWh)
+# but hardly the comparison between sizes. To state in the thesis.
 # LIMITATION (V1, accepted 2026-12-09): WAVES combines the losses as independent farm-level ratios:
 #   net = potential x (1 - environmental) x (1 - availability) x (1 - wake) x (1 - technical) x (1 - electrical)
 # Availability comes from WOMBAT (no wakes) and the wake loss from FLORIS (every turbine running), each for

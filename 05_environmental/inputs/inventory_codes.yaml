@@ -19,73 +19,72 @@
 Materials:
 
 
-  # Generator (1.7, 1.8): decomposition from IEA 15 MW report Table 5-4. Electrical steel uses low-alloyed steel as proxy.
-
+  # CHANGED 2026-12-14 (user, "Material shares and ecoinvent UUIDs", Table A, ecoinvent 3.12 cut-off):
+  # leaves follow the new material mix (01_inputs/other_inputs.yaml > BILL_OF_MATERIALS, Table B).
+  # Codes used (Table A):
+  #   Steel, Low-alloyed steel  market for steel, low-alloyed, hot rolled
+  #   Chromium steel            market for steel, chromium steel 18/8, hot rolled (user, CHANGED 2026-12-14; was ... 18/8)
+  #   Cast iron                 market for cast iron
+  #   GFRP                      market for glass fibre reinforced plastic, polyamide, injection moulded (user, CHANGED
+  #                             2026-12-14; was ... polyester resin, hand lay-up)
+  #   Transformer               market for transformer, low voltage use
+  #   Cu                        market for copper, cathode
+  #   NdFeB                     market for permanent magnet, for electric motor
+  #   Glass fibre               market for glass fibre
+  #   Polymers                  market for polyethylene terephthalate, granulate, amorphous ("Matched - check")
+  #   Epoxy resin               market for epoxy resin, liquid
+  #   Carbon fibre              market for carbon fibre reinforced plastic, injection moulded (user, 2026-12-14)
+  #   Electronics               market for electronics, for control units (user, 2026-12-14)
+  #   Aluminium                 market for aluminium, primary, ingot (user, 2026-12-14)
+  # Blank (null), TO FILL (user): Paint, Balsa, Electrical steel ("UUID pending"; blank since 2026-12-14,
+  # user; was a low-alloyed steel proxy).
   1. Wind Turbine: &turbine_materials   # anchor: reused by O&M > 2.1 Wind Turbine
     1.1 Blades (Rotor):
-      1.1.4 Blades Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.1.5 Blades Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
-      1.1.7 Blades Foam/balsa: "bb0fb436-ce92-5e29-8cff-fb92661a3c8f_d585421f-a3a1-45bc-bd94-188f65865b9c"
+      1.1.1 Blades Glass fibre: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
+      1.1.2 Blades Polymers: "bb0fb436-ce92-5e29-8cff-fb92661a3c8f_d585421f-a3a1-45bc-bd94-188f65865b9c"
+      1.1.3 Blades Epoxy resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
+      1.1.4 Blades Balsa: null
+      1.1.5 Blades Carbon fibre: "75ed5535-0d68-514f-97e0-c8c06608864c_21669f19-9df7-43b1-8a16-f509b1b25c43"
+      1.1.6 Blades Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     1.2 Hub (Rotor):
-      1.2.1 Hub Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.2.4 Hub Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.2.5 Hub Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
-      1.2.10 Hub Unspecified: null
+      1.2.1 Hub Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+      1.2.2 Hub Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     1.3 Main Shaft (Nacelle):
-      1.3.1 Main Shaft Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.3.2 Main Shaft Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      1.3.3 Main Shaft NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.3.4 Main Shaft Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.3.5 Main Shaft Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
+      1.3.1 Main Shaft Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
+      1.3.2 Main Shaft Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     1.4 TDO Shaft Bearing (Nacelle):
-      1.4.1 TDO Shaft Bearing Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.4.2 TDO Shaft Bearing Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      1.4.3 TDO Shaft Bearing NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.4.4 TDO Shaft Bearing Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.4.5 TDO Shaft Bearing Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
+      1.4.1 TDO Shaft Bearing Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
     1.5 SRB Shaft Bearing (Nacelle):
-      1.5.1 SRB Shaft Bearing Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.5.2 SRB Shaft Bearing Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      1.5.3 SRB Shaft Bearing NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.5.4 SRB Shaft Bearing Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.5.5 SRB Shaft Bearing Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
+      1.5.1 SRB Shaft Bearing Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
     1.6 Turret (Nacelle):
-      1.6.1 Turret Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.6.1 Turret Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+      1.6.2 Turret Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     1.7 Generator Stator (Nacelle):
-      1.7.1 Generator Stator Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.7.1 Generator Stator Electrical steel: null   # UUID pending (user, 2026-12-14); was the low-alloyed steel proxy
       1.7.2 Generator Stator Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
       1.7.3 Generator Stator NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.7.4 Generator Stator Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.7.5 Generator Stator Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
-      1.7.8 Generator Stator Electrical steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.7.4 Generator Stator Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     1.8 Generator Rotor (Nacelle):
-      1.8.1 Generator Rotor Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.8.1 Generator Rotor Electrical steel: null   # UUID pending (user, 2026-12-14); was the low-alloyed steel proxy
       1.8.2 Generator Rotor Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
       1.8.3 Generator Rotor NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.8.4 Generator Rotor Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.8.5 Generator Rotor Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
-      1.8.8 Generator Rotor Electrical steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.8.4 Generator Rotor Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     1.9 Bedplate (Nacelle):
-      1.9.1 Bedplate Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.9.2 Bedplate Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      1.9.3 Bedplate NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.9.4 Bedplate Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.9.5 Bedplate Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
+      1.9.1 Bedplate Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+      1.9.2 Bedplate Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.9.3 Bedplate Paint: null
     1.11 Yaw System (Nacelle):
-      1.11.1 Yaw System Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.11.2 Yaw System Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      1.11.3 Yaw System NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.11.4 Yaw System Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.11.5 Yaw System Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
+      1.11.1 Yaw System Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
     1.12 Misc Equipment (Nacelle):
-      1.12.1 Misc Equipment Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.12.2 Misc Equipment Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      1.12.3 Misc Equipment NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.12.4 Misc Equipment Resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.12.5 Misc Equipment Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
-      1.12.x:
+      1.12.1 Misc Equipment Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+      1.12.2 Misc Equipment Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.12.3 Misc Equipment Transformer: "a34232ae-a3e8-50a0-b95d-3b24b8cc4a9e_0c7faf73-f5ea-4a3b-96ec-54d025cae6f4"
+      1.12.4 Misc Equipment GFRP: "95dc65d3-d560-56b8-a09d-a77b3eba04a2_0798a5d1-6713-4c82-8ec9-c40ac2548279"
+      1.12.5 Misc Equipment Electronics: "3c6be8d8-5906-5a1a-9497-ef59784b035b_245732f4-a5ce-4881-816b-a207ba8df4c8"
+      1.12.6 Misc Equipment Paint: null
     1.13 Tower:
-      1.13.1 Tower Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.13.1 Tower Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.13.2 Tower Aluminium: "d8147923-08bd-52a6-9d05-1b2b807ca404_44defed2-3dc7-4d59-b3bc-23dacf1b9140"
 
   2. Substructure:
     2.1 Monopile:
@@ -93,27 +92,32 @@ Materials:
     2.2 Transitioning piece:
       2.2.1 Transitioning piece Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     2.3 Scour protection:
-      2.3.1 Scour protection Rock: "c5d423f4-66fa-5cd3-b668-19b3df4857a3_37eceabd-b33f-4757-a4b9-5c51dee1710d"   # gravel production, crushed (kg; user, 2026-12-09); mass from ORBIT
+      2.3.1 Scour protection Rock: "0b92abd9-b610-5d55-a961-27758acd694c_37eceabd-b33f-4757-a4b9-5c51dee1710d"   # market for gravel, crushed (kg; user, CHANGED 2026-12-14, was gravel production, crushed); mass from ORBIT
 
   # Cables: the array cable sizes ORBIT uses (orbit_parameters.yaml); export cables last.
+  # CHANGED 2026-12-14 (user, Table A/B): array cables Struthers et al. (2023), steel / XLPE (high density
+  # polyethylene code) / copper / lead / liquids-other; export cables Kröhnert et al. (2025), 220 kV
+  # 1,000 mm2: lead / copper / PP-PE (high density polyethylene code, "Matched - check") / steel / bitumen.
+  # Fractions: config.yaml.
   3. Electrical Infrastructure:
-    3.1 Array Cables 185mm2 (66kV):
+    3.1 Array Cables 185mm2 (66kV): &array_cable_185   # anchor: reused by O&M > 2.2 Array Cables (ADDED 2026-12-14, R13)
       3.1.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
       3.1.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
       3.1.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
       3.1.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      3.1.5 Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
-    3.2 Array Cables 630mm2 (66kV):
+      3.1.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user); was glass fibre until 2026-12-14
+    3.2 Array Cables 630mm2 (66kV): &array_cable_630   # anchor: reused by O&M > 2.2 Array Cables (ADDED 2026-12-14, R13)
       3.2.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
       3.2.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
       3.2.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
       3.2.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      3.2.5 Glass: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
+      3.2.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user); was glass fibre until 2026-12-14
     3.3 Export Cables:
       3.3.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
       3.3.2 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
       3.3.3 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      3.3.4 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
+      3.3.4 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"   # PP/PE
+      3.3.5 Bitumen: "1720353c-c2e1-5ec5-ac3e-7d28e482146a_a90f106b-8f07-43bb-8210-a4c12ade0b2c"   # ADDED 2026-12-14: market for bitumen adhesive compound, hot
 
   4. Offshore Substation:
     4.1 Steel: "e799a45f-5544-5285-85c2-645f48144ed7_9ba48284-0f03-4fec-800d-de77833b12f6"
@@ -160,7 +164,7 @@ Materials:
 # Processing of the materials, grouped by material over all parts (turbine incl. parts
 # replaced in O&M, substructure, substations; cables in 6 and 7). Masses: inventory_masses.py
 # > MANUFACTURING_MATERIALS. 1-7: special course codes. Added in the thesis, no process
-# chosen yet (null): 6.4, 6.5, 7.4, 8-22 — the mass is computed, the impact is 0 until a code is set.
+# chosen yet (null): 6.4, 6.5, 7.4, 7.5, 8-27 — the mass is computed, the impact is 0 until a code is set.
 Manufacturing:
   1. Steel: "910c985e-62f4-50b4-9d19-dc87af4d7a26_e2f62697-57d4-42fe-95bf-c85fd32a9cf0"
   2. Chromium Steel: "61d42ce8-5b44-58e7-bc4d-fe1195f28d79_68b4fdd4-d341-4ac5-9dbc-59eb34653dab"
@@ -172,18 +176,19 @@ Manufacturing:
     6.2 Steel: "224b5c29-a28e-5d0b-aab3-d51d31ef0f5f_444d81a0-13e0-41a4-8f63-e691b0133c04"
     6.3 Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"
     6.4 Lead: null
-    6.5 Glass: null
+    6.5 Liquids/other: null   # was 6.5 Glass until 2026-12-14 (array cable mix, Table B)
   7. Export Cables:
     7.1 Copper: "ca9cfc51-da30-5466-8bb9-1fb9cfdbb798_cdb7b939-f508-49ed-80f3-b39f6137fe1c"
     7.2 Steel: "224b5c29-a28e-5d0b-aab3-d51d31ef0f5f_444d81a0-13e0-41a4-8f63-e691b0133c04"
     7.3 Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"
     7.4 Lead: null
+    7.5 Bitumen: null   # ADDED 2026-12-14 (export cable mix, Table B)
   8. Electrical steel: null              # turbine generators
   9. NdFeB: null                         # turbine magnets
-  10. Resin: null                        # turbine (blades, nacelle)
-  11. Glass fibre: null                  # turbine (blades, nacelle)
-  12. Foam/balsa: null                   # turbine blades
-  13. Aluminium: null                    # substations
+  10. Epoxy resin: null                  # turbine blades (was 10. Resin until 2026-12-14)
+  11. Glass fibre: null                  # turbine blades
+  12. Balsa: null                        # turbine blades (was 12. Foam/balsa until 2026-12-14)
+  13. Aluminium: null                    # substations, tower
   14. Zinc alloys: null                  # substations
   15. Kraft paper: null                  # substations
   16. Vegetable oil methyl ester: null   # substations
@@ -191,8 +196,14 @@ Manufacturing:
   18. Concrete: null                     # substations
   19. SF6 Gas: null                      # substations
   20. Lubricating oil: null              # substations
-  21. Electronics and electrics: null    # substations
-  22. Unspecified: null                  # turbine hub 'Unspecified' + substations 'Not specified'
+  21. Electronics and electrics: null    # substations, turbine converter (Electronics)
+  22. Unspecified: null                  # substations 'Not specified' (turbine: none since 2026-12-14)
+  # ADDED 2026-12-14 (turbine material mix, Table B): no process chosen yet
+  23. Carbon fibre: null                 # turbine blades
+  24. Polymers: null                     # turbine blades (polyester, PVC and other polymers)
+  25. Paint: null                        # turbine bedplate, HVAC, nacelle cover
+  26. GFRP: null                         # turbine nacelle cover
+  27. Transformer: null                  # turbine transformer (the ecoinvent material is the whole transformer)
 
 # # =========================================================================
 # # TRANSPORT
@@ -224,7 +235,7 @@ Installation:
 # # =========================================================================
 # # OPERATION — Maintenance over project lifetime
 # # =========================================================================
-# Material replacements: turbine materials replaced during O&M (WOMBAT replacements,
+# Material replacements: turbine materials and (ADDED 2026-12-14, R13) array cables replaced during O&M (WOMBAT replacements,
 # 04_BOS (Waves)/thesis/wombat_parameters.yaml > replacement_mapping); same leaves and codes
 # as Materials > 1. Wind Turbine (YAML alias). Vessel fuel (MJ): WOMBAT vessel hours, one
 # leaf per WOMBAT vessel type, same process as Installation (diesel, burned in fishing vessel).
@@ -236,6 +247,11 @@ Operation and Maintenance:
     1.4 Diving Support Vessel: "3395b69c-ea71-5ad0-9797-934ac36ab1c7_79838d89-26c0-4781-b17f-a0deb787d482"
   2. Material Replacements:
     2.1 Wind Turbine: *turbine_materials
+    # ADDED 2026-12-14 (R13): array cable sections replaced (WOMBAT "array cable replacement", one
+    # whole section each); same leaves and codes as Materials > 3.1 / 3.2 (YAML alias, no new code)
+    2.2 Array Cables:
+      3.1 Array Cables 185mm2 (66kV): *array_cable_185
+      3.2 Array Cables 630mm2 (66kV): *array_cable_630
 
 # Original module (special course), kept for reference:
 # Operation and Maintenance:
@@ -278,106 +294,82 @@ End of life:
   # Incineration | Landfill'); turbine + parts replaced in O&M. A missing leaf stops the run.
   1. Wind Turbine:
     1.1 Blades (Rotor):
-      1.1.4 Blades Resin Incineration: null
-      1.1.4 Blades Resin Landfill: null
-      1.1.5 Blades Glass Incineration: null
-      1.1.5 Blades Glass Landfill: null
-      1.1.7 Blades Foam/balsa Incineration: null
-      1.1.7 Blades Foam/balsa Landfill: null
+      1.1.1 Blades Glass fibre Incineration: null
+      1.1.1 Blades Glass fibre Landfill: null
+      1.1.2 Blades Polymers Incineration: null
+      1.1.2 Blades Polymers Landfill: null
+      1.1.3 Blades Epoxy resin Incineration: null
+      1.1.3 Blades Epoxy resin Landfill: null
+      1.1.4 Blades Balsa Incineration: null
+      1.1.4 Blades Balsa Landfill: null
+      1.1.5 Blades Carbon fibre Incineration: null
+      1.1.5 Blades Carbon fibre Landfill: null
+      1.1.6 Blades Steel Recycling: null
+      1.1.6 Blades Steel Landfill: null
     1.2 Hub (Rotor):
-      1.2.1 Hub Steel Recycling: null
-      1.2.1 Hub Steel Landfill: null
-      1.2.4 Hub Resin Incineration: null
-      1.2.4 Hub Resin Landfill: null
-      1.2.5 Hub Glass Incineration: null
-      1.2.5 Hub Glass Landfill: null
-      1.2.10 Hub Unspecified Landfill: null
+      1.2.1 Hub Cast iron Recycling: null
+      1.2.1 Hub Cast iron Landfill: null
+      1.2.2 Hub Steel Recycling: null
+      1.2.2 Hub Steel Landfill: null
     1.3 Main Shaft (Nacelle):
-      1.3.1 Main Shaft Steel Recycling: null
-      1.3.1 Main Shaft Steel Landfill: null
-      1.3.2 Main Shaft Cu Recycling: null
-      1.3.2 Main Shaft Cu Landfill: null
-      1.3.3 Main Shaft NdFeB Recycling: null
-      1.3.3 Main Shaft NdFeB Landfill: null
-      1.3.4 Main Shaft Resin Incineration: null
-      1.3.4 Main Shaft Resin Landfill: null
-      1.3.5 Main Shaft Glass Incineration: null
-      1.3.5 Main Shaft Glass Landfill: null
+      1.3.1 Main Shaft Chromium steel Recycling: null
+      1.3.1 Main Shaft Chromium steel Landfill: null
+      1.3.2 Main Shaft Low-alloyed steel Recycling: null
+      1.3.2 Main Shaft Low-alloyed steel Landfill: null
     1.4 TDO Shaft Bearing (Nacelle):
-      1.4.1 TDO Shaft Bearing Steel Recycling: null
-      1.4.1 TDO Shaft Bearing Steel Landfill: null
-      1.4.2 TDO Shaft Bearing Cu Recycling: null
-      1.4.2 TDO Shaft Bearing Cu Landfill: null
-      1.4.3 TDO Shaft Bearing NdFeB Recycling: null
-      1.4.3 TDO Shaft Bearing NdFeB Landfill: null
-      1.4.4 TDO Shaft Bearing Resin Incineration: null
-      1.4.4 TDO Shaft Bearing Resin Landfill: null
-      1.4.5 TDO Shaft Bearing Glass Incineration: null
-      1.4.5 TDO Shaft Bearing Glass Landfill: null
+      1.4.1 TDO Shaft Bearing Chromium steel Recycling: null
+      1.4.1 TDO Shaft Bearing Chromium steel Landfill: null
     1.5 SRB Shaft Bearing (Nacelle):
-      1.5.1 SRB Shaft Bearing Steel Recycling: null
-      1.5.1 SRB Shaft Bearing Steel Landfill: null
-      1.5.2 SRB Shaft Bearing Cu Recycling: null
-      1.5.2 SRB Shaft Bearing Cu Landfill: null
-      1.5.3 SRB Shaft Bearing NdFeB Recycling: null
-      1.5.3 SRB Shaft Bearing NdFeB Landfill: null
-      1.5.4 SRB Shaft Bearing Resin Incineration: null
-      1.5.4 SRB Shaft Bearing Resin Landfill: null
-      1.5.5 SRB Shaft Bearing Glass Incineration: null
-      1.5.5 SRB Shaft Bearing Glass Landfill: null
+      1.5.1 SRB Shaft Bearing Chromium steel Recycling: null
+      1.5.1 SRB Shaft Bearing Chromium steel Landfill: null
     1.6 Turret (Nacelle):
-      1.6.1 Turret Steel Recycling: null
-      1.6.1 Turret Steel Landfill: null
+      1.6.1 Turret Cast iron Recycling: null
+      1.6.1 Turret Cast iron Landfill: null
+      1.6.2 Turret Low-alloyed steel Recycling: null
+      1.6.2 Turret Low-alloyed steel Landfill: null
     1.7 Generator Stator (Nacelle):
-      1.7.1 Generator Stator Steel Recycling: null
-      1.7.1 Generator Stator Steel Landfill: null
+      1.7.1 Generator Stator Electrical steel Recycling: null
+      1.7.1 Generator Stator Electrical steel Landfill: null
       1.7.2 Generator Stator Cu Recycling: null
       1.7.2 Generator Stator Cu Landfill: null
-      1.7.8 Generator Stator Electrical steel Recycling: null
-      1.7.8 Generator Stator Electrical steel Landfill: null
+      1.7.3 Generator Stator NdFeB Recycling: null
+      1.7.3 Generator Stator NdFeB Landfill: null
+      1.7.4 Generator Stator Steel Recycling: null
+      1.7.4 Generator Stator Steel Landfill: null
     1.8 Generator Rotor (Nacelle):
-      1.8.1 Generator Rotor Steel Recycling: null
-      1.8.1 Generator Rotor Steel Landfill: null
+      1.8.1 Generator Rotor Electrical steel Recycling: null
+      1.8.1 Generator Rotor Electrical steel Landfill: null
+      1.8.2 Generator Rotor Cu Recycling: null
+      1.8.2 Generator Rotor Cu Landfill: null
       1.8.3 Generator Rotor NdFeB Recycling: null
       1.8.3 Generator Rotor NdFeB Landfill: null
-      1.8.8 Generator Rotor Electrical steel Recycling: null
-      1.8.8 Generator Rotor Electrical steel Landfill: null
+      1.8.4 Generator Rotor Steel Recycling: null
+      1.8.4 Generator Rotor Steel Landfill: null
     1.9 Bedplate (Nacelle):
-      1.9.1 Bedplate Steel Recycling: null
-      1.9.1 Bedplate Steel Landfill: null
-      1.9.2 Bedplate Cu Recycling: null
-      1.9.2 Bedplate Cu Landfill: null
-      1.9.3 Bedplate NdFeB Recycling: null
-      1.9.3 Bedplate NdFeB Landfill: null
-      1.9.4 Bedplate Resin Incineration: null
-      1.9.4 Bedplate Resin Landfill: null
-      1.9.5 Bedplate Glass Incineration: null
-      1.9.5 Bedplate Glass Landfill: null
+      1.9.1 Bedplate Cast iron Recycling: null
+      1.9.1 Bedplate Cast iron Landfill: null
+      1.9.2 Bedplate Low-alloyed steel Recycling: null
+      1.9.2 Bedplate Low-alloyed steel Landfill: null
+      1.9.3 Bedplate Paint Landfill: null
     1.11 Yaw System (Nacelle):
-      1.11.1 Yaw System Steel Recycling: null
-      1.11.1 Yaw System Steel Landfill: null
-      1.11.2 Yaw System Cu Recycling: null
-      1.11.2 Yaw System Cu Landfill: null
-      1.11.3 Yaw System NdFeB Recycling: null
-      1.11.3 Yaw System NdFeB Landfill: null
-      1.11.4 Yaw System Resin Incineration: null
-      1.11.4 Yaw System Resin Landfill: null
-      1.11.5 Yaw System Glass Incineration: null
-      1.11.5 Yaw System Glass Landfill: null
+      1.11.1 Yaw System Chromium steel Recycling: null
+      1.11.1 Yaw System Chromium steel Landfill: null
     1.12 Misc Equipment (Nacelle):
-      1.12.1 Misc Equipment Steel Recycling: null
-      1.12.1 Misc Equipment Steel Landfill: null
-      1.12.2 Misc Equipment Cu Recycling: null
-      1.12.2 Misc Equipment Cu Landfill: null
-      1.12.3 Misc Equipment NdFeB Recycling: null
-      1.12.3 Misc Equipment NdFeB Landfill: null
-      1.12.4 Misc Equipment Resin Incineration: null
-      1.12.4 Misc Equipment Resin Landfill: null
-      1.12.5 Misc Equipment Glass Incineration: null
-      1.12.5 Misc Equipment Glass Landfill: null
+      1.12.1 Misc Equipment Cast iron Recycling: null
+      1.12.1 Misc Equipment Cast iron Landfill: null
+      1.12.2 Misc Equipment Low-alloyed steel Recycling: null
+      1.12.2 Misc Equipment Low-alloyed steel Landfill: null
+      1.12.3 Misc Equipment Transformer Recycling: null
+      1.12.3 Misc Equipment Transformer Landfill: null
+      1.12.4 Misc Equipment GFRP Incineration: null
+      1.12.4 Misc Equipment GFRP Landfill: null
+      1.12.5 Misc Equipment Electronics Landfill: null
+      1.12.6 Misc Equipment Paint Landfill: null
     1.13 Tower:
-      1.13.1 Tower Steel Recycling: null
-      1.13.1 Tower Steel Landfill: null
+      1.13.1 Tower Low-alloyed steel Recycling: null
+      1.13.1 Tower Low-alloyed steel Landfill: null
+      1.13.2 Tower Aluminium Recycling: null
+      1.13.2 Tower Aluminium Landfill: null
 
   2. Substructure:
     2.1 Monopile:
@@ -386,6 +378,10 @@ End of life:
     2.2 Transitioning piece:
       2.2.1 Transitioning piece Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
       2.2.1 Transitioning piece Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
+    # ADDED 2026-12-14 (R10): scour protection rock; codes TO FILL (user), factor 14 in config.yaml
+    2.3 Scour protection:
+      2.3.1 Scour protection Rock Recycling: null
+      2.3.1 Scour protection Rock Landfill: null
 
   3. Electrical Infrastructure:
     3.1 Array Cables 185mm2 (66kV): "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"

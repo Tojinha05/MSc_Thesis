@@ -18,12 +18,16 @@
 #    randomness: ORBIT runs only in seed 1, FLORIS results taken from seed 1
 # 4. Export to 03_intermediate_results/:
 #      export_from_orbit.yaml   ORBIT (seed 1): substructure, cables, installation, CAPEX
-#      export_from_wombat.yaml  WOMBAT (mean over seeds): OPEX, vessel hours, replacements
+#      export_from_wombat.yaml  WOMBAT (mean over seeds): OPEX, vessel hours, replacements,
+#                               replaced array cables (ADDED 2026-12-14, R13)
 #      export_from_floris.yaml  FLORIS (seed 1): energy without / with wakes, wake losses
 #      export_from_waves.yaml   WAVES (mean over seeds): net energy (the model's energy) with
 #                               wake, availability, environmental, technical and electrical losses
 #
 # The WAVES, ORBIT and WOMBAT code (04_BOS (Waves)/WAVES, ORBIT, WOMBAT) is not modified.
+# ADDED 2026-12-14 (vessel update): vessel per size (orbit_parameters.yaml > thesis_vessels_by_size),
+# [WARNING] lines when a vessel cannot do its jobs in theory (orbit_setup.vessel_checks), WOMBAT heavy
+# lift vessel matched to the WTIV of the size (wombat_parameters.yaml > hlv_matches_orbit_wtiv).
 #
 # Run: python "04_BOS (Waves)/thesis/run_waves.py" [--seeds N]   (after 07_run_model/run_upscaling.py)
 # =============================================================================
@@ -128,7 +132,7 @@ def build_library(P_MW, turbine, inputs, floris_params, wombat_params, raw_weath
 # 2. Run
 # =============================================================================
 
-def run_seed(lib, config, orbit_cfg, floris_cfg, params, seed, run_orbit, replacements):
+def run_seed(lib, config, orbit_cfg, floris_cfg, params, seed, run_orbit, replacements, array_cables=None):
     """
     One WAVES run (WOMBAT random seed `seed`): ORBIT (if run_orbit; it has no randomness,
     so only in seed 1), WOMBAT, FLORIS.
@@ -182,12 +186,12 @@ def run_seed(lib, config, orbit_cfg, floris_cfg, params, seed, run_orbit, replac
             "time_wombat_s":         t[2] - t[1],
             "time_floris_s":         t[3] - t[2],
         }
-        wombat_out = rw.seed_results(project.wombat.metrics, replacements)
+        wombat_out = rw.seed_results(project.wombat.metrics, replacements, array_cables)   # array_cables: ADDED 2026-12-14 (R13)
         floris_out = fs.seed_results(project)
     return out, wombat_out, floris_out, (project.orbit if run_orbit else None)
 
 
-def run_size(lib, config, orbit_cfg, floris_cfg, params, n_seeds, replacements):
+def run_size(lib, config, orbit_cfg, floris_cfg, params, n_seeds, replacements, array_cables=None):
     """
     n_seeds WAVES runs of one size.
 
@@ -198,7 +202,8 @@ def run_size(lib, config, orbit_cfg, floris_cfg, params, n_seeds, replacements):
     runs, wombat_seeds, floris_out, orbit_project = [], [], None, None
     for seed in range(1, n_seeds + 1):
         t0 = time.time()
-        r, w, f, pm = run_seed(lib, config, orbit_cfg, floris_cfg, params, seed, seed == 1, replacements)
+        r, w, f, pm = run_seed(lib, config, orbit_cfg, floris_cfg, params, seed, seed == 1, replacements,
+                               array_cables)
         runs.append(r)
         wombat_seeds.append(w)
         floris_out = floris_out or f
@@ -328,7 +333,8 @@ def main():
         print(f"[..] Running WAVES: {info['n_turbines']} x {P_MW:g} MW, {n_seeds} seed(s), "
               f"wind direction: {floris_params['wind_direction']['column'] or 'PLACEHOLDER ' + floris_params['wind_direction']['placeholder']}")
         mean, spread, wombat_seeds, floris_out, orbit_project = run_size(
-            lib, config, orbit_cfg, floris_cfg, params, n_seeds, info["replacements"])
+            lib, config, orbit_cfg, floris_cfg, params, n_seeds, info["replacements"],
+            info["array_cables"])   # ADDED 2026-12-14 (R13): replaced array cables
 
         # ORBIT and FLORIS (seed 1) and WOMBAT (mean over seeds) results of the WAVES runs
         orbit_results[P_MW] = ro.collect_results(orbit_project, orbit_cfg, thesis, orbit_settings)
@@ -353,6 +359,7 @@ def main():
         print(f"     Timeline: installation {timeline['installation']}, operation {timeline['operation']}")
 
         ro.print_summary(orbit_results[P_MW], P_MW)
+        ro.print_vessel_warnings(orbit_results[P_MW]["VESSELS"], P_MW)   # ADDED 2026-12-14
         rw.print_summary(wombat_res)
         fs.print_summary(floris_results[P_MW])
         cf = waves_results[P_MW]["CAPACITY_FACTOR"]

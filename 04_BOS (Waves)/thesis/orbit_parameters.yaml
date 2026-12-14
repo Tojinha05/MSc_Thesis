@@ -46,8 +46,63 @@ plant:
   row_spacing: 7             # PLACEHOLDER (ORBIT example); rotor diameters between strings
   substation_distance: 1     # km, only used by the ring layout
 
-# --- Vessels: all PLACEHOLDERS (ORBIT example vessels) -----------------------
-wtiv: example_wtiv
+# --- Vessels -------------------------------------------------------------------
+# File names: 04_BOS (Waves)/thesis/orbit_library/vessels/ first, then the ORBIT library
+# (04_BOS (Waves)/ORBIT/library/vessels/). orbit_setup.build_config reads each file and passes
+# its contents to ORBIT (inside WAVES, ORBIT only searches the WAVES library and its own one).
+#
+# ADDED 2026-12-14 (vessel update): two real WTIVs, as an ADDITION — the ORBIT example vessels
+# stay in the ORBIT library, untouched and selectable:
+#   brave_tern  Fred. Olsen Windcarrier Brave Tern (15 MW case)
+#   wind_ally   Cadeler Wind Ally (22 MW case)
+#   Values and sources: thesis/orbit_library/vessels/<file>.yaml and its README.md.
+# thesis_vessels_by_size (thesis setting, not passed to ORBIT): vessel per turbine size (MW), it
+# replaces the ORBIT key of the same name below for that size; sizes not listed use the keys below.
+# Fuel per vessel file: 01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY.
+# ADDED 2026-12-14: orbit_setup.vessel_checks warns when a vessel cannot do its jobs in theory
+# (crane capacity, hook height, one set on deck, water depth...) although ORBIT runs with it;
+# results in export_from_orbit.yaml > VESSELS and printed by run_waves.py.
+#
+# NOTES (decisions 2026-12-14, to state in the thesis):
+# - Mobilization: only the WTIVs set it (7 days x 1.0 day rate). Every other vessel uses ORBIT's
+#   hidden default (core/vessel.py: mobilization_days 3, mobilization_mult 0.5), the 72 h in
+#   export_from_orbit.yaml; not written in their files (Q11: note only).
+# - Crane wind limits: Brave Tern 15 m/s is the ORBIT default; Wind Ally 20 m/s is a published
+#   1-minute mean compared with hourly ERA5 wind (slightly lenient). Kept as they are (Q2).
+# - Wind Ally wave (3.0 m) and transit wind (20 m/s) limits are ORBIT defaults (no published value);
+#   Brave Tern's are 1.8 m / 14 m/s. Part of the difference in weather delays between 15 and 22 MW
+#   comes from this assumption (Q1: values kept).
+# - Turbine sets per trip: ORBIT counts every blade's deck space as lying flat. CHANGED 2026-12-14:
+#   blades are stacked in racks (thesis_blade_stack_height below), so 4 sets per trip instead of 2.
+# - The same WTIV installs monopiles + transition pieces and turbines (Brave Tern and Wind Ally
+#   both have monopile equipment; Q4).
+# - LIMITATION (R11, decision a, 2026-12-14): only the vessels ORBIT models are in the installation
+#   (and the mirrored decommissioning) fuel. Not modelled, so not in the LCA: support vessels (tugs,
+#   anchor handlers, crew transfer vessels, guard vessels, survey and UXO vessels, walk-to-work
+#   vessels), onshore works and port operations (cranes, storage). Their fuel is left out.
+thesis_vessels_by_size:
+  15:
+    wtiv: brave_tern
+  22:
+    wtiv: wind_ally
+
+# ADDED 2026-12-14 (thesis setting, not passed to ORBIT): blades stacked in racks on the WTIV deck,
+# this many blades one above the other on one footprint. ORBIT has no stacking: orbit_setup.build_turbine
+# gives each blade deck space = footprint (turbine_geometry.py) / stack height, so the 3 blades of a set
+# share one footprint and ORBIT loads more sets per trip (4 instead of 2 for Brave Tern and Wind Ally;
+# cargo mass still checked by ORBIT and vessel_checks). 1 = flat on deck (ORBIT as delivered).
+# Source: Botwright, Ursell-Smith & Maroti (2019), "Wind turbine blade handling aboard a vessel",
+# US Patent 10,385,827 B2 (MHI Vestas Offshore Wind): blade rack arrangements on installation vessels
+# with columns of three superposed blades (prior art, Fig. 1; root and tip racks of three stacked
+# frames, Fig. 2; frames stackable in modular columns).
+# LIMITATIONS (to state in the thesis, not modelled): the racks' own mass and footprint are not counted
+# (4 sets stay within deck and cargo with margin: 3,208 / 4,000 m2 and 4,704 / 5,600 m2); ORBIT
+# compares areas only, not the deck shape (blades 120 / 145 m long overhang the deck, normal in
+# practice and the reason for the racks' clearance and tilt in the patent).
+thesis_blade_stack_height: 3
+
+# ORBIT vessel keys: used for every size not listed above. All PLACEHOLDERS (ORBIT example vessels)
+wtiv: example_wtiv            # does NOT fit the 15 or 22 MW turbine (hook 100 m, crane 1,200 t): see vessel_checks
 array_cable_install_vessel: example_cable_lay_vessel
 export_cable_install_vessel: example_cable_lay_vessel
 export_cable_bury_vessel: example_cable_lay_vessel
@@ -68,6 +123,8 @@ export_system_design:
   percent_added_length: 0.0
   landfall:
     interconnection_distance: 3   # PLACEHOLDER (ORBIT example); km, onshore part
+                                  # LIMITATION (R18, 2026-12-14): included in the export cable length, so the
+                                  # LCA counts it as subsea cable (05_environmental/inventory_masses.py)
     trench_length: 2              # PLACEHOLDER (ORBIT example); km
 scour_protection_design:
   cost_per_tonne: 40              # PLACEHOLDER (ORBIT example); USD/t, year not stated: taken as 2024 USD like ORBIT defaults

@@ -7,10 +7,13 @@
 # 2. build_library(): one WOMBAT library per size (inside the WAVES library): thesis
 #    turbine, layout, power curve, hub-height weather; WOMBAT default data
 #    (placeholders) for failures, vessels, port and fixed costs
-#    (subassemblies in remove_subassemblies dropped)
+#    (subassemblies in remove_subassemblies dropped); ADDED 2026-12-14: heavy lift vessel day
+#    rate and weather limits = ORBIT WTIV of the size (match_hlv_to_wtiv, generated copy only)
 # 3. seed_results() / summarize_seeds(): results of the WOMBAT runs inside WAVES (one per seed)
 # 4. Means -> 03_intermediate_results/export_from_wombat.yaml, with the number of
-#    replacements per subassembly and its thesis components (replacement_mapping)
+#    replacements per subassembly and its thesis components (replacement_mapping);
+#    ADDED 2026-12-14 (R13): replaced array cables per cable type (count, km), one whole
+#    cable section per WOMBAT "array cable replacement" (replaced_array_cables)
 #
 # The WOMBAT code (04_BOS (Waves)/WOMBAT/) is not modified. Based on the first
 # trial of 2026-11-23 (run_wombat_15MW.py, export_thesis_for_wombat.py).
@@ -191,6 +194,27 @@ def replacement_failures(wt):
             for f in v.get("failures", []) if f.get("replacement")}
 
 
+def array_cable_sections(layout, cable_prefix, params):
+    """
+    ADDED 2026-12-14 (R13): the array cable sections of the WOMBAT layout and the array cable
+    failures with replacement: true (WOMBAT array cable file of wombat_parameters.yaml).
+
+    WOMBAT names a cable 'cable::<start node>::<end node>' (windfarm.py / cable.py); for an
+    array cable the end node is the turbine whose layout row gives the cable (upstream_cable)
+    and its length (distance, km, layout_coords: distance).
+
+    Returns:
+        dict: {"tasks": [failure descriptions], "sections": {turbine id: {"type": ORBIT cable type, "km"}}}
+    """
+    cable = _load_yaml(os.path.join(WOMBAT_LIBRARY, params["thesis_settings"]["base_library"], params["array_cable"]))
+    tasks = [f["description"] for f in cable.get("failures", []) if f.get("replacement")]
+    turbines = layout[layout["type"] == "turbine"]
+    sections = {r["id"]: {"type": r["upstream_cable"][len(cable_prefix):].removesuffix(".yaml"),
+                          "km": float(r["distance"])}
+                for _, r in turbines.iterrows()}
+    return {"tasks": tasks, "sections": sections}
+
+
 def check_replacement_mapping(wt, params, components):
     """
     Every subassembly with a replacement failure must be in replacement_mapping,
@@ -225,6 +249,45 @@ def clear_files(folder, retries=5):
                     if attempt == retries - 1:
                         raise
                     time.sleep(1)
+
+
+# ADDED 2026-12-14 (vessel update, Q10): WOMBAT heavy lift vessel key <- ORBIT WTIV (group, key).
+# ORBIT has one wave limit for every task, so both WOMBAT wave limits take it.
+HLV_FROM_ORBIT_WTIV = {
+    "equipment_rate":           ("vessel_specs", "day_rate"),
+    "max_windspeed_transport":  ("transport_specs", "max_windspeed"),
+    "max_windspeed_repair":     ("crane_specs", "max_windspeed"),
+    "max_waveheight_transport": ("transport_specs", "max_waveheight"),
+    "max_waveheight_repair":    ("transport_specs", "max_waveheight"),
+}
+
+
+def match_hlv_to_wtiv(lib, hlv_file, wtiv):
+    """
+    ADDED 2026-12-14. The WOMBAT heavy lift vessel of the generated library (lib/vessels/) gets
+    the day rate and weather limits of the ORBIT WTIV of this size (wombat_parameters.yaml >
+    hlv_matches_orbit_wtiv). The WOMBAT library file is not changed (only the generated copy).
+
+    Args:
+        lib (str): generated WAVES library of one size
+        hlv_file (str | None): WOMBAT vessel file (e.g. vessels/hlv.yaml); None: no change
+        wtiv (dict | None): {"file": ORBIT vessel file name, "specs": ORBIT vessel specs}
+    """
+    if not hlv_file:
+        return
+    if not wtiv:
+        raise ValueError("wombat_parameters.yaml > hlv_matches_orbit_wtiv is set but no ORBIT WTIV was passed")
+    path = os.path.join(lib, "vessels", os.path.basename(hlv_file))
+    if not os.path.isfile(path):
+        raise ValueError(f"wombat_parameters.yaml > hlv_matches_orbit_wtiv: {hlv_file} is not in service_equipment")
+    hlv = _load_yaml(path)
+    for key, (group, spec) in HLV_FROM_ORBIT_WTIV.items():
+        value = (wtiv["specs"].get(group) or {}).get(spec)
+        if value is None:
+            raise ValueError(f"ORBIT vessel {wtiv['file']} has no {group} > {spec} for WOMBAT {key}")
+        hlv[key] = float(value)
+    # (no note key in the file: WOMBAT may reject unknown vessel keys; documented in wombat_parameters.yaml)
+    _dump_yaml(hlv, path)
 
 
 def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_costs, orbit, lib,
@@ -284,6 +347,7 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
         service_equipment.append([os.path.basename(file), number] if number > 1 else os.path.basename(file))
     for file in params.get("port_vessels", []):
         shutil.copy(os.path.join(base, file), os.path.join(lib, "vessels", os.path.basename(file)))
+    match_hlv_to_wtiv(lib, params.get("hlv_matches_orbit_wtiv"), orbit.get("wtiv"))
     port = _load_yaml(os.path.join(base, params["port"]))
     port_file = f"port_{port_km:g}km.yaml"
     port.update({"name": port_file[:-5], "site_distance": port_km,
@@ -311,7 +375,12 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
     }
     _dump_yaml(config, os.path.join(lib, "project/config", "config.yaml"))
     return lib, config, {"n_turbines": n_turbines, "hub_height_m": size["hub_height_m"], "shear": shear,
-                         "capex_usd_per_kw": wt["capex_kw"], "replacements": replacement_failures(wt)}
+                         "capex_usd_per_kw": wt["capex_kw"], "replacements": replacement_failures(wt),
+                         # ADDED 2026-12-14: ORBIT WTIV the heavy lift vessel was matched to (None: not matched)
+                         "hlv_matched_to": ((orbit.get("wtiv") or {}).get("file")
+                                            if params.get("hlv_matches_orbit_wtiv") else None),
+                         # ADDED 2026-12-14 (R13): array cable sections, to count the replaced cables
+                         "array_cables": array_cable_sections(layout, cable_prefix, params)}
 
 
 # =============================================================================
@@ -361,10 +430,39 @@ def replacement_counts(m, replacements):
     return counts
 
 
-def seed_results(m, replacements):
+def replaced_array_cables(m, array_cables):
+    """
+    ADDED 2026-12-14 (R13, decision a): completed array cable replacements of the whole farm,
+    one whole cable section (turbine to its upstream node) per replacement.
+
+    Args:
+        m: WOMBAT Metrics
+        array_cables (dict): array_cable_sections() ({"tasks", "sections"})
+
+    Returns:
+        dict: {ORBIT cable type: {"count": replacements, "km": replaced length}}
+    """
+    sections = array_cables["sections"]
+    out = {s["type"]: {"count": 0, "km": 0.0} for s in sections.values()}
+    ev = m.events
+    done = set(ev.loc[ev.action.isin(("repair complete", "maintenance complete")), "request_id"])
+    requests = ev.loc[ev.action.eq("repair request") & ev.reason.isin(array_cables["tasks"])
+                      & ev.request_id.isin(done), ["request_id", "part_id"]].drop_duplicates("request_id")
+    for part_id in requests.part_id:
+        end_node = str(part_id).split("::")[-1]
+        if end_node not in sections:
+            raise ValueError(f"Replaced array cable {part_id}: end node {end_node} is not a turbine of the layout")
+        s = sections[end_node]
+        out[s["type"]]["count"] += 1
+        out[s["type"]]["km"] += s["km"]
+    return out
+
+
+def seed_results(m, replacements, array_cables=None):
     """
     Results of one WOMBAT run (m = its Metrics, here the WOMBAT run inside WAVES):
-    key results, OpEx by category, cost per vessel, vessel hours, replacements.
+    key results, OpEx by category, cost per vessel, vessel hours, replacements and
+    (ADDED 2026-12-14, R13) replaced array cables.
     """
     out = {
         "availability_time":       float(m.time_based_availability("project", "windfarm").iloc[0, 0]),
@@ -372,13 +470,14 @@ def seed_results(m, replacements):
     }
     opex = m.opex("project", by_category=True).iloc[0].astype(float).to_dict()
     vessel_costs = m.equipment_costs("project", by_equipment=True).iloc[0].astype(float).to_dict()
-    return out, opex, vessel_costs, vessel_hours(m), replacement_counts(m, replacements)
+    cables = replaced_array_cables(m, array_cables) if array_cables else {}
+    return out, opex, vessel_costs, vessel_hours(m), replacement_counts(m, replacements), cables
 
 
 def summarize_seeds(seeds, config):
     """Means over the seeds (list of seed_results() outputs), and the spread of the key results."""
     n_seeds = len(seeds)
-    runs, opexes, vcosts, hours, repl = (list(x) for x in zip(*seeds))
+    runs, opexes, vcosts, hours, repl, cables = (list(x) for x in zip(*seeds))
     runs = pd.DataFrame(runs)
     n_years = config["end_year"] - config["start_year"] + 1
     opex = pd.DataFrame(opexes).mean()
@@ -391,6 +490,9 @@ def summarize_seeds(seeds, config):
         "vessel_costs": pd.DataFrame(vcosts).mean().to_dict(),
         "vessel_hours": (pd.concat(hours).groupby(level=0).sum() / n_seeds).to_dict(orient="index"),
         "replacements": pd.DataFrame(repl).mean().to_dict(),
+        # ADDED 2026-12-14 (R13): mean count and km of replaced array cables per cable type
+        "replaced_array_cables": {t: {k: float(np.mean([c[t][k] for c in cables])) for k in ("count", "km")}
+                                  for t in (cables[0] if cables else {})},
         "n_years":      n_years,
         "n_seeds":      n_seeds,
     }
@@ -428,6 +530,8 @@ SECTION_TITLES = {
     "VESSEL_COSTS_USD":  "VESSEL COSTS — per vessel, whole farm, lifetime (USD 2024)",
     "VESSEL_HOURS":      "VESSEL HOURS — per vessel and activity, whole farm, lifetime (h, km)",
     "REPLACEMENTS":      "REPLACEMENTS — completed per subassembly, whole farm, lifetime; thesis components x fraction",
+    "REPLACED_ARRAY_CABLES": ("REPLACED ARRAY CABLES — ADDED 2026-12-14 (R13): completed array cable replacements per "
+                              "ORBIT cable type, whole farm, lifetime; one whole section (turbine to upstream node) each"),
 }
 SEPARATOR = "# " + "=" * 73
 
@@ -447,6 +551,8 @@ def collect_results(P_MW, turbine, config, info, res, params):
                                     f"height {info['hub_height_m']:.1f} m (shear {info['shear']})"),
             "turbine_capex_usd_per_kw": info["capex_usd_per_kw"],
             "failure_data":        params["failure_data"],
+            # ADDED 2026-12-14: day rate and weather limits of the heavy lift vessel = this ORBIT WTIV
+            "heavy_lift_vessel_matched_to_orbit_wtiv": info.get("hlv_matched_to"),
         },
         "AVAILABILITY": {
             "time_based":       {"mean": key["availability_time"], **res["spread"]["availability_time"]},
@@ -457,6 +563,7 @@ def collect_results(P_MW, turbine, config, info, res, params):
         "VESSEL_HOURS": res["vessel_hours"],
         "REPLACEMENTS": {sub: {"count": n, "components": params["replacement_mapping"][sub]}
                          for sub, n in res["replacements"].items()},
+        "REPLACED_ARRAY_CABLES": res["replaced_array_cables"],
     })
 
 
