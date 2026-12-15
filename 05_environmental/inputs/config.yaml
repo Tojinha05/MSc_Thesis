@@ -41,11 +41,7 @@ IMPACT_COLUMNS:
 # =========================================================================
 
 # Source of the values below (special course, Special Course - LCA/winpact/LCA_module):
-# reference farm 748 MW (34 x 22 MW), capacity factor 0.53, 20 years.
-# The offshore and onshore substation tonnages below are for a 1,000 MW substation (user, 2026-12-10;
-# the special course used them for its 748 MW farm). The thesis farm is 1,000 MW since 2026-12-10
-# (01_inputs/other_inputs.yaml > FARM), so they match it. The capacity does not change with the
-# turbine size: the substations are not upscaled.
+# reference farm 748 MW (34 x 22 MW), capacity factor 0.53, 20 years, unless stated otherwise.
 
 # --- ARRAY CABLE MATERIAL FRACTIONS (kg material / kg cable) ---
 # Applied to every array cable size. Lengths and linear densities come from
@@ -59,39 +55,44 @@ CABLE_FRACTION_LEAD:               0.094476
 CABLE_FRACTION_STEEL:              0.500264
 CABLE_FRACTION_LIQUIDS_OTHER:      0.01585    # was CABLE_FRACTION_GLASS until 2026-12-14
 
-# --- OFFSHORE SUBSTATION MATERIALS (tonnes) ---
-OSS_STEEL_UNALLOYED_T:             10217     # 1.1 Unalloyed steel
-OSS_STEEL_HIGHLY_ALLOYED_T:        45        # 1.2 Highly alloyed steel
-OSS_CAST_IRON_T:                   2         # 1.3 Cast iron
-OSS_ALUMINIUM_T:                   87        # 2.1 Aluminium
-OSS_COPPER_T:                      136       # 3.1 Copper
-OSS_ZINC_ALLOYS_T:                 14        # 3.2 Zinc alloys
-OSS_POLYMER_T:                     56        # 4. Polymer
-OSS_ORGANIC_MATERIALS_T:           294       # 5.1 Modified organic natural materials
-OSS_CERAMIC_GLASS_T:               5         # 5.2 Ceramic/glass
-OSS_CONCRETE_T:                    0         # 5.3 Concrete
-OSS_SF6_GAS_T:                     1.952     # 5.4 SF6 gas
-OSS_ELECTRONICS_T:                 0         # 6.1 Electronics
-OSS_ELECTRICS_T:                   0         # 6.2 Electrics
-OSS_LUBRICANTS_T:                  37        # 7.1 Other fuels and auxiliary
-OSS_NOT_SPECIFIED_T:               0         # 8. Not specified
+# --- MATERIALS WITH A VOLUME PROCESS ---
+# ADDED 2026-12-15: turbine materials whose ecoinvent process is per m3 (not kg): the Materials and O&M
+# replacement leaves are converted from kg to m3 with this density (kg/m3). Manufacturing and End of
+# life stay in kg (their processes are per kg).
+#   Balsa  sawnwood, beam, hardwood, dried (u=10%), planed {RER} (user, 2026-12-15): 96.4 kg/m3 (user)
+MATERIAL_DENSITY_KG_PER_M3:
+  Balsa: 96.4
 
-# --- ONSHORE SUBSTATION MATERIALS (tonnes) ---
-ONS_STEEL_UNALLOYED_T:             550       # 1.1 Unalloyed steel
-ONS_STEEL_HIGHLY_ALLOYED_T:        11        # 1.2 Highly alloyed steel
-ONS_CAST_IRON_T:                   4         # 1.3 Cast iron
-ONS_ALUMINIUM_T:                   119       # 2.1 Aluminium
-ONS_COPPER_T:                      414       # 3.1 Copper
-ONS_ZINC_ALLOYS_T:                 0         # 3.2 Zinc alloys
-ONS_POLYMER_T:                     60        # 4. Polymer
-ONS_ORGANIC_MATERIALS_T:           350       # 5.1 Modified organic natural materials
-ONS_CERAMIC_GLASS_T:               5         # 5.2 Ceramic/glass
-ONS_CONCRETE_T:                    12000     # 5.3 Concrete
-ONS_SF6_GAS_T:                     3.528     # 5.4 SF6 gas
-ONS_ELECTRONICS_T:                 9         # 6.1 Electronics
-ONS_ELECTRICS_T:                   7         # 6.2 Electrics
-ONS_LUBRICANTS_T:                  320       # 7.1 Other fuels and auxiliary
-ONS_NOT_SPECIFIED_T:               4         # 8. Not specified
+# --- OFFSHORE AND ONSHORE SUBSTATIONS ---
+# CHANGED 2026-12-15 (user decision; thesis 6.3.12): Kröhnert et al. (2025), 740 MW farm (= the thesis
+# farm, 01_inputs/other_inputs.yaml > FARM), Table 18 (thesis): material shares of the offshore and of
+# the onshore substation (% of the substation mass; Kröhnert gives one material list per substation,
+# topside and jacket together, not split into components).
+#   Offshore: mass from ORBIT ElectricalDesign, whole farm (topside + substructure incl. piles,
+#             export_from_orbit.yaml > OFFSHORE_SUBSTATION > total_mass_t, through technical_output)
+#             x the offshore shares. Kröhnert: 6,159 t (thesis) for 740 MW.
+#   Onshore:  ONS_TOTAL_MASS_T (Kröhnert, ORBIT gives no onshore masses) x the onshore shares.
+#             Electrical equipment only: no foundations or buildings. SF6-free (no SF6).
+# The cost of both substations comes from ORBIT ElectricalDesign (06_economic). Same substations
+# for every turbine size (one 740 MW farm): they are not upscaled.
+# Was (until 2026-12-15): special course tonnages for a 1,000 MW substation (15 materials, incl.
+# SF6 and 12,000 t of onshore concrete).
+SUBSTATION_MATERIAL_SHARES:   # fraction of the substation mass (Table 18 %, / 100)
+  offshore:
+    Low-alloyed steel:  0.948
+    Oil:                0.026
+    Copper:             0.014
+    Aluminium:          0.007
+    Ceramics:           0.003
+    Other:              0.002
+  onshore:
+    Low-alloyed steel:  0.556
+    Oil:                0.232
+    Copper:             0.118
+    Aluminium:          0.057
+    Ceramics:           0.020
+    Other:              0.017
+ONS_TOTAL_MASS_T:       703     # t, onshore substation, Kröhnert et al. (2025), 740 MW (thesis 6.3.12)
 
 # --- EXPORT CABLE MATERIAL FRACTIONS (kg material / kg cable) ---
 # Applied to the export cable mass from ORBIT (number x length x linear density).

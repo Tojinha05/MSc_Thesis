@@ -24,7 +24,7 @@ from lca_engine import (
     load_ecoinvent_database, resolve_emission_factors, merge_inventories,
     calculate_impacts, aggregate_by_stage, IMPACT_COLUMNS, PROCESS_NAME_COLUMN,
 )
-from inventory_masses import build_inventory_masses, leaf_material, TURBINE_KEY
+from inventory_masses import build_inventory_masses, leaf_material, TURBINE_KEY, MATERIAL_DENSITY_KG_PER_M3
 
 
 ENV_DIR = os.path.dirname(os.path.abspath(lca_engine.__file__))      # 05_environmental/
@@ -180,13 +180,16 @@ def turbine_leaves(codes, masses):
     rows = []
     for lca_component, leaves in masses["Materials"][TURBINE_KEY].items():
         for leaf, entry in leaves.items():
+            material = leaf_material(lca_component, leaf) or ""
+            # ADDED 2026-12-15: leaves in m3 (balsa: process per m3) back to kg with their density
+            kg = MATERIAL_DENSITY_KG_PER_M3.get(material, 1.0) if entry["per_turbine"][1] == "m3" else 1.0
             rows.append({
                 "lca_component":  lca_component,
                 "leaf":           leaf,
-                "material":       leaf_material(lca_component, leaf) or "",
+                "material":       material,
                 "uid":            codes["Materials"][TURBINE_KEY][lca_component][leaf],
-                "kg_per_turbine": entry["per_turbine"][0],
-                "kg_farm":        entry["full_farm"][0],
+                "kg_per_turbine": entry["per_turbine"][0] * kg,
+                "kg_farm":        entry["full_farm"][0] * kg,
             })
     return rows
 

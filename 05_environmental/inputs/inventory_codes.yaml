@@ -36,14 +36,17 @@ Materials:
   #   Carbon fibre              market for carbon fibre reinforced plastic, injection moulded (user, 2026-12-14)
   #   Electronics               market for electronics, for control units (user, 2026-12-14)
   #   Aluminium                 market for aluminium, primary, ingot (user, 2026-12-14)
-  # Blank (null), TO FILL (user): Paint, Balsa, Electrical steel ("UUID pending"; blank since 2026-12-14,
+  #   Paint                     market for alkyd paint, white, without water, in 60% solution state (user, 2026-12-15)
+  #   Balsa                     sawnwood, beam, hardwood, dried (u=10%), planed {RER} (user, 2026-12-15): per m3,
+  #                             mass converted with 96.4 kg/m3 (config.yaml > MATERIAL_DENSITY_KG_PER_M3)
+  # Blank (null), TO FILL (user): Electrical steel ("UUID pending"; blank since 2026-12-14,
   # user; was a low-alloyed steel proxy).
   1. Wind Turbine: &turbine_materials   # anchor: reused by O&M > 2.1 Wind Turbine
     1.1 Blades (Rotor):
       1.1.1 Blades Glass fibre: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
       1.1.2 Blades Polymers: "bb0fb436-ce92-5e29-8cff-fb92661a3c8f_d585421f-a3a1-45bc-bd94-188f65865b9c"
       1.1.3 Blades Epoxy resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.1.4 Blades Balsa: null
+      1.1.4 Blades Balsa: "c072ee3c-8c20-5eda-b000-68bf8162d467_7d3727dc-44fe-4aa4-88cc-1f25c550e7d2"   # per m3 (2026-12-15)
       1.1.5 Blades Carbon fibre: "75ed5535-0d68-514f-97e0-c8c06608864c_21669f19-9df7-43b1-8a16-f509b1b25c43"
       1.1.6 Blades Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     1.2 Hub (Rotor):
@@ -72,7 +75,7 @@ Materials:
     1.9 Bedplate (Nacelle):
       1.9.1 Bedplate Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
       1.9.2 Bedplate Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.9.3 Bedplate Paint: null
+      1.9.3 Bedplate Paint: "41c0ad0a-e249-5bf8-901c-b7708e03cad0_d2aea801-6631-4070-939b-7b6d6b73bee5"
     1.11 Yaw System (Nacelle):
       1.11.1 Yaw System Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
     1.12 Misc Equipment (Nacelle):
@@ -81,7 +84,7 @@ Materials:
       1.12.3 Misc Equipment Transformer: "a34232ae-a3e8-50a0-b95d-3b24b8cc4a9e_0c7faf73-f5ea-4a3b-96ec-54d025cae6f4"
       1.12.4 Misc Equipment GFRP: "95dc65d3-d560-56b8-a09d-a77b3eba04a2_0798a5d1-6713-4c82-8ec9-c40ac2548279"
       1.12.5 Misc Equipment Electronics: "3c6be8d8-5906-5a1a-9497-ef59784b035b_245732f4-a5ce-4881-816b-a207ba8df4c8"
-      1.12.6 Misc Equipment Paint: null
+      1.12.6 Misc Equipment Paint: "41c0ad0a-e249-5bf8-901c-b7708e03cad0_d2aea801-6631-4070-939b-7b6d6b73bee5"
     1.13 Tower:
       1.13.1 Tower Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
       1.13.2 Tower Aluminium: "d8147923-08bd-52a6-9d05-1b2b807ca404_44defed2-3dc7-4d59-b3bc-23dacf1b9140"
@@ -119,43 +122,28 @@ Materials:
       3.3.4 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"   # PP/PE
       3.3.5 Bitumen: "1720353c-c2e1-5ec5-ac3e-7d28e482146a_a90f106b-8f07-43bb-8210-a4c12ade0b2c"   # ADDED 2026-12-14: market for bitumen adhesive compound, hot
 
+  # CHANGED 2026-12-15 (user decision): materials of Kröhnert et al. (2025), Table 18 (thesis 6.3.12),
+  # masses in inventory_masses.py (config.yaml > SUBSTATION_MATERIAL_SHARES). Steel, copper and
+  # aluminium: the turbine codes (low-alloyed steel hot rolled, copper (1.7.2 / 3.x.1), aluminium primary
+  # ingot (1.13.2)). Oil: market for lubricating oil (user, 2026-12-15; transformer oil proxy). Ceramics:
+  # market for ceramic tile (user, 2026-12-15). Other: TO FILL (user), blank = mass with no impact.
+  # Was (until 2026-12-15): special course leaves 4.1-4.14 / 5.1-5.14 (steel, cast iron, PE, kraft paper,
+  # vegetable oil, SF6, zinc, concrete, ...).
   4. Offshore Substation:
-    4.1 Steel: "e799a45f-5544-5285-85c2-645f48144ed7_9ba48284-0f03-4fec-800d-de77833b12f6"
+    4.1 Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     4.2 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-    4.3 Aluminium: "87defbff-5590-58f3-8f5b-4f34cc221371_aa81aad8-3eea-4eb5-b33c-97621400e199"
-    4.4 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
-    4.5 Lubricating oil: "1263754f-68c5-541d-b771-d3542fdf8c85_ea75b944-c676-4a13-85b8-2bea98f765a4"
-    4.6 Cast Iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
-    4.7 Modified organic natural materials:
-      4.7.1 Kraft paper: "016593bf-3756-578f-bae5-e46e17966a6f_8ef02d68-0b80-4c12-81ee-3dd678d2915b"
-      4.7.2 Vegetable oil methyl ester: "0a5f0e65-99d8-52d9-a702-e1eef7c00cee_4bc66efe-f91b-48e5-9a26-07e383d47e80"
-    4.8 Ceramic / glass: "2bae382b-d83d-54a4-a200-7edb5c369bfc_e9661fc2-f27f-4b41-87cc-2d55a4bee0cd"
-    4.9 SF6 Gas: "2c335833-a5df-5de2-beab-b3c6940d8ca8_ab5dcfa8-e8f9-4923-84d4-51b25a898fa1"
-    4.10 Zinc alloys: "dba221cc-aa82-5009-ba94-2fa7304ffb5f_dae5718b-c433-4bd9-9deb-eb3ffc2c889e"
-    # Blank (null) = no ecoinvent process yet: the mass is in the inventory but gets no impact
-    4.11 Concrete: null
-    4.12 Electronics: null
-    4.13 Electrics: null
-    4.14 Not specified: null
+    4.3 Aluminium: "d8147923-08bd-52a6-9d05-1b2b807ca404_44defed2-3dc7-4d59-b3bc-23dacf1b9140"
+    4.4 Oil: "1263754f-68c5-541d-b771-d3542fdf8c85_ea75b944-c676-4a13-85b8-2bea98f765a4"
+    4.5 Ceramics: "a8561fde-fb47-51fd-ba44-ed280d8f5cdc_33187006-ca03-4db5-bc5a-75a91024c3ef"
+    4.6 Other: null
 
   5. Onshore Substation:
-    5.1 Steel: "e799a45f-5544-5285-85c2-645f48144ed7_9ba48284-0f03-4fec-800d-de77833b12f6"
+    5.1 Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
     5.2 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-    5.3 Aluminium: "87defbff-5590-58f3-8f5b-4f34cc221371_aa81aad8-3eea-4eb5-b33c-97621400e199"
-    5.4 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
-    5.5 Lubricating oil: "1263754f-68c5-541d-b771-d3542fdf8c85_ea75b944-c676-4a13-85b8-2bea98f765a4"
-    5.6 Cast Iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
-    5.7 Modified organic natural materials:
-      5.7.1 Kraft paper: "016593bf-3756-578f-bae5-e46e17966a6f_8ef02d68-0b80-4c12-81ee-3dd678d2915b"
-      5.7.2 Vegetable oil methyl ester: "0a5f0e65-99d8-52d9-a702-e1eef7c00cee_4bc66efe-f91b-48e5-9a26-07e383d47e80"
-    5.8 Ceramic / glass: "2bae382b-d83d-54a4-a200-7edb5c369bfc_e9661fc2-f27f-4b41-87cc-2d55a4bee0cd"
-    5.9 SF6 Gas: "2c335833-a5df-5de2-beab-b3c6940d8ca8_ab5dcfa8-e8f9-4923-84d4-51b25a898fa1"
-    5.10 Concrete: "6e1527f2-b21d-5069-a467-87cab4498624_d4ee8f39-342b-4443-bbb9-c49b6801b5d6"
-    # Blank (null) = no ecoinvent process yet: the mass is in the inventory but gets no impact
-    5.11 Zinc alloys: null
-    5.12 Electronics: null
-    5.13 Electrics: null
-    5.14 Not specified: null
+    5.3 Aluminium: "d8147923-08bd-52a6-9d05-1b2b807ca404_44defed2-3dc7-4d59-b3bc-23dacf1b9140"
+    5.4 Oil: "1263754f-68c5-541d-b771-d3542fdf8c85_ea75b944-c676-4a13-85b8-2bea98f765a4"
+    5.5 Ceramics: "a8561fde-fb47-51fd-ba44-ed280d8f5cdc_33187006-ca03-4db5-bc5a-75a91024c3ef"
+    5.6 Other: null
 
 
 # =========================================================================
@@ -165,12 +153,14 @@ Materials:
 # replaced in O&M, substructure, substations; cables in 6 and 7). Masses: inventory_masses.py
 # > MANUFACTURING_MATERIALS. 1-7: special course codes. Added in the thesis, no process
 # chosen yet (null): 6.4, 6.5, 7.4, 7.5, 8-27 — the mass is computed, the impact is 0 until a code is set.
+# Substations (since 2026-12-15): low-alloyed steel in 1, copper 3, aluminium 13, ceramics 17, oil 20, other 22.
 Manufacturing:
   1. Steel: "910c985e-62f4-50b4-9d19-dc87af4d7a26_e2f62697-57d4-42fe-95bf-c85fd32a9cf0"
   2. Chromium Steel: "61d42ce8-5b44-58e7-bc4d-fe1195f28d79_68b4fdd4-d341-4ac5-9dbc-59eb34653dab"
   3. Copper: "ca9cfc51-da30-5466-8bb9-1fb9cfdbb798_cdb7b939-f508-49ed-80f3-b39f6137fe1c"
   4. Cast Iron: "3c435556-1652-50d6-a692-c4f6dd5af647_8aa5cd19-c1ca-49f1-8efb-c7a28f5ad71f"
-  5. Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"
+  # REMOVED 2026-12-15 (substations now Kröhnert et al. 2025, no polyethylene; cables: 6.3 / 7.3):
+  # 5. Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"
   6. Inter-array cables:
     6.1 Copper: "ca9cfc51-da30-5466-8bb9-1fb9cfdbb798_cdb7b939-f508-49ed-80f3-b39f6137fe1c"
     6.2 Steel: "224b5c29-a28e-5d0b-aab3-d51d31ef0f5f_444d81a0-13e0-41a4-8f63-e691b0133c04"
@@ -189,15 +179,13 @@ Manufacturing:
   11. Glass fibre: null                  # turbine blades
   12. Balsa: null                        # turbine blades (was 12. Foam/balsa until 2026-12-14)
   13. Aluminium: null                    # substations, tower
-  14. Zinc alloys: null                  # substations
-  15. Kraft paper: null                  # substations
-  16. Vegetable oil methyl ester: null   # substations
-  17. Ceramic / glass: null              # substations
-  18. Concrete: null                     # substations
-  19. SF6 Gas: null                      # substations
-  20. Lubricating oil: null              # substations
-  21. Electronics and electrics: null    # substations, turbine converter (Electronics)
-  22. Unspecified: null                  # substations 'Not specified' (turbine: none since 2026-12-14)
+  # CHANGED 2026-12-15 (substations: Kröhnert et al. 2025 materials): 14 Zinc alloys, 15 Kraft paper,
+  # 16 Vegetable oil methyl ester, 18 Concrete, 19 SF6 Gas removed (no longer in any part);
+  # 17 Ceramic / glass -> 17 Ceramics, 20 Lubricating oil -> 20 Oil, 22 Unspecified -> 22 Other
+  17. Ceramics: null                     # substations
+  20. Oil: null                          # substations (transformer oil)
+  21. Electronics: null                  # turbine converter (was 21. Electronics and electrics, substations too)
+  22. Other: null                        # substations 'Other' (turbine 'Unspecified': none since 2026-12-14)
   # ADDED 2026-12-14 (turbine material mix, Table B): no process chosen yet
   23. Carbon fibre: null                 # turbine blades
   24. Polymers: null                     # turbine blades (polyester, PVC and other polymers)
@@ -388,53 +376,27 @@ End of life:
     3.2 Array Cables 630mm2 (66kV): "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
     3.3 Export Cables: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
 
+  # CHANGED 2026-12-15 (Kröhnert et al. 2025 materials): treatment codes kept from the old leaves of the
+  # same material (special course: steel scrap recycling / inert landfill, aluminium landfill, waste
+  # mineral oil incineration, ceramic landfill); Other: TO FILL (user), blank.
   4. Offshore Substation:
-    4.1 Offshore Substation Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
-    4.1 Offshore Substation Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
+    4.1 Offshore Substation Low-alloyed Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+    4.1 Offshore Substation Low-alloyed Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
     4.2 Offshore Substation Copper Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
     4.2 Offshore Substation Copper Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
     4.3 Offshore Substation Aluminium Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
     4.3 Offshore Substation Aluminium Landfill: "6becb09f-11d3-5ed2-b550-2df7ee047f8c_7df87cd6-22cd-4010-ab95-b1a02917bbfe"
-    4.4 Offshore Substation Polyethylene Incineration: "9bcb58c0-0bc7-5d02-99a9-d9cd9a45212b_dae141a8-7daa-4f03-a649-b85b718ac65b"
-    4.4 Offshore Substation Polyethylene Landfill: "3fbf3862-7b53-562b-8054-b936b79df09d_7ee0ddc3-924d-4339-b9bf-7856af6a698f"
-    4.5 Offshore Substation Lubricating Oil Incineration: "2e6f04ca-475a-5507-8133-368a639596de_1b30b018-ac39-41f4-a9e0-92057eef8bb8"
-    4.6 Offshore Substation Cast Iron Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
-    4.6 Offshore Substation Cast Iron Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
-    4.7 Modified Organic Natural Materials:
-      4.7.1 Kraft Paper: "016593bf-3756-578f-bae5-e46e17966a6f_8ef02d68-0b80-4c12-81ee-3dd678d2915b"
-      4.7.2 Vegetable Oil Methyl Ester Incineration: "91474598-4716-5e54-a64a-c1e8a61f7c4b_e303fb73-b0e1-41ae-bddc-5e0e444eb3fb"
-    4.8 Offshore Substation Ceramic / Glass Landfill: "89288da2-38a6-5765-add5-8ba6e68471e4_dae141a8-7daa-4f03-a649-b85b718ac65b"
-    4.9 Offshore Substation SF6 Gas: null
-    4.10 Offshore Substation Zinc Alloys Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
-    4.10 Offshore Substation Zinc Alloys Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
-    4.11 Offshore Substation Concrete Recycling: null
-    4.11 Offshore Substation Concrete Landfill: null
-    4.12 Offshore Substation Electronics Landfill: null
-    4.13 Offshore Substation Electrics Landfill: null
-    4.14 Offshore Substation Not Specified Landfill: null
+    4.4 Offshore Substation Oil Incineration: "2e6f04ca-475a-5507-8133-368a639596de_1b30b018-ac39-41f4-a9e0-92057eef8bb8"
+    4.5 Offshore Substation Ceramics Landfill: "89288da2-38a6-5765-add5-8ba6e68471e4_dae141a8-7daa-4f03-a649-b85b718ac65b"
+    4.6 Offshore Substation Other Landfill: null
 
   5. Onshore Substation:
-    5.1 Onshore Substation Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
-    5.1 Onshore Substation Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
+    5.1 Onshore Substation Low-alloyed Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+    5.1 Onshore Substation Low-alloyed Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
     5.2 Onshore Substation Copper Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
     5.2 Onshore Substation Copper Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
     5.3 Onshore Substation Aluminium Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
     5.3 Onshore Substation Aluminium Landfill: "6becb09f-11d3-5ed2-b550-2df7ee047f8c_7df87cd6-22cd-4010-ab95-b1a02917bbfe"
-    5.4 Onshore Substation Polyethylene Incineration: "9bcb58c0-0bc7-5d02-99a9-d9cd9a45212b_dae141a8-7daa-4f03-a649-b85b718ac65b"
-    5.4 Onshore Substation Polyethylene Landfill: "3fbf3862-7b53-562b-8054-b936b79df09d_7ee0ddc3-924d-4339-b9bf-7856af6a698f"
-    5.5 Onshore Substation Lubricating Oil Incineration: "2e6f04ca-475a-5507-8133-368a639596de_1b30b018-ac39-41f4-a9e0-92057eef8bb8"
-    5.6 Onshore Substation Cast Iron Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
-    5.6 Onshore Substation Cast Iron Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
-    5.7 Modified Organic Natural Materials:
-      5.7.1 Kraft Paper: "016593bf-3756-578f-bae5-e46e17966a6f_8ef02d68-0b80-4c12-81ee-3dd678d2915b"
-      5.7.2 Vegetable Oil Methyl Ester Incineration: "91474598-4716-5e54-a64a-c1e8a61f7c4b_e303fb73-b0e1-41ae-bddc-5e0e444eb3fb"
-    5.8 Onshore Substation Ceramic / Glass Landfill: "89288da2-38a6-5765-add5-8ba6e68471e4_dae141a8-7daa-4f03-a649-b85b718ac65b"
-    5.9 Onshore Substation SF6 Gas: null
-    5.10 Onshore Substation Concrete Landfill: "d28e35a2-d499-5d9e-aa91-bac692c99661_e9f6d312-001c-435a-a668-82239a3b7511"
-    5.10 Onshore Substation Concrete Recycling: null
-    5.11 Onshore Substation Zinc Alloys Recycling: null
-    5.11 Onshore Substation Zinc Alloys Landfill: null
-    5.12 Onshore Substation Electronics Landfill: null
-    5.13 Onshore Substation Electrics Landfill: null
-    5.14 Onshore Substation Not Specified Landfill: null
-
+    5.4 Onshore Substation Oil Incineration: "2e6f04ca-475a-5507-8133-368a639596de_1b30b018-ac39-41f4-a9e0-92057eef8bb8"
+    5.5 Onshore Substation Ceramics Landfill: "89288da2-38a6-5765-add5-8ba6e68471e4_dae141a8-7daa-4f03-a649-b85b718ac65b"
+    5.6 Onshore Substation Other Landfill: null

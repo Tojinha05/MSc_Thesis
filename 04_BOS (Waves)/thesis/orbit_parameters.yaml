@@ -7,7 +7,8 @@
 #   site.depth            <- 01_inputs/other_inputs.yaml (SITE > water_depth_m)
 #   site.mean_windspeed,  <- SITE wind resource at the turbine's hub height
 #   monopile_design          (weather files, operation years): mean wind speed,
-#     weibull_shape_factor,  Weibull k and air density, used by MonopileDesign
+#     weibull_scale_factor,  Weibull C (ADDED 2026-12-15, O1: without it ORBIT uses the mean
+#     weibull_shape_factor,  wind speed as C), Weibull k and air density, used by MonopileDesign
 #     air_density
 #   plant.num_turbines    <- N_TURBINES of the main model: round(farm_capacity_MW / P)
 #   turbine               <- ORBIT 15MW_generic file, with rotor diameter, hub
@@ -130,12 +131,16 @@ scour_protection_design:
   cost_per_tonne: 40              # PLACEHOLDER (ORBIT example); USD/t, year not stated: taken as 2024 USD like ORBIT defaults
   scour_protection_depth: 1       # PLACEHOLDER (ORBIT example); m
 
+# CHANGED 2026-12-15 (user decision, ~740 MW farm): ElectricalDesign (export cables, offshore
+# substation(s) and onshore substation cost, Maness et al. 2017) replaces ExportSystemDesign +
+# OffshoreSubstationDesign. It uses export_system_design (above) and ORBIT defaults for
+# substation_design (one HVAC substation per 1,200 MW: one for the thesis farm). The plant
+# capacity it needs is set in orbit_setup.build_config (whole turbines x rated power).
 design_phases:
 - MonopileDesign
 - ScourProtectionDesign
 - ArraySystemDesign
-- ExportSystemDesign
-- OffshoreSubstationDesign
+- ElectricalDesign
 
 # --- Installation phases --------------------------------------------------------
 # Start date (mm/dd/yyyy) or [phase it waits for, fraction of that phase completed]

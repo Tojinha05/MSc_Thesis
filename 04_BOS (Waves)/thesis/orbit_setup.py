@@ -17,6 +17,9 @@
 # thesis_vessels_by_size, files in thesis/orbit_library/vessels/: brave_tern, wind_ally), vessel
 # files read here (load_vessel) and passed to ORBIT as their contents, and vessel_checks (warning
 # when a vessel cannot do its jobs in theory) -> export_from_orbit.yaml > VESSELS.
+# CHANGED 2026-12-15 (user decision, ~740 MW farm): export cables and offshore substation from ORBIT's
+# ElectricalDesign (was ExportSystemDesign + OffshoreSubstationDesign); it also gives the onshore
+# substation cost. Offshore substation masses -> export_from_orbit.yaml > OFFSHORE_SUBSTATION (LCA).
 # ORBIT installed: pip install -e "04_BOS (Waves)/ORBIT"
 # =============================================================================
 
@@ -106,13 +109,15 @@ def _load_yaml(path):
 
 def hub_wind(hub_height_m):
     """
-    Mean wind speed, Weibull k and air density at hub height, from
+    Mean wind speed, Weibull scale C and shape k and air density at hub height, from
     01_inputs/other_inputs.yaml > SITE (wind resource of the weather, operation years).
+    ADDED 2026-12-15 (O1): Weibull scale C (C = mean / Gamma(1 + 1/k), wind_resource.weibull_scale).
     """
     cfp = up.upscaling.capacity_factor_package()
     site = cfp.load_site()
     wind = cfp.hub_height_wind(site, hub_height_m)
-    return {"mean_speed_m_s": wind["mean_speed"], "weibull_k": wind["k"], "air_density_kg_m3": site.air_density}
+    return {"mean_speed_m_s": wind["mean_speed"], "weibull_c_m_s": wind["C"], "weibull_k": wind["k"],
+            "air_density_kg_m3": site.air_density}
 
 
 def load_thesis_inputs(turbine, inputs):
@@ -259,7 +264,11 @@ def build_config(thesis):
         _set_path(config, VESSEL_ROLES[agent]["path"], load_vessel(name))
     config["site"]["depth"] = thesis["water_depth_m"]
     config["site"]["mean_windspeed"] = thesis["hub_wind"]["mean_speed_m_s"]
+    # FIXED 2026-12-15 (O1): the Weibull scale is passed too. Without it ORBIT's MonopileDesign
+    # (calculate_50year_extreme_ws) uses the mean wind speed as the scale, ~13 % too low for
+    # k = 2.19, so the 50-year extreme wind (and the monopile) came out too small.
     config.setdefault("monopile_design", {}).update({
+        "weibull_scale_factor": thesis["hub_wind"]["weibull_c_m_s"],
         "weibull_shape_factor": thesis["hub_wind"]["weibull_k"],
         "air_density":          thesis["hub_wind"]["air_density_kg_m3"],
     })
@@ -268,6 +277,9 @@ def build_config(thesis):
     config["install_phases"] = {k: tuple(v) if isinstance(v, list) else v
                                 for k, v in config["install_phases"].items()}
     config["turbine"] = build_turbine(thesis, settings["blade_stack_height"])
+    # ADDED 2026-12-15: ElectricalDesign needs the plant capacity (MW) = whole turbines x rated power
+    # (the same product ORBIT's ProjectManager checks, so no mismatch)
+    config["plant"]["capacity"] = thesis["n_turbines"] * config["turbine"]["turbine_rating"]
     return config
 
 
@@ -435,8 +447,8 @@ def array_cable_results(project):
 
 
 def export_cable_results(project, config):
-    """Export cables: one cable type, number of cables and length."""
-    design = project.phases["ExportSystemDesign"]
+    """Export cables: one cable type, number of cables and length (ElectricalDesign since 2026-12-15)."""
+    design = project.phases["ElectricalDesign"]
     res = project.design_results["export_system"]["cable"]
     out = project.detailed_outputs
     name = config["export_system_design"]["cables"]
@@ -496,13 +508,62 @@ def installation_results(project):
     }
 
 
-def cost_results(project, config):
+def offshore_substation_results(project):
+    """
+    ADDED 2026-12-15 (user decision): offshore substation(s) designed by ORBIT's ElectricalDesign
+    (Maness et al. 2017): number, and per substation the topside (3.85 x MPT rating x number of
+    MPTs / substations + 285 t) and substructure (0.4 x topside + piles 8 x (0.4 x topside)^0.5574 t)
+    masses. total_mass_t (whole farm, topside + substructure) is split into materials in the LCA
+    with the Kröhnert et al. (2025) shares (05_environmental/inputs/config.yaml >
+    SUBSTATION_MATERIAL_SHARES): Kröhnert gives one material list per substation (topside and
+    jacket together, also scaled with Maness et al. 2017), not split into topside / substructure.
+    """
+    design = project.phases["ElectricalDesign"]
+    n = int(design.num_substations)
+    return {
+        "num_substations":          n,
+        "num_mpt":                  int(design.num_mpt),
+        "mpt_rating_MVA":           float(design.mpt_rating),
+        "topside_mass_t":           float(design.topside_mass),        # per substation
+        "substructure_mass_t":      float(design.substructure_mass),   # per substation, piles included
+        "total_mass_t":             n * float(design.topside_mass + design.substructure_mass),
+        "plant_capacity_MW":        float(design._plant_capacity),
+    }
+
+
+def onshore_substation_cost(project):
+    """
+    CHANGED 2026-12-15 (user decision): onshore substation cost (USD, ORBIT defaults = 2024 USD) from
+    the ElectricalDesign of this ORBIT run (ProjectManager capex "Onshore Substation";
+    ElectricalDesign.calc_onshore_cost: converter (0 for HVAC), switchgear per export cable,
+    construction, reactive compensation incl. shunt reactors, main power transformer). Was
+    (until 2026-12-15) a separate ElectricalDesign run for a 1,000 MW target farm.
+    ORBIT counts the main power transformer cost onshore with the offshore MPT unit cost.
+    The LCA uses the literature mass for the onshore substation (Kröhnert et al. 2025, 740 MW:
+    05_environmental/inputs/config.yaml > ONS_TOTAL_MASS_T): ORBIT gives no onshore masses.
+
+    Returns:
+        dict: {cost item: USD, "total": USD}
+    """
+    out = project.phases["ElectricalDesign"].detailed_output
+    return {
+        "converter":    out["onshore_converter_cost"],
+        "switchgear":   out["onshore_switchgear_cost"],
+        "construction": out["onshore_construction_cost"],
+        "compensation": out["onshore_compensation_cost"],   # includes the shunt reactors
+        "mpt":          out["onshore_mpt_cost"],
+        "total":        project.capex_breakdown["Onshore Substation"],
+    }
+
+
+def cost_results(project, config, thesis):
     """
     ORBIT CAPEX in USD, whole farm (ORBIT default costs, documented as 2024 USD):
     procurement of the substructure, scour protection, array and export cables
     and offshore substation, and installation per ORBIT phase (vessel day rates
-    x days + mobilization). Not exported: turbine (thesis has its own costs),
-    onshore substation (not computed here), soft and project costs.
+    x days + mobilization); onshore substation (ADDED 2026-12-15) from the ElectricalDesign
+    of this run (onshore_substation_cost). Not exported: turbine (thesis
+    has its own costs), soft and project costs.
     """
     out = project.detailed_outputs
     capex = project.capex_breakdown
@@ -521,6 +582,7 @@ def cost_results(project, config):
         "array_system":        capex["Array System"],
         "export_system":       capex["Export System"],
         "offshore_substation": capex["Offshore Substation"],
+        "onshore_substation":  onshore_substation_cost(project),   # ADDED 2026-12-15
         "installation":        installation,
     }
 
@@ -689,6 +751,7 @@ def collect_results(project, config, thesis, settings):
             "upscaled_turbine_id": thesis["turbine_id"],
             "n_turbines_orbit":    n_orbit,
             "mean_windspeed_hub_m_s": config["site"]["mean_windspeed"],
+            "weibull_c_m_s":       config["monopile_design"]["weibull_scale_factor"],   # ADDED 2026-12-15 (O1)
             "weibull_k":           config["monopile_design"]["weibull_shape_factor"],
             "weather":             (thesis["weather_file"] if settings["weather"].get("include")
                                     else "none (no weather delays)"),
@@ -697,12 +760,13 @@ def collect_results(project, config, thesis, settings):
         "COMPONENTS":          component_masses(project),
         "ARRAY_CABLES":        array_cable_results(project),
         "EXPORT_CABLES":       export_cable_results(project, config),
+        "OFFSHORE_SUBSTATION": offshore_substation_results(project),   # ADDED 2026-12-15
         "TRANSPORT": {
             "distance_port_to_site_km": config["site"]["distance"],
         },
         "INSTALLATION":        installation_results(project),
         "VESSELS":             vessel_checks(project, config, thesis),   # ADDED 2026-12-14
-        "COSTS_USD":           cost_results(project, config),
+        "COSTS_USD":           cost_results(project, config, thesis),
     })
 
 
@@ -739,10 +803,11 @@ SECTION_TITLES = {
     "COMPONENTS":    "COMPONENTS — substructure steel and scour protection rock (kg per turbine)",
     "ARRAY_CABLES":  "ARRAY CABLES — layout, length (km) and mass (t) per cable type, whole farm",
     "EXPORT_CABLES": "EXPORT CABLES — number, length (km) and mass (t), whole farm",
+    "OFFSHORE_SUBSTATION": "OFFSHORE SUBSTATION — ElectricalDesign: number, masses (t) per substation and whole farm",
     "TRANSPORT":     "TRANSPORT — installation port -> site distance (km)",
     "INSTALLATION":  "INSTALLATION — dates (counted back from the start of operation), vessel hours per phase and vessel, whole farm",
     "VESSELS":       "VESSELS — file, day rate and checks per vessel: can it do its jobs in theory? (warning only, ORBIT ran anyway)",
-    "COSTS_USD":     "COSTS — ORBIT CAPEX (USD, ORBIT defaults = 2024 USD), whole farm",
+    "COSTS_USD":     "COSTS — ORBIT CAPEX (USD, ORBIT defaults = 2024 USD), whole farm; onshore substation: ElectricalDesign of this run",
 }
 SEPARATOR = "# " + "=" * 73
 

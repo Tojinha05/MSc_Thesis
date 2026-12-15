@@ -17,8 +17,8 @@
 # are listed in not_costed_table().
 #
 # Farm CAPEX (section 4) = turbines + ORBIT balance of plant and installation
-# (technical_output, 2024 USD x unit_costs.yaml > usd_2024_to_eur_2025) + onshore substation
-# (ORBIT's commented BNEF formula: USD/MW x farm MW; decision 2026-12-10) + decommissioning
+# (technical_output, 2024 USD x unit_costs.yaml > usd_2024_to_eur_2025; onshore substation included:
+# ORBIT ElectricalDesign of the farm, CHANGED 2026-12-15, was the BNEF rate) + decommissioning
 # (mirror of the installation: the same cost per phase; decision 2026-12-09).
 # OPEX (section 4) = WOMBAT OpEx per year (technical_output, 2024 USD x the same factor).
 # LCOE (section 5) = (CAPEX x fixed_charge_rate + OPEX per year) / net energy per year.
@@ -196,13 +196,15 @@ def farm_capex_table(tech, costs):
     """
     Farm CAPEX in EUR 2025, one row per item: turbines (cost_table()), ORBIT
     balance of plant, ORBIT installation per phase (2024 USD x usd_2024_to_eur_2025)
-    onshore substation (unit_costs.yaml > onshore_substation_usd_per_mw x farm MW, 2024 USD)
+    (onshore substation included: ORBIT ElectricalDesign of the farm, CHANGED 2026-12-15)
     and decommissioning = a mirror of the installation (the same cost per phase).
     LIMITATION: the decommissioning cost is counted like the other CAPEX (no discounting
     of a cost paid after 20 years), so in the LCOE it is on the high side.
-    LIMITATION (R3, accepted 2026-12-10): the onshore substation cost is ORBIT's commented-out
-    BNEF rate (0.165 M USD/MW), one cost per MW, not a design (see unit_costs.yaml); it is not
-    decommissioned (decommissioning mirrors the ORBIT offshore installation phases only).
+    Onshore substation (CHANGED 2026-12-15, user decision): ORBIT's ElectricalDesign of the farm
+    (04_BOS (Waves)/thesis/orbit_setup.py > onshore_substation_cost); the LCA uses the Kröhnert et al.
+    (2025) 740 MW mass (ORBIT gives no onshore masses). It is not decommissioned (decommissioning
+    mirrors the ORBIT offshore installation phases only).
+    (Until 2026-12-15, R3: ORBIT's commented-out BNEF rate, 0.165 M USD/MW x farm MW.)
     Soft and project costs: not included.
 
     Returns:
@@ -216,10 +218,8 @@ def farm_capex_table(tech, costs):
                           ("Decommissioning (mirror of installation)", "INSTALLATION_CAPEX_USD")):
         for item, usd in tech.get(key, {}).items():
             rows.append({"category": category, "item": item, "cost_usd_2024": usd, "cost_eur": usd * fx})
-        if key == "BOP_CAPEX_USD":   # onshore substation: after the ORBIT balance of plant
-            usd = costs["onshore_substation_usd_per_mw"] * tech["TOTAL_FARM_SIZE_MW"]
-            rows.append({"category": "Onshore substation (ORBIT/BNEF formula)", "item": "Onshore substation",
-                         "cost_usd_2024": usd, "cost_eur": usd * fx})
+        # CHANGED 2026-12-15: the onshore substation is in BOP_CAPEX_USD (ORBIT ElectricalDesign);
+        # the BNEF rate (unit_costs.yaml > onshore_substation_usd_per_mw) is no longer used
     df = pd.DataFrame(rows)
     df.insert(0, "P_MW", P_MW)
     return df[CAPEX_COLUMNS]

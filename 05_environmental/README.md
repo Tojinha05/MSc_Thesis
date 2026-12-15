@@ -17,7 +17,7 @@ installation and decommissioning fuel and end of life; no substructure, cables, 
 | **Materials** | Turbine | upscaling (`COMPONENT_MATERIALS_KG`) |
 | | Substructure (monopile, transition piece) | ORBIT |
 | | Array cables (185 and 630 mm², 66 kV), export cables | ORBIT length / mass × material fractions (`config.yaml`) |
-| | Offshore and onshore substation | special course tonnages (`config.yaml`), sized for 1,000 MW = the thesis farm, not upscaled |
+| | Offshore and onshore substation | Kröhnert et al. (2025), 740 MW = the thesis farm, Table 18 material shares (`config.yaml > SUBSTATION_MATERIAL_SHARES`): offshore × ORBIT `ElectricalDesign` mass (topside + substructure), onshore × 703 t (literature; electrical equipment only, SF6-free). Not upscaled. Other: no code yet (CHANGED 2026-12-15) |
 | **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days (operating, transit port ↔ site, delay; mobilization = a cost, no fuel since 2026-12-14) × fuel rate of that time (`01_inputs/other_inputs.yaml`: per vessel file; Brave Tern / Wind Ally per activity since 2026-12-14, the rest placeholders) × 42.7 MJ/kg |
 | **Operation and Maintenance** | Vessel fuel per WOMBAT vessel type; material replacements | WOMBAT vessel hours × fuel rate; turbine parts replaced (WOMBAT replacements × `replacement_mapping`); array cable sections replaced (ADDED 2026-12-14, R13: one whole section per WOMBAT "array cable replacement", same kg/m and materials as installed; also counted in Manufacturing and End of life) |
 
@@ -61,7 +61,7 @@ masses are **built from `inventory_codes.yaml`**, so both trees always have the 
 |---|---|
 | `03_intermediate_results/technical_output_<P>MW.py` | One per target power, **generated** by `07_run_model/run_upscaled_parameters.py` from the upscaled turbines, the ORBIT results and `01_inputs/other_inputs.yaml` (also read by `06_economic/`). Turbine: `COMPONENT_MASSES_KG`, `COMPONENT_MATERIALS_KG`. From ORBIT: `SUBSTRUCTURE_*_STEEL_T`, `ARRAY_CABLE_<size>MM2_LENGTH_KM`, `CABLE_KGM_<size>MM2`, `EXPORT_CABLE_MASS_T`, `INSTALLATION_DAYS`; plus `INSTALLATION_VESSEL_FUEL_T_PER_DAY`. Do not edit by hand. |
 | `inputs/inventory_codes.yaml` | Leaf → ecoinvent UID, for Materials (all parts), Transport and Installation. |
-| `inputs/config.yaml` | Ecoinvent file settings, `IMPACT_COLUMNS`, cable material fractions, offshore and onshore substation tonnages, fuel energy content and the vessel time counted for installation fuel. |
+| `inputs/config.yaml` | Ecoinvent file settings, `IMPACT_COLUMNS`, cable material fractions, offshore and onshore substation material shares and onshore mass (Kröhnert et al. 2025), fuel energy content and the vessel time counted for installation fuel. |
 | `inventory_masses.py` | Leaf → quantity, `build_inventory_masses(tech)` so `07_run_model/` can run several turbine sizes. |
 | `lca_engine.py` | Calculation. **Unchanged** from the original module. |
 | `lca_analysis.ipynb` | Single-size analysis (15 MW); every available life stage is ticked by default. |
@@ -186,7 +186,9 @@ matching the exact method / category / indicator / unit strings in the ecoinvent
 - Literature fuel rates for the installation vessels other than the WTIVs (placeholders in
   `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`; Brave Tern and Wind Ally
   have sourced rates per activity since 2026-12-14).
-- Turbine and cable UIDs still blank (2026-12-14): Paint, Balsa, Electrical steel ("UUID pending"),
-  cable Liquids/other.
+- Turbine and cable UIDs still blank (2026-12-15): Electrical steel ("UUID pending"),
+  cable Liquids/other. (Balsa filled 2026-12-15: sawnwood per m3, 96.4 kg/m3.)
+- Substation UIDs blank (2026-12-15, Kröhnert et al. 2025 materials): Other (Materials 4.6 / 5.6) and
+  Other Landfill (End of life 4.6 / 5.6). Oil (lubricating oil) and Ceramics (ceramic tile) filled 2026-12-15.
 - Scour protection rock: End of life leaves added 2026-12-14 (R10) with blank codes and a blank
   factor (`config.yaml > EOL_FACTORS > 14`): fill both for the rock to have an end of life impact.

@@ -16,7 +16,11 @@ Input: `03_intermediate_results/technical_output_<P>MW.py`, one per target power
 
 Components without a unit cost are not costed; `not_costed_table()` lists them.
 
-**Onshore substation:** 0.165 M USD per MW x farm MW (ORBIT's commented-out BNEF formula,
-`unit_costs.yaml > onshore_substation_usd_per_mw`). Limitation: one cost per MW, not a design.
+**Onshore substation (CHANGED 2026-12-15):** ORBIT's `ElectricalDesign` onshore costs (converter,
+switchgear, construction, reactive compensation, main power transformer) of the farm (same ORBIT run
+as the export cables and offshore substation), in the ORBIT balance of plant
+(`export_from_orbit.yaml > COSTS_USD > onshore_substation`). The LCA uses the Kröhnert et al. (2025)
+740 MW onshore substation mass (ORBIT gives no onshore masses). (Until 2026-12-15: ORBIT's
+commented-out BNEF rate, 0.165 M USD/MW.)
 
 **Not included yet:** ORBIT soft and project costs.

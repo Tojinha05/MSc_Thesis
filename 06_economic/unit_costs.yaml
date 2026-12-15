@@ -61,7 +61,10 @@ usd_2024_to_eur_2025: 0.9193   # US CPI-U 2025/2024 (322.18/313.69) / ECB 2025 a
 # the substation (no link to its voltage, transformers or the LCA masses of 5. Onshore Substation);
 # price year not stated in ORBIT, taken as 2024 USD. Switchyard and other onshore costs of the same
 # ORBIT formula stay out (also commented out there); only the 3 km onshore line is costed by ORBIT.
-onshore_substation_usd_per_mw: 165000
+# NOT USED since 2026-12-15 (user decision): the onshore substation cost comes from ORBIT's ElectricalDesign
+# of the farm (export_from_orbit.yaml > COSTS_USD > onshore_substation; 04_BOS (Waves)/thesis/orbit_setup.py
+# > onshore_substation_cost). Kept for reference.
+# onshore_substation_usd_per_mw: 165000
 
 # LCOE = (CAPEX x fixed charge rate + OPEX per year) / net energy per year
 fixed_charge_rate: 0.0582   # PLACEHOLDER: NREL 2021 Cost of Wind Energy Review (same as the WAVES default)

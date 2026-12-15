@@ -11,7 +11,8 @@
 # on (life_stage, component_name).
 #
 # Life stages run: Materials (turbine; substructure and cables from ORBIT through
-# technical_output; offshore and onshore substations from config.yaml), Manufacturing
+# technical_output; offshore and onshore substations: Kröhnert et al. (2025) shares in config.yaml x
+# ORBIT offshore mass / literature onshore mass, CHANGED 2026-12-15), Manufacturing
 # (processing of the materials, grouped by material; turbine parts and array cables replaced
 # in O&M included), Installation (ORBIT vessel days, transit included, x fuel rate), Operation
 # and Maintenance (WOMBAT: vessel fuel, turbine materials replaced and, ADDED 2026-12-14 (R13),
@@ -79,36 +80,16 @@ CABLE_FRACTION_POLYETHYLENE    = _cfg["CABLE_FRACTION_POLYETHYLENE"]
 CABLE_FRACTION_LEAD            = _cfg["CABLE_FRACTION_LEAD"]
 CABLE_FRACTION_STEEL           = _cfg["CABLE_FRACTION_STEEL"]
 CABLE_FRACTION_LIQUIDS_OTHER   = _cfg["CABLE_FRACTION_LIQUIDS_OTHER"]   # was CABLE_FRACTION_GLASS until 2026-12-14
-OSS_STEEL_UNALLOYED_T          = _cfg["OSS_STEEL_UNALLOYED_T"]
-OSS_STEEL_HIGHLY_ALLOYED_T     = _cfg["OSS_STEEL_HIGHLY_ALLOYED_T"]
-OSS_CAST_IRON_T                = _cfg["OSS_CAST_IRON_T"]
-OSS_ALUMINIUM_T                = _cfg["OSS_ALUMINIUM_T"]
-OSS_COPPER_T                   = _cfg["OSS_COPPER_T"]
-OSS_ZINC_ALLOYS_T              = _cfg["OSS_ZINC_ALLOYS_T"]
-OSS_POLYMER_T                  = _cfg["OSS_POLYMER_T"]
-OSS_ORGANIC_MATERIALS_T        = _cfg["OSS_ORGANIC_MATERIALS_T"]
-OSS_CERAMIC_GLASS_T            = _cfg["OSS_CERAMIC_GLASS_T"]
-OSS_CONCRETE_T                 = _cfg["OSS_CONCRETE_T"]
-OSS_SF6_GAS_T                  = _cfg["OSS_SF6_GAS_T"]
-OSS_ELECTRONICS_T              = _cfg["OSS_ELECTRONICS_T"]
-OSS_ELECTRICS_T                = _cfg["OSS_ELECTRICS_T"]
-OSS_NOT_SPECIFIED_T            = _cfg["OSS_NOT_SPECIFIED_T"]
-OSS_LUBRICANTS_T               = _cfg["OSS_LUBRICANTS_T"]
-ONS_STEEL_UNALLOYED_T          = _cfg["ONS_STEEL_UNALLOYED_T"]
-ONS_STEEL_HIGHLY_ALLOYED_T     = _cfg["ONS_STEEL_HIGHLY_ALLOYED_T"]
-ONS_CAST_IRON_T                = _cfg["ONS_CAST_IRON_T"]
-ONS_ALUMINIUM_T                = _cfg["ONS_ALUMINIUM_T"]
-ONS_COPPER_T                   = _cfg["ONS_COPPER_T"]
-ONS_ZINC_ALLOYS_T              = _cfg["ONS_ZINC_ALLOYS_T"]
-ONS_POLYMER_T                  = _cfg["ONS_POLYMER_T"]
-ONS_ORGANIC_MATERIALS_T        = _cfg["ONS_ORGANIC_MATERIALS_T"]
-ONS_CERAMIC_GLASS_T            = _cfg["ONS_CERAMIC_GLASS_T"]
-ONS_CONCRETE_T                 = _cfg["ONS_CONCRETE_T"]
-ONS_SF6_GAS_T                  = _cfg["ONS_SF6_GAS_T"]
-ONS_ELECTRONICS_T              = _cfg["ONS_ELECTRONICS_T"]
-ONS_ELECTRICS_T                = _cfg["ONS_ELECTRICS_T"]
-ONS_NOT_SPECIFIED_T            = _cfg["ONS_NOT_SPECIFIED_T"]
-ONS_LUBRICANTS_T               = _cfg["ONS_LUBRICANTS_T"]
+# CHANGED 2026-12-15 (user decision): substations from Kröhnert et al. (2025), 740 MW: material shares
+# (offshore: x ORBIT mass from technical_output; onshore: x ONS_TOTAL_MASS_T). Was: OSS_* / ONS_*
+# special course tonnages (1,000 MW).
+SUBSTATION_MATERIAL_SHARES     = _cfg["SUBSTATION_MATERIAL_SHARES"]
+# ADDED 2026-12-15: turbine materials with an ecoinvent process per m3 (kg -> m3 with this density)
+MATERIAL_DENSITY_KG_PER_M3     = _cfg.get("MATERIAL_DENSITY_KG_PER_M3") or {}
+ONS_TOTAL_MASS_T               = _cfg["ONS_TOTAL_MASS_T"]
+# Substation material of each Materials leaf "<code> <material>" (same names in inventory_codes.yaml)
+SUBSTATION_LEAVES = {"Low-alloyed steel": "1", "Copper": "2", "Aluminium": "3",
+                     "Oil": "4", "Ceramics": "5", "Other": "6"}
 EXPORT_CABLE_FRACTIONS         = _cfg["EXPORT_CABLE_FRACTIONS"]
 # O&M vessel fuel: density and which WOMBAT activities burn fuel (rates from technical_output)
 FUEL_DENSITY_KG_PER_L          = _cfg["FUEL_DENSITY_KG_PER_L"]
@@ -130,9 +111,8 @@ OM_FUEL_LEAVES = {
 # Unit conversion factor
 TON_TO_KG = 1000
 
-# Split factors for non-turbine components (unchanged from v0)
-ORGANIC_KRAFT_PAPER_FRACTION   = 0.91
-ORGANIC_VEGETAL_OIL_FRACTION   = 0.09
+# (REMOVED 2026-12-15: ORGANIC_KRAFT_PAPER_FRACTION 0.91 / ORGANIC_VEGETAL_OIL_FRACTION 0.09, split of the
+#  special course substation organic materials; the Kröhnert et al. (2025) substations have none)
 # DISABLED for now: export cables come from ORBIT (number of cables and length)
 # N_EXPORT_CABLES                = 4
 
@@ -245,6 +225,8 @@ def build_inventory_masses(tech):
     CABLE_KGM_185MM2                = tech["CABLE_KGM_185MM2"]
     CABLE_KGM_630MM2                = tech["CABLE_KGM_630MM2"]
     EXPORT_CABLE_MASS_T             = tech["EXPORT_CABLE_MASS_T"]
+    # ADDED 2026-12-15: offshore substation(s), whole farm, t (ORBIT ElectricalDesign: topside + substructure)
+    OSS_TOTAL_MASS_T                = tech["OSS_TOTAL_MASS_T"]
     # ADDED 2026-12-14 (R13): array cable km replaced in O&M (WOMBAT, one whole section per
     # replacement), whole farm, lifetime; 0 in technical outputs written before this addition
     OM_REPLACED_ARRAY_CABLE_185MM2_KM = tech.get("OM_REPLACED_ARRAY_CABLE_185MM2_KM", 0.0)
@@ -325,6 +307,11 @@ def build_inventory_masses(tech):
     _om_per_turbine = {c: {m: kg / N_TURBINES for m, kg in mats.items()}
                        for c, mats in OM_REPLACED_MATERIALS_KG.items()}
     _om_used = set()
+
+    def _substation_leaf(total_t, share):
+        """ADDED 2026-12-15: whole-farm substation material = substation mass (t) x share; no per_turbine (R6)."""
+        kg = total_t * share * TON_TO_KG
+        return {"per_turbine": (None, "kg"), "full_farm": (kg, "kg"), "per_FU": (kg * FU_FACTOR, "kg")}
 
 
     # =========================================================================
@@ -455,165 +442,16 @@ def build_inventory_masses(tech):
                 },
             },
         },
+        # CHANGED 2026-12-15 (user decision): Kröhnert et al. (2025), 740 MW, Table 18 shares
+        # (config.yaml > SUBSTATION_MATERIAL_SHARES) x substation mass: offshore = ORBIT ElectricalDesign
+        # (OSS_TOTAL_MASS_T, whole farm), onshore = ONS_TOTAL_MASS_T (Kröhnert). Leaves "<n>.<i> <material>".
         "4. Offshore Substation": {
-            "4.1 Steel": {
-                "per_turbine": (None,                                                                    "kg"),
-                "full_farm":   ((OSS_STEEL_UNALLOYED_T + OSS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG,            "kg"),
-                "per_FU":      ((OSS_STEEL_UNALLOYED_T + OSS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "4.2 Copper": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_COPPER_T * TON_TO_KG,            "kg"),
-                "per_FU":      (OSS_COPPER_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "4.3 Aluminium": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_ALUMINIUM_T * TON_TO_KG,         "kg"),
-                "per_FU":      (OSS_ALUMINIUM_T * TON_TO_KG * FU_FACTOR,   "kg"),
-            },
-            "4.4 Polyethylene": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_POLYMER_T * TON_TO_KG,           "kg"),
-                "per_FU":      (OSS_POLYMER_T * TON_TO_KG * FU_FACTOR,     "kg"),
-            },
-            "4.5 Lubricating oil": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_LUBRICANTS_T * TON_TO_KG,        "kg"),
-                "per_FU":      (OSS_LUBRICANTS_T * TON_TO_KG * FU_FACTOR,  "kg"),
-            },
-            "4.6 Cast Iron": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_CAST_IRON_T * TON_TO_KG,         "kg"),
-                "per_FU":      (OSS_CAST_IRON_T * TON_TO_KG * FU_FACTOR,   "kg"),
-            },
-            "4.7 Modified organic natural materials": {
-                "4.7.1 Kraft paper": {
-                    "per_turbine": (None,                                                                                   "kg"),
-                    "full_farm":   (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION,                    "kg"),
-                    "per_FU":      (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION * FU_FACTOR,        "kg"),
-                },
-                "4.7.2 Vegetable oil methyl ester": {
-                    "per_turbine": (None,                                                                                   "kg"),
-                    "full_farm":   (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION,                    "kg"),
-                    "per_FU":      (OSS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION * FU_FACTOR,        "kg"),
-                },
-            },
-            "4.8 Ceramic / glass": {
-                "per_turbine": (None,                                "kg"),
-                "full_farm":   (OSS_CERAMIC_GLASS_T * TON_TO_KG,         "kg"),
-                "per_FU":      (OSS_CERAMIC_GLASS_T * TON_TO_KG * FU_FACTOR,   "kg"),
-            },
-            "4.9 SF6 Gas": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_SF6_GAS_T * TON_TO_KG,           "kg"),
-                "per_FU":      (OSS_SF6_GAS_T * TON_TO_KG * FU_FACTOR,     "kg"),
-            },
-            "4.10 Zinc alloys": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_ZINC_ALLOYS_T * TON_TO_KG,       "kg"),
-                "per_FU":      (OSS_ZINC_ALLOYS_T * TON_TO_KG * FU_FACTOR, "kg"),
-            },
-            # No ecoinvent process yet (null code in inventory_codes.yaml)
-            "4.11 Concrete": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_CONCRETE_T * TON_TO_KG,            "kg"),
-                "per_FU":      (OSS_CONCRETE_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "4.12 Electronics": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_ELECTRONICS_T * TON_TO_KG,            "kg"),
-                "per_FU":      (OSS_ELECTRONICS_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "4.13 Electrics": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_ELECTRICS_T * TON_TO_KG,            "kg"),
-                "per_FU":      (OSS_ELECTRICS_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "4.14 Not specified": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (OSS_NOT_SPECIFIED_T * TON_TO_KG,            "kg"),
-                "per_FU":      (OSS_NOT_SPECIFIED_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
+            f"4.{i} {m}": _substation_leaf(OSS_TOTAL_MASS_T, SUBSTATION_MATERIAL_SHARES["offshore"][m])
+            for m, i in SUBSTATION_LEAVES.items()
         },
         "5. Onshore Substation": {
-            "5.1 Steel": {
-                "per_turbine": (None,                                                                    "kg"),
-                "full_farm":   ((ONS_STEEL_UNALLOYED_T + ONS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG,            "kg"),
-                "per_FU":      ((ONS_STEEL_UNALLOYED_T + ONS_STEEL_HIGHLY_ALLOYED_T) * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "5.2 Copper": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_COPPER_T * TON_TO_KG,            "kg"),
-                "per_FU":      (ONS_COPPER_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "5.3 Aluminium": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_ALUMINIUM_T * TON_TO_KG,         "kg"),
-                "per_FU":      (ONS_ALUMINIUM_T * TON_TO_KG * FU_FACTOR,   "kg"),
-            },
-            "5.4 Polyethylene": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_POLYMER_T * TON_TO_KG,           "kg"),
-                "per_FU":      (ONS_POLYMER_T * TON_TO_KG * FU_FACTOR,     "kg"),
-            },
-            "5.5 Lubricating oil": {
-                "per_turbine": (None,                                        "kg"),
-                "full_farm":   (ONS_LUBRICANTS_T * TON_TO_KG,               "kg"),
-                "per_FU":      (ONS_LUBRICANTS_T * TON_TO_KG * FU_FACTOR,   "kg"),
-            },
-            "5.6 Cast Iron": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_CAST_IRON_T * TON_TO_KG,         "kg"),
-                "per_FU":      (ONS_CAST_IRON_T * TON_TO_KG * FU_FACTOR,   "kg"),
-            },
-            "5.7 Modified organic natural materials": {
-                "5.7.1 Kraft paper": {
-                    "per_turbine": (None,                                                                                   "kg"),
-                    "full_farm":   (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION,                    "kg"),
-                    "per_FU":      (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_KRAFT_PAPER_FRACTION * FU_FACTOR,        "kg"),
-                },
-                "5.7.2 Vegetable oil methyl ester": {
-                    "per_turbine": (None,                                                                                   "kg"),
-                    "full_farm":   (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION,                    "kg"),
-                    "per_FU":      (ONS_ORGANIC_MATERIALS_T * TON_TO_KG * ORGANIC_VEGETAL_OIL_FRACTION * FU_FACTOR,        "kg"),
-                },
-            },
-            "5.8 Ceramic / glass": {
-                "per_turbine": (None,                                "kg"),
-                "full_farm":   (ONS_CERAMIC_GLASS_T * TON_TO_KG,         "kg"),
-                "per_FU":      (ONS_CERAMIC_GLASS_T * TON_TO_KG * FU_FACTOR,   "kg"),
-            },
-            "5.9 SF6 Gas": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_SF6_GAS_T * TON_TO_KG,           "kg"),
-                "per_FU":      (ONS_SF6_GAS_T * TON_TO_KG * FU_FACTOR,     "kg"),
-            },
-            "5.10 Concrete": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_CONCRETE_T * TON_TO_KG,          "kg"),
-                "per_FU":      (ONS_CONCRETE_T * TON_TO_KG * FU_FACTOR,    "kg"),
-            },
-            # No ecoinvent process yet (null code in inventory_codes.yaml)
-            "5.11 Zinc alloys": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_ZINC_ALLOYS_T * TON_TO_KG,            "kg"),
-                "per_FU":      (ONS_ZINC_ALLOYS_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "5.12 Electronics": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_ELECTRONICS_T * TON_TO_KG,            "kg"),
-                "per_FU":      (ONS_ELECTRONICS_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "5.13 Electrics": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_ELECTRICS_T * TON_TO_KG,            "kg"),
-                "per_FU":      (ONS_ELECTRICS_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
-            "5.14 Not specified": {
-                "per_turbine": (None,                            "kg"),
-                "full_farm":   (ONS_NOT_SPECIFIED_T * TON_TO_KG,            "kg"),
-                "per_FU":      (ONS_NOT_SPECIFIED_T * TON_TO_KG * FU_FACTOR,      "kg"),
-            },
+            f"5.{i} {m}": _substation_leaf(ONS_TOTAL_MASS_T, SUBSTATION_MATERIAL_SHARES["onshore"][m])
+            for m, i in SUBSTATION_LEAVES.items()
         },
     }
 
@@ -796,26 +634,22 @@ def build_inventory_masses(tech):
     # {leaf: (turbine materials, other parts kg whole farm)}
     # CHANGED 2026-12-14 (turbine material mix, user's Table B): new turbine material names; 23-27 added
     MANUFACTURING_MATERIALS = {
-        "1. Steel":                       (["Steel", "Low-alloyed steel"], _SUBSTRUCTURE_STEEL_KG + _subst("Steel")),
+        "1. Steel":                       (["Steel", "Low-alloyed steel"], _SUBSTRUCTURE_STEEL_KG + _subst("Low-alloyed steel")),
         "2. Chromium Steel":              (["Chromium steel"],   0.0),
         "3. Copper":                      (["Cu"],               _subst("Copper")),
-        "4. Cast Iron":                   (["Cast iron"],        _subst("Cast Iron")),
-        "5. Polyethylene PE":             ([],                   _subst("Polyethylene")),
+        "4. Cast Iron":                   (["Cast iron"],        0.0),
         "8. Electrical steel":            (["Electrical steel"], 0.0),
         "9. NdFeB":                       (["NdFeB"],            0.0),
         "10. Epoxy resin":                (["Epoxy resin"],      0.0),
         "11. Glass fibre":                (["Glass fibre"],      0.0),
         "12. Balsa":                      (["Balsa"],            0.0),
         "13. Aluminium":                  (["Aluminium"],        _subst("Aluminium")),
-        "14. Zinc alloys":                ([],                   _subst("Zinc alloys")),
-        "15. Kraft paper":                ([],                   _subst("Kraft paper")),
-        "16. Vegetable oil methyl ester": ([],                   _subst("Vegetable oil methyl ester")),
-        "17. Ceramic / glass":            ([],                   _subst("Ceramic / glass")),
-        "18. Concrete":                   ([],                   _subst("Concrete")),
-        "19. SF6 Gas":                    ([],                   _subst("SF6 Gas")),
-        "20. Lubricating oil":            ([],                   _subst("Lubricating oil")),
-        "21. Electronics and electrics":  (["Electronics"],      _subst("Electronics", "Electrics")),
-        "22. Unspecified":                (["Unspecified"],      _subst("Not specified")),
+        # CHANGED 2026-12-15 (substations: Kröhnert et al. 2025): 5 PE, 14 zinc, 15 kraft paper, 16 vegetable
+        # oil, 18 concrete, 19 SF6 removed (no part has them); 17, 20, 21, 22 renamed (inventory_codes.yaml)
+        "17. Ceramics":                   ([],                   _subst("Ceramics")),
+        "20. Oil":                        ([],                   _subst("Oil")),
+        "21. Electronics":                (["Electronics"],      0.0),
+        "22. Other":                      (["Unspecified"],      _subst("Other")),
         "23. Carbon fibre":               (["Carbon fibre"],     0.0),
         "24. Polymers":                   (["Polymers"],         0.0),
         "25. Paint":                      (["Paint"],            0.0),
@@ -927,9 +761,24 @@ def build_inventory_masses(tech):
                              "End of life > '1. Wind Turbine', code may be null):\n  " + "\n  ".join(missing))
         return tree
 
+    def _volume_tree(tree):
+        """
+        ADDED 2026-12-15: copy of a '1. Wind Turbine' tree with the leaves of a material in
+        MATERIAL_DENSITY_KG_PER_M3 (Balsa) in m3 (kg / density), because their ecoinvent process is
+        per m3 (lca_engine skips a unit mismatch). The kg trees stay for Manufacturing and End of life.
+        """
+        out = {}
+        for lca_component, leaves in tree.items():
+            out[lca_component] = {}
+            for leaf, entry in leaves.items():
+                rho = MATERIAL_DENSITY_KG_PER_M3.get(leaf_material(lca_component, leaf))
+                out[lca_component][leaf] = entry if rho is None else {
+                    scope: (None if q is None else q / rho, "m3") for scope, (q, _) in entry.items()}
+        return out
+
     INVENTORY_MASSES = {
 
-        "Materials": _MAT,
+        "Materials": {**_MAT, "1. Wind Turbine": _volume_tree(_T)},
 
         # =========================================================================
         # OPERATION AND MAINTENANCE — turbine materials replaced (WOMBAT replacements
@@ -948,7 +797,7 @@ def build_inventory_masses(tech):
                 for leaf, mj in OM_FUEL_MJ.items()
             },
             "2. Material Replacements": {
-                "2.1 Wind Turbine": _OM_T,
+                "2.1 Wind Turbine": _volume_tree(_OM_T),   # balsa in m3 (ADDED 2026-12-15)
                 # ADDED 2026-12-14 (R13): array cable sections replaced (WOMBAT), whole farm; no per_turbine (R6)
                 "2.2 Array Cables": _OM_CABLES,
             },
@@ -1098,60 +947,19 @@ def build_inventory_masses(tech):
             },
             # Cables (ORBIT sizes): whole cable, factor 8; array cables + the sections replaced in O&M (R13)
             "3. Electrical Infrastructure": {name: _eol_farm(name, 8, "recycled") for name in _EI},
-            "4. Offshore Substation": {
-                "4.1 Offshore Substation Steel Recycling":              _eol_farm("4.1 Steel", 3, "recycled"),
-                "4.1 Offshore Substation Steel Landfill":               _eol_farm("4.1 Steel", 3, "landfill"),
-                "4.2 Offshore Substation Copper Recycling":             _eol_farm("4.2 Copper", 3, "recycled"),
-                "4.2 Offshore Substation Copper Landfill":              _eol_farm("4.2 Copper", 3, "landfill"),
-                "4.3 Offshore Substation Aluminium Recycling":          _eol_farm("4.3 Aluminium", 3, "recycled"),
-                "4.3 Offshore Substation Aluminium Landfill":           _eol_farm("4.3 Aluminium", 3, "landfill"),
-                "4.4 Offshore Substation Polyethylene Incineration":    _eol_farm("4.4 Polyethylene", 6, "incineration"),
-                "4.4 Offshore Substation Polyethylene Landfill":        _eol_farm("4.4 Polyethylene", 6, "landfill"),
-                "4.5 Offshore Substation Lubricating Oil Incineration": _eol_farm("4.5 Lubricating oil", 5, "incineration"),
-                "4.6 Offshore Substation Cast Iron Recycling":          _eol_farm("4.6 Cast Iron", 3, "recycled"),
-                "4.6 Offshore Substation Cast Iron Landfill":           _eol_farm("4.6 Cast Iron", 3, "landfill"),
-                "4.7 Modified Organic Natural Materials": {
-                    "4.7.1 Kraft Paper":                                _NO_MASS,   # no factor (special course)
-                    "4.7.2 Vegetable Oil Methyl Ester Incineration":    _eol_farm("4.7.2 Vegetable oil methyl ester", 5, "incineration"),
-                },
-                "4.8 Offshore Substation Ceramic / Glass Landfill":     _eol_farm("4.8 Ceramic / glass", 13, "landfill"),
-                "4.9 Offshore Substation SF6 Gas":                      _NO_MASS,   # no factor (special course)
-                "4.10 Offshore Substation Zinc Alloys Recycling":       _eol_farm("4.10 Zinc alloys", 3, "recycled"),
-                "4.10 Offshore Substation Zinc Alloys Landfill":        _eol_farm("4.10 Zinc alloys", 3, "landfill"),
-                # Added (not in the special course): factors as the same material elsewhere / 7 other materials
-                "4.11 Offshore Substation Concrete Recycling":          _eol_farm("4.11 Concrete", 12, "recycled"),
-                "4.11 Offshore Substation Concrete Landfill":           _eol_farm("4.11 Concrete", 12, "landfill"),
-                "4.12 Offshore Substation Electronics Landfill":        _eol_farm("4.12 Electronics", 7, "landfill"),
-                "4.13 Offshore Substation Electrics Landfill":          _eol_farm("4.13 Electrics", 7, "landfill"),
-                "4.14 Offshore Substation Not Specified Landfill":      _eol_farm("4.14 Not specified", 7, "landfill"),
-            },
-            "5. Onshore Substation": {
-                "5.1 Onshore Substation Steel Recycling":               _eol_farm("5.1 Steel", 3, "recycled"),
-                "5.1 Onshore Substation Steel Landfill":                _eol_farm("5.1 Steel", 3, "landfill"),
-                "5.2 Onshore Substation Copper Recycling":              _eol_farm("5.2 Copper", 3, "recycled"),
-                "5.2 Onshore Substation Copper Landfill":               _eol_farm("5.2 Copper", 3, "landfill"),
-                "5.3 Onshore Substation Aluminium Recycling":           _eol_farm("5.3 Aluminium", 3, "recycled"),
-                "5.3 Onshore Substation Aluminium Landfill":            _eol_farm("5.3 Aluminium", 3, "landfill"),
-                "5.4 Onshore Substation Polyethylene Incineration":     _eol_farm("5.4 Polyethylene", 4, "incineration"),
-                "5.4 Onshore Substation Polyethylene Landfill":         _eol_farm("5.4 Polyethylene", 4, "landfill"),
-                "5.5 Onshore Substation Lubricating Oil Incineration":  _eol_farm("5.5 Lubricating oil", 5, "incineration"),
-                "5.6 Onshore Substation Cast Iron Recycling":           _eol_farm("5.6 Cast Iron", 3, "recycled"),
-                "5.6 Onshore Substation Cast Iron Landfill":            _eol_farm("5.6 Cast Iron", 3, "landfill"),
-                "5.7 Modified Organic Natural Materials": {
-                    "5.7.1 Kraft Paper":                                _NO_MASS,   # no factor (special course)
-                    "5.7.2 Vegetable Oil Methyl Ester Incineration":    _eol_farm("5.7.2 Vegetable oil methyl ester", 5, "incineration"),
-                },
-                "5.8 Onshore Substation Ceramic / Glass Landfill":      _eol_farm("5.8 Ceramic / glass", 13, "landfill"),
-                "5.9 Onshore Substation SF6 Gas":                       _NO_MASS,   # no factor (special course)
-                "5.10 Onshore Substation Concrete Landfill":            _eol_farm("5.10 Concrete", 12, "landfill"),
-                # Added (not in the special course): factors as the same material elsewhere / 7 other materials
-                "5.10 Onshore Substation Concrete Recycling":           _eol_farm("5.10 Concrete", 12, "recycled"),
-                "5.11 Onshore Substation Zinc Alloys Recycling":        _eol_farm("5.11 Zinc alloys", 3, "recycled"),
-                "5.11 Onshore Substation Zinc Alloys Landfill":         _eol_farm("5.11 Zinc alloys", 3, "landfill"),
-                "5.12 Onshore Substation Electronics Landfill":         _eol_farm("5.12 Electronics", 7, "landfill"),
-                "5.13 Onshore Substation Electrics Landfill":           _eol_farm("5.13 Electrics", 7, "landfill"),
-                "5.14 Onshore Substation Not Specified Landfill":       _eol_farm("5.14 Not specified", 7, "landfill"),
-            },
+            # CHANGED 2026-12-15 (Kröhnert et al. 2025 materials): same factors as the old leaves of the same
+            # material (metals 3, oil 5, ceramics 13, other materials 7)
+            **{f"{n}. {name} Substation": {
+                f"{n}.1 {name} Substation Low-alloyed Steel Recycling": _eol_farm(f"{n}.1 Low-alloyed steel", 3, "recycled"),
+                f"{n}.1 {name} Substation Low-alloyed Steel Landfill":  _eol_farm(f"{n}.1 Low-alloyed steel", 3, "landfill"),
+                f"{n}.2 {name} Substation Copper Recycling":            _eol_farm(f"{n}.2 Copper", 3, "recycled"),
+                f"{n}.2 {name} Substation Copper Landfill":             _eol_farm(f"{n}.2 Copper", 3, "landfill"),
+                f"{n}.3 {name} Substation Aluminium Recycling":         _eol_farm(f"{n}.3 Aluminium", 3, "recycled"),
+                f"{n}.3 {name} Substation Aluminium Landfill":          _eol_farm(f"{n}.3 Aluminium", 3, "landfill"),
+                f"{n}.4 {name} Substation Oil Incineration":            _eol_farm(f"{n}.4 Oil", 5, "incineration"),
+                f"{n}.5 {name} Substation Ceramics Landfill":           _eol_farm(f"{n}.5 Ceramics", 13, "landfill"),
+                f"{n}.6 {name} Substation Other Landfill":              _eol_farm(f"{n}.6 Other", 7, "landfill"),
+            } for n, name in ((4, "Offshore"), (5, "Onshore"))},
         },
     }
 

@@ -183,6 +183,24 @@ def orbit_cables(block):
     return length_km, kg_per_m, float(block["EXPORT_CABLES"]["total_mass_t"])
 
 
+def orbit_offshore_substation_t(block):
+    """
+    ADDED 2026-12-15: offshore substation mass (t, whole farm: topside + substructure, ORBIT
+    ElectricalDesign), split into materials in the LCA (Kröhnert et al. 2025 shares).
+
+    Args:
+        block (dict): orbit_results() of the rated power (None: 0)
+    Raises:
+        ValueError: export_from_orbit.yaml is from before the ElectricalDesign switch
+    """
+    if block is None:
+        return 0.0
+    if "OFFSHORE_SUBSTATION" not in block:
+        raise ValueError("export_from_orbit.yaml has no OFFSHORE_SUBSTATION (ORBIT ElectricalDesign, "
+                         "2026-12-15): rerun 04_BOS (Waves)/thesis/run_waves.py")
+    return float(block["OFFSHORE_SUBSTATION"]["total_mass_t"])
+
+
 def vessel_type(agent):
     """ORBIT agent -> vessel type of INSTALLATION_VESSEL_FUEL_T_PER_DAY ('Feeder 0' -> 'Feeder')."""
     return re.sub(r"\s+\d+$", "", agent)
@@ -288,6 +306,8 @@ BOP_CAPEX_ITEMS = {
     "array_system":        "Array cables",
     "export_system":       "Export cables",
     "offshore_substation": "Offshore substation",
+    # ADDED 2026-12-15: ORBIT ElectricalDesign of the farm (was unit_costs.yaml > onshore_substation_usd_per_mw)
+    "onshore_substation":  "Onshore substation",
 }
 
 
@@ -415,6 +435,7 @@ def export_dict(inputs, turbine, P_MW):
     cables.update({f"ARRAY_CABLE_{s}MM2_LENGTH_KM": km for s, km in array_km.items()})
     cables.update({f"CABLE_KGM_{s}MM2": kgm for s, kgm in array_kgm.items()})
     cables["EXPORT_CABLE_MASS_T"] = export_t
+    cables["OSS_TOTAL_MASS_T"] = orbit_offshore_substation_t(orbit)   # ADDED 2026-12-15
     installation_days = orbit_installation_days(orbit)
     bop_usd, installation_usd = orbit_capex_usd(orbit)
     wombat = wombat_results(P_MW, turbine, inputs)
@@ -499,6 +520,9 @@ def _render(tech, inputs, P_MW):
           for s in ARRAY_CABLE_SIZES_MM2],
         *[f"{f'CABLE_KGM_{s}MM2':<31} = {tech[f'CABLE_KGM_{s}MM2']!r}" for s in ARRAY_CABLE_SIZES_MM2],
         f"{'EXPORT_CABLE_MASS_T':<31} = {tech['EXPORT_CABLE_MASS_T']!r}",
+        "",
+        "# Offshore substation(s) (ORBIT ElectricalDesign), whole farm: topside + substructure (t)",
+        f"{'OSS_TOTAL_MASS_T':<31} = {tech['OSS_TOTAL_MASS_T']!r}",
         "",
         "# Installation (ORBIT), whole farm: vessel days per phase (operating, transit, mobilization,",
         "# delay); fuel t/day per vessel and time (vessel file: export_from_orbit.yaml > VESSELS)",
