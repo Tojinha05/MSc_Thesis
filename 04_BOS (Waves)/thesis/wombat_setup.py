@@ -153,7 +153,8 @@ def carroll_failures(wt, params):
     Carroll et al. data (thesis/carroll_failure_data.yaml > WOMBAT_MAPPING): one
     WOMBAT failure per Carroll group and level, scale = 1 / failure rate (years),
     shape 1, time = repair time (h), materials = cost (EUR 2015 -> USD 2024).
-    Vessel and operation_reduction per level: as in the original turbine file.
+    Vessel and operation_reduction per level: as in the original turbine file,
+    except that every replacement (level 3) uses the heavy lift vessel (LCN).
     """
     data = _load_yaml(os.path.join(THESIS_DIR, params["carroll"]["file"]))
     fx = params["carroll"]["eur_2015_to_usd_2024"]
@@ -183,7 +184,14 @@ def carroll_failures(wt, params):
                     "shape":               1,
                     "time":                c["repair_time_h"][category] or 0,
                     "materials":           round(cost * fx, 2),
-                    "service_equipment":   t.get("service_equipment", "LCN" if level == 3 else "CTV"),
+                    # CHANGED 2026-12-16 (R20, user decision c): EVERY replacement (level 3) uses the heavy
+                    # lift vessel (LCN), as the generator, main bearing, blades, converter, electrical and
+                    # yaw replacements already did. Was: vessel of the COREWIND template level, which gave
+                    # the CTV to the pitch / hyd and hub replacements (a hub of 69-107 t needs a jack-up).
+                    # Conservative approach: some pitch replacements could be done without a jack-up
+                    # (nacelle crane), here they always charter the heavy lift vessel.
+                    # Repairs (levels 1-2) keep the template vessel.
+                    "service_equipment":   "LCN" if level == 3 else t.get("service_equipment", "CTV"),
                     "operation_reduction": t.get("operation_reduction", 0),
                     "level":               level,
                     "description":         (f"{src if isinstance(src, str) else src.get(category, 'Carroll 2016')}: "

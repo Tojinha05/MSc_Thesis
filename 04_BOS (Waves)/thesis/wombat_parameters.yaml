@@ -27,12 +27,22 @@ thesis_settings:
 
 # --- Data from the WOMBAT library (all PLACEHOLDERS) ---------------------------
 turbine_reliability: turbines/12MW_osw_fixed.yaml    # PLACEHOLDER: failure and maintenance data (COREWIND, 12 MW direct drive)
+# Maintenance entries of the file above (annual turbine inspection, annual structural inspection,
+# biennial subsea inspection): Not scaled with turbine size - same values used for 15 and 22 MW.
+# Accepted limitation: other studies do not model this level of detail either. E.g.
+# Ghezzi & Rocco (2026), SETA 90:105063, Sect. 3.3.2, assume three annual and
+# two biennial interventions (10 operators per visit) without distinguishing
+# between their 15 MW and 22 MW cases.
 remove_subassemblies: [ballast_pump]                 # floating-turbine part: not in a fixed-bottom turbine
 
 # Failure data: carroll = thesis/carroll_failure_data.yaml (Carroll et al., offshore, 2-4 MW geared,
 # not scaled: accepted limitation, in accordance with NREL "The Cost of Offshore Wind Energy in the
 # United States From 2025 to 2050") replaces the failures of the turbine file above in the generated copy;
 # wombat_default = the turbine file above as it is (COREWIND 2020, 2021). Maintenance: always the file above.
+# VESSELS (R20, user decision 2026-12-16): with carroll, EVERY replacement (major replacement) uses the
+# heavy lift vessel, incl. pitch / hyd and hub (were CTV, from the COREWIND template); repairs keep the
+# template vessel (CTV). Set in wombat_setup.carroll_failures. Conservative approach: some pitch
+# replacements could be done without a jack-up (nacelle crane), here they always use the heavy lift vessel.
 failure_data: carroll
 carroll:
   file: carroll_failure_data.yaml
@@ -44,7 +54,11 @@ carroll:
 # TO DECIDE (mapping reviewed later): fractions marked "?"
 replacement_mapping:
   generator:              {1.7 Generator Stator (Nacelle): 1.0, 1.8 Generator Rotor (Nacelle): 1.0}
-  drive_train:            {1.3 Main Shaft (Nacelle): 1.0}       # ? bearings 1.4 / 1.5 not included
+  # CHANGED 2026-12-16 (W5, user decision, option a): drive_train failures are the main bearing (W4,
+  # Koukoura 2019 via Donnelly et al. 2024). Koukoura counts "Main bearing(s)" as one subassembly
+  # (Donnelly et al. 2024, Fig. 5b), so one replacement = both main bearings (TDO upwind + SRB downwind).
+  # Was {1.3 Main Shaft (Nacelle): 1.0} (bearings not included).
+  drive_train:            {1.4 TDO Shaft Bearing (Nacelle): 1.0, 1.5 SRB Shaft Bearing (Nacelle): 1.0}
   rotor_blades:           {1.1 Blades (Rotor): 0.3333}          # ? one blade of three
   yaw_system:             {1.11 Yaw System (Nacelle): 1.0}
   hydraulic_pitch_system: {1.2 Hub (Rotor): 0.65}               # ? pitch share of hub (IEA 22 MW: 78 of 120 t)
