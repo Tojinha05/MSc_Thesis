@@ -231,19 +231,50 @@ def orbit_installation_days(block):
     return days
 
 
-def om_vessel_fuel(inputs, om_vessel_hours):
+# ADDED 2026-12-15 (R14): O&M rate <- installation rate of the WTIV (INSTALLATION_VESSEL_FUEL_T_PER_DAY)
+OM_RATE_FROM_WTIV = {"sailing": "transit", "working": "crane_work", "standby": "standby"}
+# Fuel density (kg/l) of the LCA (05_environmental/inputs/config.yaml), used to turn t/day into l/h:
+# the LCA multiplies back by the same density, so the WTIV t/day rate is kept exactly
+_ENV_CONFIG = os.path.join(_ROOT, "05_environmental", "inputs", "config.yaml")
+
+
+def _fuel_density_kg_per_l():
+    with open(_ENV_CONFIG, "r", encoding="utf-8") as f:
+        return float(yaml.safe_load(f)["FUEL_DENSITY_KG_PER_L"])
+
+
+def om_vessel_fuel(inputs, om_vessel_hours, wombat_block=None):
     """
-    Fuel rates (l/h, sailing / working) per WOMBAT vessel type from
-    01_inputs/other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H.
+    Fuel rates (l/h: sailing / working, and standby for the heavy lift vessel) per WOMBAT vessel
+    type from 01_inputs/other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H. CHANGED 2026-12-15 (R14): a vessel
+    given as "from_orbit_wtiv" (heavy lift vessel) takes the rates of the ORBIT WTIV WOMBAT matched it
+    to (export_from_wombat.yaml > GENERAL > heavy_lift_vessel_matched_to_orbit_wtiv), from
+    INSTALLATION_VESSEL_FUEL_T_PER_DAY (t/day / 24 h x 1000 / density = l/h; OM_RATE_FROM_WTIV).
 
     Raises:
-        ValueError: a WOMBAT vessel has no fuel rate
+        ValueError: a WOMBAT vessel has no fuel rate, or no matched WTIV with fuel rates
     """
     rates = inputs["OM_VESSEL_FUEL_L_PER_H"]
     missing = sorted({vessel_type(v) for v in om_vessel_hours} - set(rates))
     if missing:
         raise ValueError(f"WOMBAT vessel(s) {missing} have no fuel rate in other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H")
-    return {v: {k: float(x) for k, x in r.items()} for v, r in rates.items()}
+    out = {}
+    for v, r in rates.items():
+        if r == "from_orbit_wtiv":
+            wtiv = ((wombat_block or {}).get("GENERAL") or {}).get("heavy_lift_vessel_matched_to_orbit_wtiv")
+            t_day = inputs["INSTALLATION_VESSEL_FUEL_T_PER_DAY"].get(wtiv)
+            if t_day is None:
+                if not om_vessel_hours:
+                    continue   # WOMBAT not run: no O&M hours, no rate needed
+                raise ValueError(f"OM_VESSEL_FUEL_L_PER_H > {v}: from_orbit_wtiv, but the WTIV WOMBAT matched it to "
+                                 f"({wtiv}) has no rate in INSTALLATION_VESSEL_FUEL_T_PER_DAY: rerun run_waves.py")
+            l_per_h = KG_PER_T / HOURS_PER_DAY / _fuel_density_kg_per_l()
+            out[v] = {k: float((t_day[src] if isinstance(t_day, dict) else t_day) * l_per_h)
+                      for k, src in OM_RATE_FROM_WTIV.items()}
+            out[v]["from_orbit_wtiv"] = wtiv
+        else:
+            out[v] = {k: float(x) for k, x in r.items()}
+    return out
 
 
 # ORBIT agents that are not vessels: no fuel (0 h in practice)
@@ -462,7 +493,7 @@ def export_dict(inputs, turbine, P_MW):
         "OM_OPEX_USD_PER_YEAR":            opex_usd,
         "OM_AVAILABILITY_WOMBAT":          availability,
         "OM_VESSEL_HOURS":                 om_vessel_hours,
-        "OM_VESSEL_FUEL_L_PER_H":          om_vessel_fuel(inputs, om_vessel_hours),
+        "OM_VESSEL_FUEL_L_PER_H":          om_vessel_fuel(inputs, om_vessel_hours, wombat),   # R14: HLV = WTIV
         "OM_REPLACED_MATERIALS_KG":        om_replaced,
         # ADDED 2026-12-14 (R13): array cable km replaced in O&M per size, whole farm, lifetime
         **{f"OM_REPLACED_ARRAY_CABLE_{s}MM2_KM": km for s, km in om_cable_km.items()},

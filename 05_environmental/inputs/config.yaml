@@ -151,13 +151,15 @@ FUEL_DENSITY_KG_PER_L: 0.84   # PLACEHOLDER (marine diesel, typical)
 
 # WOMBAT activity -> fuel rate it uses (decision 2026-12-09, R5: weather delay at site burns fuel,
 # waiting in port does not; CHANGED 2026-12-14, R5b: mobilization burns no fuel again, see below)
+# CHANGED 2026-12-15 (R14): waiting at site uses the "standby" rate; a vessel with no standby rate
+# (all but the heavy lift vessel: other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H) uses its working rate.
 OM_FUEL_ACTIVITIES:
   transit_h:            sailing
   working_h:            working
-  other_waiting_site_h: working
+  other_waiting_site_h: standby   # was working until 2026-12-15
   other_port_h:         working
   other_h:              working
-  weather_delay_site_h: working   # waiting on location for a weather window, engines running
+  weather_delay_site_h: standby   # waiting on location for a weather window, engines running (was working)
 # LIMITATION (R15, 2026-12-14): O&M = vessel fuel + replaced parts only; operational emissions and
 # consumables (SF6 leakage, oil changes, coolants, anodes, coatings, standby electricity) not included.
 # Activities with no fuel: moored in port until the next shift, waiting on weather in port, and

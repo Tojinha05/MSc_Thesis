@@ -85,10 +85,14 @@ INSTALLATION_FUEL_ACTIVITY_RATE:
 # = the installation rates above (t/day) / 24 h / 0.84 kg/l.
 OM_VESSEL_FUEL_L_PER_H:
   Crew Transfer Vessel:   {sailing: 300, working: 60}    # PLACEHOLDER (assumed)
-  Heavy Lift Vessel:      {sailing: 843, working: 843}   # PLACEHOLDER (= old example_wtiv 17 t/day). NOTE 2026-12-14:
-                                                         # its day rate and weather limits now follow the WTIV of each
-                                                         # size (wombat_parameters.yaml > hlv_matches_orbit_wtiv), its
-                                                         # fuel does not (one value for both sizes)
+  # CHANGED 2026-12-15 (R14, user OK): the heavy lift vessel burns the fuel of the ORBIT WTIV it is matched
+  # to (export_from_wombat.yaml > GENERAL > heavy_lift_vessel_matched_to_orbit_wtiv: brave_tern 15 MW,
+  # wind_ally 22 MW), from INSTALLATION_VESSEL_FUEL_T_PER_DAY (t/day -> l/h with the LCA fuel density,
+  # 05_environmental/inputs/config.yaml > FUEL_DENSITY_KG_PER_L): sailing = transit, working = crane_work,
+  # standby = standby (03_intermediate_results/upscaled_parameters.py > om_vessel_fuel). Its day rate and
+  # weather limits already followed the WTIV (2026-12-14). Was: {sailing: 843, working: 843} for both
+  # sizes (PLACEHOLDER = old example_wtiv 17 t/day).
+  Heavy Lift Vessel:      from_orbit_wtiv
   Cable Laying Vessel:    {sailing: 496, working: 496}   # PLACEHOLDER (= cable vessel 10 t/day)
   Diving Support Vessel:  {sailing: 496, working: 496}   # PLACEHOLDER (= 10 t/day)
 

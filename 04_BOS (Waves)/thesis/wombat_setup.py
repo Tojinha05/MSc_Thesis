@@ -167,20 +167,27 @@ def carroll_failures(wt, params):
         failures = []
         for group in mapping[sub]:
             c = data["SUBASSEMBLIES"][group]
+            src = c.get("source", {})   # label of the data source (W4: Donnelly 2024 updates)
             for category, level in CARROLL_LEVELS.items():
                 rate = c["failure_rate"][category]
                 if not rate:
                     continue
                 t = template.get(level, {})
+                cost = c["material_cost_EUR"][category]
+                if cost is None:   # TODO in the data file (W4: main bearing cost not given by Donnelly 2024)
+                    print(f"  WARNING carroll_failures: no material cost for {group} {category} "
+                          f"(TODO in {params['carroll']['file']}) -> 0 USD used")
+                    cost = 0
                 failure = {
                     "scale":               round(1.0 / rate, 4),
                     "shape":               1,
                     "time":                c["repair_time_h"][category] or 0,
-                    "materials":           round(c["material_cost_EUR"][category] * fx, 2),
+                    "materials":           round(cost * fx, 2),
                     "service_equipment":   t.get("service_equipment", "LCN" if level == 3 else "CTV"),
                     "operation_reduction": t.get("operation_reduction", 0),
                     "level":               level,
-                    "description":         f"Carroll {group} {category.replace('_', ' ')}",
+                    "description":         (f"{src if isinstance(src, str) else src.get(category, 'Carroll 2016')}: "
+                                            f"{group} {category.replace('_', ' ')}"),
                 }
                 if level == 3:
                     failure["replacement"] = True

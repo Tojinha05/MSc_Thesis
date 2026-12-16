@@ -299,7 +299,9 @@ def build_inventory_masses(tech):
             if activity not in OM_FUEL_ACTIVITIES:
                 raise ValueError(f"WOMBAT activity '{activity}' is neither in OM_FUEL_ACTIVITIES nor in "
                                  "OM_FUEL_EXCLUDED (config.yaml)")
-            l_per_h = OM_VESSEL_FUEL_L_PER_H[vtype][OM_FUEL_ACTIVITIES[activity]]
+            rates = OM_VESSEL_FUEL_L_PER_H[vtype]
+            # CHANGED 2026-12-15 (R14): no standby rate (all but the heavy lift vessel) -> working rate
+            l_per_h = rates.get(OM_FUEL_ACTIVITIES[activity], rates["working"])
             OM_FUEL_MJ[OM_FUEL_LEAVES[vtype]] += h * l_per_h * FUEL_DENSITY_KG_PER_L * ENERGY_CONTENT_FUEL_MJ_PER_KG
 
     # O&M material replacements (WOMBAT): whole farm, lifetime -> kg per turbine equivalent

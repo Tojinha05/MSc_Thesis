@@ -1,9 +1,10 @@
 # =============================================================================
 # carroll_failure_data.yaml — offshore O&M failure data (Carroll et al.), for later use
 # =============================================================================
-# Source: Carroll J, McDonald A, McMillan D. "Failure rate, repair time and
-# unscheduled O&M cost analysis of offshore wind turbines". Wind Energy
-# (author version, 2015). Values read from Figures 3, 13, 14, 15 and Tables 1-2.
+# Source: Carroll J, McDonald A, McMillan D (2016). "Failure rate, repair time and
+# unscheduled O&M cost analysis of offshore wind turbines". Wind Energy 19(6):1107-1119,
+# https://doi.org/10.1002/we.1887. Values read from Figures 3, 13, 14, 15 and Tables 1-2
+# (author version of the paper, 2015).
 #
 # CAUTION: data from ~350 offshore turbines of 2-4 MW, rotor 80-120 m, GEARED
 # drive train with an induction machine. The thesis turbines are 15-22 MW
@@ -17,7 +18,7 @@
 
 
 SOURCE:
-  reference: "Carroll J, McDonald A, McMillan D. Failure rate, repair time and unscheduled O&M cost analysis of offshore wind turbines. Wind Energy (author version, 2015)"
+  reference: "Carroll J, McDonald A, McMillan D (2016). Failure rate, repair time and unscheduled O&M cost analysis of offshore wind turbines. Wind Energy 19(6):1107-1119. doi:10.1002/we.1887"
   population:
     turbines:              350        # approximate
     turbine_years:         1768
@@ -58,6 +59,14 @@ OVERALL_FAILURE_RATE:
 # LEFT OUT (values not included): Gearbox (thesis turbines are direct drive) and the
 # groups with no WOMBAT subassembly: Other Components (lifts, ladders, hatches, seals),
 # Grease / Oil / Cooling Liq., Heaters / Coolers, Pumps / Motors, Service Items.
+#
+# CHANGED 2026-12-16 (W4, user decision): drivetrain values updated for a 15 MW DIRECT-DRIVE turbine
+# following Donnelly O, Anderson F, Carroll J (2024), "Operation and maintenance cost comparison
+# between 15 MW direct-drive and medium-speed offshore wind turbines", Wind Energ. Sci. 9:1345-1362,
+# https://doi.org/10.5194/wes-9-1345-2024, Table 2 (direct-drive column). Donnelly keeps Carroll
+# et al. for every other subsystem and changes only the drivetrain (generator, main bearing) and the
+# rotor major replacement (Jenkins 2022, Fig. 4, see Blades). Carroll values replaced are kept in the
+# comments. `source` (optional, per group): label of the WOMBAT failure (default "Carroll 2016").
 SUBASSEMBLIES:
   Pitch / Hyd:
     failure_rate:      {minor_repair: 0.824, major_repair: 0.179, major_replacement: 0.001, no_cost_data: 0.072}
@@ -65,12 +74,26 @@ SUBASSEMBLIES:
     material_cost_EUR: {minor_repair: 210, major_repair: 1900, major_replacement: 14000}
     technicians:       {minor_repair: 2.3, major_repair: 2.9, major_replacement: 4.0, no_cost_data: 2.8}
   Generator:
-    failure_rate:      {minor_repair: 0.485, major_repair: 0.321, major_replacement: 0.095, no_cost_data: 0.098}
+    source: {minor_repair: "Anderson 2023 via Donnelly 2024", major_replacement: "Jenkins 2022 via Donnelly 2024"}
+    failure_rate:
+      minor_repair:      0.22    # CHANGED 2026-12-16 (W4): Anderson (2023), "other generator minor repair", direct drive,
+                                 # via Donnelly et al. 2024, Table 2. Was Carroll 0.485
+      major_repair:      0.321   # Carroll (kept: Donnelly gives no direct-drive generator major repair rate)
+      major_replacement: 0.021   # CHANGED 2026-12-16 (W4): Jenkins (2022), generator replacement, direct drive,
+                                 # via Donnelly et al. 2024, Table 2. Was Carroll 0.095 (2-4 MW geared)
+      no_cost_data:      0.098   # Carroll (not used: no severity level)
     repair_time_h:     {minor_repair: 7,   major_repair: 24, major_replacement: 81,  no_cost_data: 13}
     material_cost_EUR: {minor_repair: 160, major_repair: 3500, major_replacement: 60000}
     technicians:       {minor_repair: 2.2, major_repair: 2.7, major_replacement: 7.9, no_cost_data: 2.4}
   Blades:
-    failure_rate:      {minor_repair: 0.456, major_repair: 0.010, major_replacement: 0.001, no_cost_data: 0.053}
+    source: {major_replacement: "Jenkins 2022 via Donnelly 2024"}
+    failure_rate:
+      minor_repair:      0.456   # Carroll
+      major_repair:      0.010   # Carroll
+      major_replacement: 0.003   # CHANGED 2026-12-16 (W4): Jenkins (2022), rotor major replacement, direct drive,
+                                 # fixed foundation, GW-scenario median read from Fig. 4 (approx. 0.003), via
+                                 # Donnelly et al. 2024 (Sect. 3.2.1, Fig. 4). Was Carroll 0.001
+      no_cost_data:      0.053   # Carroll (not used: no severity level)
     repair_time_h:     {minor_repair: 9,   major_repair: 21, major_replacement: 288, no_cost_data: 28}
     material_cost_EUR: {minor_repair: 170, major_repair: 1500, major_replacement: 90000}
     technicians:       {minor_repair: 2.1, major_repair: 3.3, major_replacement: 21.0, no_cost_data: 2.6}
@@ -124,6 +147,32 @@ SUBASSEMBLIES:
     repair_time_h:     {minor_repair: 7,   major_repair: 26, major_replacement: 1,   no_cost_data: 19}
     material_cost_EUR: {minor_repair: 95,  major_repair: 2300, major_replacement: 70000}
     technicians:       {minor_repair: 2.5, major_repair: 3.4, major_replacement: 1.0, no_cost_data: 2.8}
+  # ADDED 2026-12-16 (W4): main bearing (no separate group in Carroll et al.). Direct-drive rates: Koukoura (2019), via Donnelly et al. 2024, Table 2. Repair
+  # time and technicians: Carroll 2016 gearbox values (Donnelly et al. 2024, Sect. 3.2.2: main bearing
+  # replacements / repairs take the same time and technicians as gearbox ones); "main bearing repair"
+  # taken as major repair, "replacement" as major replacement.
+  Main Bearing:
+    source: "Koukoura 2019 via Donnelly 2024"
+    failure_rate:
+      minor_repair:      0       # none given (Donnelly Table 2 has replacement and repair only)
+      major_repair:      0.062   # Koukoura (2019), main bearing repair, direct drive, via Donnelly et al. 2024, Table 2
+      major_replacement: 0.015   # Koukoura (2019), main bearing replacement, direct drive, via Donnelly et al. 2024, Table 2
+    repair_time_h:
+      minor_repair:      null
+      major_repair:      22      # Carroll 2016 gearbox major repair (Figure 13), via Donnelly et al. 2024, Sect. 3.2.2
+      major_replacement: 231     # Carroll 2016 gearbox major replacement (Figure 13), via Donnelly et al. 2024, Sect. 3.2.2
+    # TODO (user, 2026-12-16): main bearing material cost not given in a usable form by Donnelly et al.
+    # (2024: BVG Associates 2019 replacement costs scaled x 1.5, values not printed). null = no value:
+    # wombat_setup.carroll_failures then uses 0 USD and prints a warning (repair cost missing from OPEX).
+    # Accepted for now (user, 2026-12-16): only the environmental results matter at this stage.
+    material_cost_EUR:
+      minor_repair:      null
+      major_repair:      null    # TODO
+      major_replacement: null    # TODO
+    technicians:
+      minor_repair:      null
+      major_repair:      3.2     # Carroll 2016 gearbox major repair (Figure 15), via Donnelly et al. 2024, Sect. 3.2.2
+      major_replacement: 17.2    # Carroll 2016 gearbox major replacement (Figure 15), via Donnelly et al. 2024, Sect. 3.2.2
 
 
 # Table 2: Carroll results regrouped per category (whole turbine).
@@ -168,4 +217,5 @@ WOMBAT_MAPPING:
   rotor_blades:           [Blades]
   generator:              [Generator]
   supporting_structure:   [Tower / Foundation]
-  drive_train:            []    # no failures: Carroll's drive train data is the gearbox (left out, direct drive)
+  drive_train:            [Main Bearing]   # CHANGED 2026-12-16 (W4): main bearing (Koukoura 2019 via Donnelly et al.
+                                           # 2024); was [] (Carroll's drive train data is the gearbox, left out)
