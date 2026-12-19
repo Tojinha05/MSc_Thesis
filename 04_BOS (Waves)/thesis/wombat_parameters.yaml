@@ -53,17 +53,19 @@ carroll:
 # Every subassembly with a replacement failure needs an entry here.
 # TO DECIDE (mapping reviewed later): fractions marked "?"
 replacement_mapping:
-  generator:              {1.7 Generator Stator (Nacelle): 1.0, 1.8 Generator Rotor (Nacelle): 1.0}
+  generator:              {1.2.5 Generator Stator: 1.0, 1.2.6 Generator Rotor: 1.0}
   # CHANGED 2026-12-16 (W5, user decision, option a): drive_train failures are the main bearing (W4,
   # Koukoura 2019 via Donnelly et al. 2024). Koukoura counts "Main bearing(s)" as one subassembly
   # (Donnelly et al. 2024, Fig. 5b), so one replacement = both main bearings (TDO upwind + SRB downwind).
-  # Was {1.3 Main Shaft (Nacelle): 1.0} (bearings not included).
-  drive_train:            {1.4 TDO Shaft Bearing (Nacelle): 1.0, 1.5 SRB Shaft Bearing (Nacelle): 1.0}
-  rotor_blades:           {1.1 Blades (Rotor): 0.3333}          # ? one blade of three
-  yaw_system:             {1.11 Yaw System (Nacelle): 1.0}
-  hydraulic_pitch_system: {1.2 Hub (Rotor): 0.65}               # ? pitch share of hub (IEA 22 MW: 78 of 120 t)
-  power_converter:        {1.12 Misc Equipment (Nacelle): 0.0825}   # ? converter 12.0 of 145.5 t (IEA 15 MW)
-  electrical_system:      {1.12 Misc Equipment (Nacelle): 0.2103}   # ? transformer 30.6 of 145.5 t (IEA 15 MW)
+  # Was {1.2.1 Main Shaft: 1.0} (bearings not included).
+  drive_train:            {1.2.2 TDO Shaft Bearing: 1.0, 1.2.3 SRB Shaft Bearing: 1.0}
+  rotor_blades:           {1.1.1 Blades: 0.3333}          # ? one blade of three
+  yaw_system:             {1.2.8 Yaw System: 1.0}
+  hydraulic_pitch_system: {1.1.2 Hub: 0.65}               # ? pitch share of hub (IEA 22 MW: 78 of 120 t)
+  # CHANGED 2026-12-19 (M2): converter and transformer are components now (were 0.0825 / 0.2103 of
+  # 2.9 Misc Equipment, their IEA 15 MW mass shares)
+  power_converter:        {1.2.10 Converter: 1.0}         # ? whole converter
+  electrical_system:      {1.2.11 Transformer: 1.0}       # ? whole transformer
 substation:          substations/osw_substation.yaml # PLACEHOLDER
 array_cable:         cables/osw_array.yaml           # PLACEHOLDER: used for every ORBIT array cable type
 # ADDED 2026-12-14 (R13, decision a): every completed array cable failure with replacement: true

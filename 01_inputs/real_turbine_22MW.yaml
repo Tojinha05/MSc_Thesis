@@ -21,18 +21,24 @@ REAL_RESULTS:
     water_depth_m:         34       # not used (site depth: other_inputs.yaml)
     # Mass per turbine (kg)
     components:
-      rotor:
-        1.1 Blades (Rotor):                  246903    # 3 x 82.301 t, excl. ~5 % adhesives
-        1.2 Hub (Rotor):                     120000    # hub 40 + pitch 78 + spinner 3 t
-      nacelle:
-        1.3 Main Shaft (Nacelle):            4100
-        1.4 TDO Shaft Bearing (Nacelle):     42600
-        1.5 SRB Shaft Bearing (Nacelle):     12400
-        1.6 Turret (Nacelle):                6000
-        1.7 Generator Stator (Nacelle):      254000    # Table 11 splits 508 t 50/50
-        1.8 Generator Rotor (Nacelle):       254000
-        1.9 Bedplate (Nacelle):              75100
-        1.11 Yaw System (Nacelle):           37500
-        1.12 Misc Equipment (Nacelle):       172600    # brake 39.2, converter 17.4, transformer 44.0, HVAC 12.8, platform 41.4, cover 17.8 t
-      tower:
-        1.13 Tower:                          1684180   # 1,574 t + 7 % outfitting, as the baseline
+      1.1 Rotor:
+        1.1.1 Blades:             246903    # 3 x 82.301 t, excl. ~5 % adhesives
+        1.1.2 Hub:                120000    # hub 40 + pitch 78 + spinner 3 t
+      1.2 Nacelle:
+        1.2.1 Main Shaft:         4100
+        1.2.2 TDO Shaft Bearing:  42600
+        1.2.3 SRB Shaft Bearing:  12400
+        1.2.4 Turret:             6000
+        1.2.5 Generator Stator:   254000    # Table 11 splits 508 t 50/50
+        1.2.6 Generator Rotor:    254000
+        1.2.7 Bedplate:           75100
+        1.2.8 Yaw System:         37500
+        # CHANGED 2026-12-19 (M2): misc equipment split into its six parts (was 2.9 Misc Equipment 172600 kg)
+        1.2.9 Brake:              39200
+        1.2.10 Converter:         17400
+        1.2.11 Transformer:       44000
+        1.2.12 HVAC:              12800
+        1.2.13 Platforms:         41400
+        1.2.14 Nacelle Cover:     17800
+      1.3 Tower:
+        1.3.1 Tower:              1684180   # 1,574 t + 7 % outfitting, as the baseline

@@ -38,7 +38,10 @@ W_PER_KW  = 1000.0
 KG_PER_T  = 1000.0
 
 # COMPONENTS groups that make up the turbine
-TURBINE_GROUPS = ("rotor", "nacelle", "tower")
+# CHANGED 2026-12-17: group header names (were rotor / nacelle / tower). CHANGED 2026-12-19 (R24):
+# full path under 1. Wind Turbine of the LCA tree: groups '1.<n> <group>', components
+# '1.<n>.<m> <name>' (e.g. '1.2.5 Generator Stator'). Groups only sum masses, never in a law.
+TURBINE_GROUPS = ("1.1 Rotor", "1.2 Nacelle", "1.3 Tower")
 
 
 # =============================================================================
@@ -68,7 +71,7 @@ def load_turbine_inputs(paths=None):
 
 
 def _grouped(block):
-    """{component: (group, value)} from a block grouped by rotor / nacelle / tower."""
+    """{component: (group, value)} from a block grouped by 1.1 Rotor / 1.2 Nacelle / 1.3 Tower."""
     # A group whose entries are all commented out loads as None
     return {name: (group, value) for group, entries in block.items() for name, value in (entries or {}).items()}
 
@@ -535,9 +538,9 @@ def group_totals(comp_df, inputs):
         n = n_turbines(P, inputs)
         rows.append({
             "P_MW":             P,
-            "rotor_kg":         by_group.get("rotor", 0.0),
-            "nacelle_kg":       by_group.get("nacelle", 0.0),
-            "tower_kg":         by_group.get("tower", 0.0),
+            "rotor_kg":         by_group.get(TURBINE_GROUPS[0], 0.0),
+            "nacelle_kg":       by_group.get(TURBINE_GROUPS[1], 0.0),
+            "tower_kg":         by_group.get(TURBINE_GROUPS[2], 0.0),
             "turbine_kg":       turbine,
             "turbine_t_per_MW": turbine / KG_PER_T / P,
             "n_turbines":       n,

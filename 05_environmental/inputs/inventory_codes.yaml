@@ -42,52 +42,65 @@ Materials:
   # Blank (null), TO FILL (user): Electrical steel ("UUID pending"; blank since 2026-12-14,
   # user; was a low-alloyed steel proxy).
   1. Wind Turbine: &turbine_materials   # anchor: reused by O&M > 2.1 Wind Turbine
-    1.1 Blades (Rotor):
-      1.1.1 Blades Glass fibre: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
-      1.1.2 Blades Polymers: "bb0fb436-ce92-5e29-8cff-fb92661a3c8f_d585421f-a3a1-45bc-bd94-188f65865b9c"
-      1.1.3 Blades Epoxy resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
-      1.1.4 Blades Balsa: "c072ee3c-8c20-5eda-b000-68bf8162d467_7d3727dc-44fe-4aa4-88cc-1f25c550e7d2"   # per m3 (2026-12-15)
-      1.1.5 Blades Carbon fibre: "75ed5535-0d68-514f-97e0-c8c06608864c_21669f19-9df7-43b1-8a16-f509b1b25c43"
-      1.1.6 Blades Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-    1.2 Hub (Rotor):
-      1.2.1 Hub Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
-      1.2.2 Hub Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-    1.3 Main Shaft (Nacelle):
-      1.3.1 Main Shaft Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
-      1.3.2 Main Shaft Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-    1.4 TDO Shaft Bearing (Nacelle):
-      1.4.1 TDO Shaft Bearing Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
-    1.5 SRB Shaft Bearing (Nacelle):
-      1.5.1 SRB Shaft Bearing Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
-    1.6 Turret (Nacelle):
-      1.6.1 Turret Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
-      1.6.2 Turret Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-    1.7 Generator Stator (Nacelle):
-      1.7.1 Generator Stator Electrical steel: null   # UUID pending (user, 2026-12-14); was the low-alloyed steel proxy
-      1.7.2 Generator Stator Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      1.7.3 Generator Stator NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.7.4 Generator Stator Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-    1.8 Generator Rotor (Nacelle):
-      1.8.1 Generator Rotor Electrical steel: null   # UUID pending (user, 2026-12-14); was the low-alloyed steel proxy
-      1.8.2 Generator Rotor Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      1.8.3 Generator Rotor NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
-      1.8.4 Generator Rotor Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-    1.9 Bedplate (Nacelle):
-      1.9.1 Bedplate Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
-      1.9.2 Bedplate Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.9.3 Bedplate Paint: "41c0ad0a-e249-5bf8-901c-b7708e03cad0_d2aea801-6631-4070-939b-7b6d6b73bee5"
-    1.11 Yaw System (Nacelle):
-      1.11.1 Yaw System Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
-    1.12 Misc Equipment (Nacelle):
-      1.12.1 Misc Equipment Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
-      1.12.2 Misc Equipment Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.12.3 Misc Equipment Transformer: "a34232ae-a3e8-50a0-b95d-3b24b8cc4a9e_0c7faf73-f5ea-4a3b-96ec-54d025cae6f4"
-      1.12.4 Misc Equipment GFRP: "95dc65d3-d560-56b8-a09d-a77b3eba04a2_0798a5d1-6713-4c82-8ec9-c40ac2548279"
-      1.12.5 Misc Equipment Electronics: "3c6be8d8-5906-5a1a-9497-ef59784b035b_245732f4-a5ce-4881-816b-a207ba8df4c8"
-      1.12.6 Misc Equipment Paint: "41c0ad0a-e249-5bf8-901c-b7708e03cad0_d2aea801-6631-4070-939b-7b6d6b73bee5"
-    1.13 Tower:
-      1.13.1 Tower Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      1.13.2 Tower Aluminium: "d8147923-08bd-52a6-9d05-1b2b807ca404_44defed2-3dc7-4d59-b3bc-23dacf1b9140"
+    1.1 Rotor:
+      1.1.1 Blades:
+        1.1.1.1 Blades Glass fibre: "616ccbc9-a24b-5343-bf96-62c84ce88400_102d2161-b570-42cd-b646-1c44e47d23c5"
+        1.1.1.2 Blades Polymers: "bb0fb436-ce92-5e29-8cff-fb92661a3c8f_d585421f-a3a1-45bc-bd94-188f65865b9c"
+        1.1.1.3 Blades Epoxy resin: "8972befd-d617-58cd-97e3-c8bcb08574dd_51c7e57a-00b7-4412-b56c-94c17b211ee7"
+        1.1.1.4 Blades Balsa: "c072ee3c-8c20-5eda-b000-68bf8162d467_7d3727dc-44fe-4aa4-88cc-1f25c550e7d2"   # per m3 (2026-12-15)
+        1.1.1.5 Blades Carbon fibre: "75ed5535-0d68-514f-97e0-c8c06608864c_21669f19-9df7-43b1-8a16-f509b1b25c43"
+        1.1.1.6 Blades Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.1.2 Hub:
+        1.1.2.1 Hub Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+        1.1.2.2 Hub Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+    1.2 Nacelle:
+      1.2.1 Main Shaft:
+        1.2.1.1 Main Shaft Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
+        1.2.1.2 Main Shaft Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.2.2 TDO Shaft Bearing:
+        1.2.2.1 TDO Shaft Bearing Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
+      1.2.3 SRB Shaft Bearing:
+        1.2.3.1 SRB Shaft Bearing Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
+      1.2.4 Turret:
+        1.2.4.1 Turret Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+        1.2.4.2 Turret Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.2.5 Generator Stator:
+        1.2.5.1 Generator Stator Electrical steel: null   # UUID pending (user, 2026-12-14); was the low-alloyed steel proxy
+        1.2.5.2 Generator Stator Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
+        1.2.5.3 Generator Stator NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
+        1.2.5.4 Generator Stator Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.2.6 Generator Rotor:
+        1.2.6.1 Generator Rotor Electrical steel: null   # UUID pending (user, 2026-12-14); was the low-alloyed steel proxy
+        1.2.6.2 Generator Rotor Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
+        1.2.6.3 Generator Rotor NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
+        1.2.6.4 Generator Rotor Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.2.7 Bedplate:
+        1.2.7.1 Bedplate Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+        1.2.7.2 Bedplate Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+        1.2.7.3 Bedplate Paint: "41c0ad0a-e249-5bf8-901c-b7708e03cad0_d2aea801-6631-4070-939b-7b6d6b73bee5"
+      1.2.8 Yaw System:
+        1.2.8.1 Yaw System Chromium steel: "55ba216e-bf0e-524a-bd0f-ecb605bea69f_c5246dbb-0abd-4bee-8dda-d52a1b202322"
+      # CHANGED 2026-12-19 (M2): misc equipment split into its six parts (same codes as before)
+      1.2.9 Brake:
+        1.2.9.1 Brake Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+        1.2.9.2 Brake Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.2.10 Converter:
+        1.2.10.1 Converter Electronics: "3c6be8d8-5906-5a1a-9497-ef59784b035b_245732f4-a5ce-4881-816b-a207ba8df4c8"
+      1.2.11 Transformer:
+        1.2.11.1 Transformer Transformer: "a34232ae-a3e8-50a0-b95d-3b24b8cc4a9e_0c7faf73-f5ea-4a3b-96ec-54d025cae6f4"
+      1.2.12 HVAC:
+        1.2.12.1 HVAC Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+        1.2.12.2 HVAC Paint: "41c0ad0a-e249-5bf8-901c-b7708e03cad0_d2aea801-6631-4070-939b-7b6d6b73bee5"
+      1.2.13 Platforms:
+        1.2.13.1 Platforms Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
+        1.2.13.2 Platforms Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      1.2.14 Nacelle Cover:
+        1.2.14.1 Nacelle Cover GFRP: "95dc65d3-d560-56b8-a09d-a77b3eba04a2_0798a5d1-6713-4c82-8ec9-c40ac2548279"
+        1.2.14.2 Nacelle Cover Paint: "41c0ad0a-e249-5bf8-901c-b7708e03cad0_d2aea801-6631-4070-939b-7b6d6b73bee5"
+    1.3 Tower:
+      1.3.1 Tower:
+        1.3.1.1 Tower Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+        1.3.1.2 Tower Aluminium: "d8147923-08bd-52a6-9d05-1b2b807ca404_44defed2-3dc7-4d59-b3bc-23dacf1b9140"
 
   2. Substructure:
     2.1 Monopile:
@@ -124,7 +137,7 @@ Materials:
 
   # CHANGED 2026-12-15 (user decision): materials of Kröhnert et al. (2025), Table 18 (thesis 6.3.12),
   # masses in inventory_masses.py (config.yaml > SUBSTATION_MATERIAL_SHARES). Steel, copper and
-  # aluminium: the turbine codes (low-alloyed steel hot rolled, copper (1.7.2 / 3.x.1), aluminium primary
+  # aluminium: the turbine codes (low-alloyed steel hot rolled, copper (1.2.5.2 / 3.x.1), aluminium primary
   # ingot (1.13.2)). Oil: market for lubricating oil (user, 2026-12-15; transformer oil proxy). Ceramics:
   # market for ceramic tile (user, 2026-12-15). Other: TO FILL (user), blank = mass with no impact.
   # Was (until 2026-12-15): special course leaves 4.1-4.14 / 5.1-5.14 (steel, cast iron, PE, kraft paper,
@@ -281,83 +294,98 @@ End of life:
   # Turbine: one leaf per material with mass and treatment ('<Materials leaf> Recycling |
   # Incineration | Landfill'); turbine + parts replaced in O&M. A missing leaf stops the run.
   1. Wind Turbine:
-    1.1 Blades (Rotor):
-      1.1.1 Blades Glass fibre Incineration: null
-      1.1.1 Blades Glass fibre Landfill: null
-      1.1.2 Blades Polymers Incineration: null
-      1.1.2 Blades Polymers Landfill: null
-      1.1.3 Blades Epoxy resin Incineration: null
-      1.1.3 Blades Epoxy resin Landfill: null
-      1.1.4 Blades Balsa Incineration: null
-      1.1.4 Blades Balsa Landfill: null
-      1.1.5 Blades Carbon fibre Incineration: null
-      1.1.5 Blades Carbon fibre Landfill: null
-      1.1.6 Blades Steel Recycling: null
-      1.1.6 Blades Steel Landfill: null
-    1.2 Hub (Rotor):
-      1.2.1 Hub Cast iron Recycling: null
-      1.2.1 Hub Cast iron Landfill: null
-      1.2.2 Hub Steel Recycling: null
-      1.2.2 Hub Steel Landfill: null
-    1.3 Main Shaft (Nacelle):
-      1.3.1 Main Shaft Chromium steel Recycling: null
-      1.3.1 Main Shaft Chromium steel Landfill: null
-      1.3.2 Main Shaft Low-alloyed steel Recycling: null
-      1.3.2 Main Shaft Low-alloyed steel Landfill: null
-    1.4 TDO Shaft Bearing (Nacelle):
-      1.4.1 TDO Shaft Bearing Chromium steel Recycling: null
-      1.4.1 TDO Shaft Bearing Chromium steel Landfill: null
-    1.5 SRB Shaft Bearing (Nacelle):
-      1.5.1 SRB Shaft Bearing Chromium steel Recycling: null
-      1.5.1 SRB Shaft Bearing Chromium steel Landfill: null
-    1.6 Turret (Nacelle):
-      1.6.1 Turret Cast iron Recycling: null
-      1.6.1 Turret Cast iron Landfill: null
-      1.6.2 Turret Low-alloyed steel Recycling: null
-      1.6.2 Turret Low-alloyed steel Landfill: null
-    1.7 Generator Stator (Nacelle):
-      1.7.1 Generator Stator Electrical steel Recycling: null
-      1.7.1 Generator Stator Electrical steel Landfill: null
-      1.7.2 Generator Stator Cu Recycling: null
-      1.7.2 Generator Stator Cu Landfill: null
-      1.7.3 Generator Stator NdFeB Recycling: null
-      1.7.3 Generator Stator NdFeB Landfill: null
-      1.7.4 Generator Stator Steel Recycling: null
-      1.7.4 Generator Stator Steel Landfill: null
-    1.8 Generator Rotor (Nacelle):
-      1.8.1 Generator Rotor Electrical steel Recycling: null
-      1.8.1 Generator Rotor Electrical steel Landfill: null
-      1.8.2 Generator Rotor Cu Recycling: null
-      1.8.2 Generator Rotor Cu Landfill: null
-      1.8.3 Generator Rotor NdFeB Recycling: null
-      1.8.3 Generator Rotor NdFeB Landfill: null
-      1.8.4 Generator Rotor Steel Recycling: null
-      1.8.4 Generator Rotor Steel Landfill: null
-    1.9 Bedplate (Nacelle):
-      1.9.1 Bedplate Cast iron Recycling: null
-      1.9.1 Bedplate Cast iron Landfill: null
-      1.9.2 Bedplate Low-alloyed steel Recycling: null
-      1.9.2 Bedplate Low-alloyed steel Landfill: null
-      1.9.3 Bedplate Paint Landfill: null
-    1.11 Yaw System (Nacelle):
-      1.11.1 Yaw System Chromium steel Recycling: null
-      1.11.1 Yaw System Chromium steel Landfill: null
-    1.12 Misc Equipment (Nacelle):
-      1.12.1 Misc Equipment Cast iron Recycling: null
-      1.12.1 Misc Equipment Cast iron Landfill: null
-      1.12.2 Misc Equipment Low-alloyed steel Recycling: null
-      1.12.2 Misc Equipment Low-alloyed steel Landfill: null
-      1.12.3 Misc Equipment Transformer Recycling: null
-      1.12.3 Misc Equipment Transformer Landfill: null
-      1.12.4 Misc Equipment GFRP Incineration: null
-      1.12.4 Misc Equipment GFRP Landfill: null
-      1.12.5 Misc Equipment Electronics Landfill: null
-      1.12.6 Misc Equipment Paint Landfill: null
-    1.13 Tower:
-      1.13.1 Tower Low-alloyed steel Recycling: null
-      1.13.1 Tower Low-alloyed steel Landfill: null
-      1.13.2 Tower Aluminium Recycling: null
-      1.13.2 Tower Aluminium Landfill: null
+    1.1 Rotor:
+      1.1.1 Blades:
+        1.1.1.1 Blades Glass fibre Incineration: null
+        1.1.1.1 Blades Glass fibre Landfill: null
+        1.1.1.2 Blades Polymers Incineration: null
+        1.1.1.2 Blades Polymers Landfill: null
+        1.1.1.3 Blades Epoxy resin Incineration: null
+        1.1.1.3 Blades Epoxy resin Landfill: null
+        1.1.1.4 Blades Balsa Incineration: null
+        1.1.1.4 Blades Balsa Landfill: null
+        1.1.1.5 Blades Carbon fibre Incineration: null
+        1.1.1.5 Blades Carbon fibre Landfill: null
+        1.1.1.6 Blades Steel Recycling: null
+        1.1.1.6 Blades Steel Landfill: null
+      1.1.2 Hub:
+        1.1.2.1 Hub Cast iron Recycling: null
+        1.1.2.1 Hub Cast iron Landfill: null
+        1.1.2.2 Hub Steel Recycling: null
+        1.1.2.2 Hub Steel Landfill: null
+    1.2 Nacelle:
+      1.2.1 Main Shaft:
+        1.2.1.1 Main Shaft Chromium steel Recycling: null
+        1.2.1.1 Main Shaft Chromium steel Landfill: null
+        1.2.1.2 Main Shaft Low-alloyed steel Recycling: null
+        1.2.1.2 Main Shaft Low-alloyed steel Landfill: null
+      1.2.2 TDO Shaft Bearing:
+        1.2.2.1 TDO Shaft Bearing Chromium steel Recycling: null
+        1.2.2.1 TDO Shaft Bearing Chromium steel Landfill: null
+      1.2.3 SRB Shaft Bearing:
+        1.2.3.1 SRB Shaft Bearing Chromium steel Recycling: null
+        1.2.3.1 SRB Shaft Bearing Chromium steel Landfill: null
+      1.2.4 Turret:
+        1.2.4.1 Turret Cast iron Recycling: null
+        1.2.4.1 Turret Cast iron Landfill: null
+        1.2.4.2 Turret Low-alloyed steel Recycling: null
+        1.2.4.2 Turret Low-alloyed steel Landfill: null
+      1.2.5 Generator Stator:
+        1.2.5.1 Generator Stator Electrical steel Recycling: null
+        1.2.5.1 Generator Stator Electrical steel Landfill: null
+        1.2.5.2 Generator Stator Cu Recycling: null
+        1.2.5.2 Generator Stator Cu Landfill: null
+        1.2.5.3 Generator Stator NdFeB Recycling: null
+        1.2.5.3 Generator Stator NdFeB Landfill: null
+        1.2.5.4 Generator Stator Steel Recycling: null
+        1.2.5.4 Generator Stator Steel Landfill: null
+      1.2.6 Generator Rotor:
+        1.2.6.1 Generator Rotor Electrical steel Recycling: null
+        1.2.6.1 Generator Rotor Electrical steel Landfill: null
+        1.2.6.2 Generator Rotor Cu Recycling: null
+        1.2.6.2 Generator Rotor Cu Landfill: null
+        1.2.6.3 Generator Rotor NdFeB Recycling: null
+        1.2.6.3 Generator Rotor NdFeB Landfill: null
+        1.2.6.4 Generator Rotor Steel Recycling: null
+        1.2.6.4 Generator Rotor Steel Landfill: null
+      1.2.7 Bedplate:
+        1.2.7.1 Bedplate Cast iron Recycling: null
+        1.2.7.1 Bedplate Cast iron Landfill: null
+        1.2.7.2 Bedplate Low-alloyed steel Recycling: null
+        1.2.7.2 Bedplate Low-alloyed steel Landfill: null
+        1.2.7.3 Bedplate Paint Landfill: null
+      1.2.8 Yaw System:
+        1.2.8.1 Yaw System Chromium steel Recycling: null
+        1.2.8.1 Yaw System Chromium steel Landfill: null
+      1.2.9 Brake:
+        1.2.9.1 Brake Cast iron Recycling: null
+        1.2.9.1 Brake Cast iron Landfill: null
+        1.2.9.2 Brake Low-alloyed steel Recycling: null
+        1.2.9.2 Brake Low-alloyed steel Landfill: null
+      1.2.10 Converter:
+        1.2.10.1 Converter Electronics Landfill: null
+      1.2.11 Transformer:
+        1.2.11.1 Transformer Transformer Recycling: null
+        1.2.11.1 Transformer Transformer Landfill: null
+      1.2.12 HVAC:
+        1.2.12.1 HVAC Low-alloyed steel Recycling: null
+        1.2.12.1 HVAC Low-alloyed steel Landfill: null
+        1.2.12.2 HVAC Paint Landfill: null
+      1.2.13 Platforms:
+        1.2.13.1 Platforms Cast iron Recycling: null
+        1.2.13.1 Platforms Cast iron Landfill: null
+        1.2.13.2 Platforms Low-alloyed steel Recycling: null
+        1.2.13.2 Platforms Low-alloyed steel Landfill: null
+      1.2.14 Nacelle Cover:
+        1.2.14.1 Nacelle Cover GFRP Incineration: null
+        1.2.14.1 Nacelle Cover GFRP Landfill: null
+        1.2.14.2 Nacelle Cover Paint Landfill: null
+    1.3 Tower:
+      1.3.1 Tower:
+        1.3.1.1 Tower Low-alloyed steel Recycling: null
+        1.3.1.1 Tower Low-alloyed steel Landfill: null
+        1.3.1.2 Tower Aluminium Recycling: null
+        1.3.1.2 Tower Aluminium Landfill: null
 
   2. Substructure:
     2.1 Monopile:

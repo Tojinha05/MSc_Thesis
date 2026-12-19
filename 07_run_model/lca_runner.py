@@ -24,7 +24,8 @@ from lca_engine import (
     load_ecoinvent_database, resolve_emission_factors, merge_inventories,
     calculate_impacts, aggregate_by_stage, IMPACT_COLUMNS, PROCESS_NAME_COLUMN,
 )
-from inventory_masses import build_inventory_masses, leaf_material, TURBINE_KEY, MATERIAL_DENSITY_KG_PER_M3
+from inventory_masses import (build_inventory_masses, leaf_material, turbine_components, TURBINE_KEY,
+                             MATERIAL_DENSITY_KG_PER_M3)
 
 
 ENV_DIR = os.path.dirname(os.path.abspath(lca_engine.__file__))      # 05_environmental/
@@ -171,14 +172,16 @@ def turbine_leaves(codes, masses):
     """
     Materials > '1. Wind Turbine' leaves with their UID and mass.
 
-    The material is read from the leaf name (e.g. '1.9.1 Bedplate Steel' →
+    The material is read from the leaf name (e.g. '1.2.7.1 Bedplate Steel' →
     Steel); '<code>.x' leaves (mass not read by a material leaf) get ''.
 
     Returns:
         list of dict: lca_component, leaf, material, uid, kg_per_turbine, kg_farm
     """
     rows = []
-    for lca_component, leaves in masses["Materials"][TURBINE_KEY].items():
+    # CHANGED 2026-12-17: the turbine block is grouped (1.1 Rotor / 1.2 Nacelle / 1.3 Tower)
+    turbine_codes = turbine_components(codes["Materials"][TURBINE_KEY])
+    for lca_component, leaves in turbine_components(masses["Materials"][TURBINE_KEY]).items():
         for leaf, entry in leaves.items():
             material = leaf_material(lca_component, leaf) or ""
             # ADDED 2026-12-15: leaves in m3 (balsa: process per m3) back to kg with their density
@@ -187,7 +190,7 @@ def turbine_leaves(codes, masses):
                 "lca_component":  lca_component,
                 "leaf":           leaf,
                 "material":       material,
-                "uid":            codes["Materials"][TURBINE_KEY][lca_component][leaf],
+                "uid":            turbine_codes[lca_component][leaf],
                 "kg_per_turbine": entry["per_turbine"][0] * kg,
                 "kg_farm":        entry["full_farm"][0] * kg,
             })

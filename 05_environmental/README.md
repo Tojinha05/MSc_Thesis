@@ -70,26 +70,32 @@ masses are **built from `inventory_codes.yaml`**, so both trees always have the 
 
 ## Turbine leaves
 
-`Materials > 1. Wind Turbine` has the 13 components of `01_inputs/baseline_turbine_15MW.yaml >
-COMPONENTS` (e.g. `"1.9 Bedplate (Nacelle)"`). Each has one leaf per material, named
+`Materials > 1. Wind Turbine` has the 12 components of `01_inputs/baseline_turbine_15MW.yaml >
+COMPONENTS`, under the same group lines `1.1 Rotor`, `1.2 Nacelle`, `1.3 Tower` (CHANGED 2026-12-17:
+components were `"1.9 Bedplate (Nacelle)"`; CHANGED 2026-12-19, R24: codes are the full path under
+`1. Wind Turbine`, e.g. `"1.2.7 Bedplate"` = Wind Turbine > Nacelle > Bedplate, so they never repeat the
+codes of `2. Substructure` and the other farm parts). Group lines only hold components:
+every calculation is per component. Each component has one leaf per material, named
 `"<component code>.<n> <short name> <material>"` (n = order of the leaf in the component):
 
 ```yaml
-1.9 Bedplate (Nacelle):
-  1.9.1 Bedplate Cast iron: "5914dddc-..."          # market for cast iron
-  1.9.2 Bedplate Low-alloyed steel: "be165311-..."  # market for steel, low-alloyed, hot rolled
-  1.9.3 Bedplate Paint: null                        # no process chosen yet
-1.10 Flange (Nacelle):
-  1.10.1 Flange Steel: "be165311-..."
-  1.10.x:                                           # mass not read by a material leaf
+1.2 Nacelle:
+  1.2.7 Bedplate:
+    1.2.7.1 Bedplate Cast iron: "5914dddc-..."          # market for cast iron
+    1.2.7.2 Bedplate Low-alloyed steel: "be165311-..."  # market for steel, low-alloyed, hot rolled
+    1.2.7.3 Bedplate Paint: null                        # no process chosen yet
+  1.2.4 Turret:
+    1.2.4.1 Turret Cast iron: "5914dddc-..."
+    2.4.x:                                            # mass not read by a material leaf
 ```
 
 Material mix and codes (CHANGED 2026-12-14): the user's "Material shares and ecoinvent UUIDs"
 (Table A codes, ecoinvent 3.12 cut-off; Table B shares, thesis Section 6.3), in
 `01_inputs/other_inputs.yaml > BILL_OF_MATERIALS`. Materials: Steel, Low-alloyed steel, Chromium steel,
 Cast iron, Paint, GFRP, Transformer, Electronics, Electrical steel, Cu, NdFeB, Glass fibre, Polymers,
-Epoxy resin, Balsa, Carbon fibre, Aluminium. Misc equipment (six parts in Table B) takes their
-mass-weighted mix; generator stator and rotor share one mix.
+Epoxy resin, Balsa, Carbon fibre, Aluminium. The six nacelle parts of Table B (brake, converter,
+transformer, HVAC, platforms, nacelle cover) are components with their own mix (CHANGED 2026-12-19;
+were one misc equipment block with their mass-weighted mix); generator stator and rotor share one mix.
 
 `inventory_masses.py` reads the material from the leaf name and takes its mass from
 `COMPONENT_MATERIALS_KG`:

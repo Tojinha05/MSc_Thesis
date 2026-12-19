@@ -26,44 +26,57 @@ TURBINE_SOURCE: upscaled
 # mass at every P.
 # Sources: INNWIND (Abrahamsen, 2020); Harden (2025) where marked.
 SCALING_LAWS:
-  rotor:
-    1.1 Blades (Rotor):                {driver: D, exponent: 2.32}         # Harden; INNWIND: P^1.5
-    1.2 Hub (Rotor):                   {driver: P, exponent: 1.15}
-  nacelle:
-    1.3 Main Shaft (Nacelle):          {driver: P, exponent: 1.5}
-    1.4 TDO Shaft Bearing (Nacelle):   {driver: 1.4 TDO Shaft Bearing (Nacelle)}
-    1.5 SRB Shaft Bearing (Nacelle):   {driver: 1.5 SRB Shaft Bearing (Nacelle)}
-    # 1.6 Turret (Nacelle):            no law
-    1.7 Generator Stator (Nacelle):    {driver: 1.7 Generator Stator (Nacelle)}
-    1.8 Generator Rotor (Nacelle):     {driver: 1.8 Generator Rotor (Nacelle)}
-    1.9 Bedplate (Nacelle):            {driver: D, exponent: 1.953}
-    1.11 Yaw System (Nacelle):         {driver: D, exponent: 3.314}
-    1.12 Misc Equipment (Nacelle):     {driver: P, exponent: 1.5}          # Harden (brake + cover)
-  tower:
+  1.1 Rotor:
+    1.1.1 Blades:             {driver: D, exponent: 2.32}         # Harden; INNWIND: P^1.5
+    1.1.2 Hub:                {driver: P, exponent: 1.15}
+  1.2 Nacelle:
+    1.2.1 Main Shaft:         {driver: P, exponent: 1.5}
+    1.2.2 TDO Shaft Bearing:  {driver: 1.2.2 TDO Shaft Bearing}
+    1.2.3 SRB Shaft Bearing:  {driver: 1.2.3 SRB Shaft Bearing}
+    # 1.2.4 Turret:           no law
+    1.2.5 Generator Stator:   {driver: 1.2.5 Generator Stator}
+    1.2.6 Generator Rotor:    {driver: 1.2.6 Generator Rotor}
+    1.2.7 Bedplate:           {driver: D, exponent: 1.953}
+    1.2.8 Yaw System:         {driver: D, exponent: 3.314}
+    # CHANGED 2026-12-19 (M2, user): misc equipment split into its six parts (was 2.9 Misc Equipment
+    # P^1.5 on the whole block). Brake: Harden eq. 6.10 (from INNWIND). Nacelle cover: INNWIND exponent 1
+    # (user); Harden eq. 6.11 prints 3/2. Converter, transformer, HVAC, platforms: no law yet (TO FILL, user).
+    1.2.9 Brake:              {driver: P, exponent: 1.5}          # Harden eq. 6.10 (INNWIND)
+    # 1.2.10 Converter:       no law   (TO FILL, user)
+    # 1.2.11 Transformer:     no law   (TO FILL, user)
+    # 1.2.12 HVAC:            no law   (TO FILL, user)
+    # 1.2.13 Platforms:       no law   (TO FILL, user)
+    1.2.14 Nacelle Cover:     {driver: P, exponent: 1}            # INNWIND
+  1.3 Tower:
     # CHANGED 2026-12-14 (R2, user): INNWIND (Abrahamsen, 2020) D^2.5 is the reference (was Harden D^2.25).
     # NOTE (R2, accepted): no hub height driver. 22 MW tower = 1,377 t vs 1,684 t of the real IEA 22 MW
     # (-18 %; D^2.25 gave 1,313 t, -22 %). Matching it would need an exponent of ~3.5: the taller hub
     # (175 m vs 150 m) is not in the law. Accepted difference, to state in the thesis.
-    1.13 Tower:                        {driver: D, exponent: 2.5}          # INNWIND
+    1.3.1 Tower:              {driver: D, exponent: 2.5}          # INNWIND
 
 
 # Component formulas: f(x) = (a·x - b)·x^exponent, or x^exponent without a and b.
 # x = variable (P·D: torque at constant tip speed). Source: INNWIND (Abrahamsen, 2020).
 COMPONENT_FORMULAS:
-  1.4 TDO Shaft Bearing (Nacelle):   {variable: D,   a: 0.013333333333333334, b: 0.033, exponent: 2.5}
-  1.5 SRB Shaft Bearing (Nacelle):   {variable: D,   a: 0.013333333333333334, b: 0.033, exponent: 2.5}
-  1.7 Generator Stator (Nacelle):    {variable: P·D, exponent: 0.606}
-  1.8 Generator Rotor (Nacelle):     {variable: P·D, exponent: 0.606}
+  1.2.2 TDO Shaft Bearing:  {variable: D,   a: 0.013333333333333334, b: 0.033, exponent: 2.5}
+  1.2.3 SRB Shaft Bearing:  {variable: D,   a: 0.013333333333333334, b: 0.033, exponent: 2.5}
+  1.2.5 Generator Stator:   {variable: P·D, exponent: 0.606}
+  1.2.6 Generator Rotor:    {variable: P·D, exponent: 0.606}
 
 
 # Components compared together in run_validation.py
 VALIDATION_GROUPS:
-  Blades:                     [1.1 Blades (Rotor)]
-  Hub system:                 [1.2 Hub (Rotor)]
-  Shaft, bearings, turret:    [1.3 Main Shaft (Nacelle), 1.4 TDO Shaft Bearing (Nacelle), 1.5 SRB Shaft Bearing (Nacelle),
-                               1.6 Turret (Nacelle)]
-  Generator:                  [1.7 Generator Stator (Nacelle), 1.8 Generator Rotor (Nacelle)]
-  Bedplate:                   [1.9 Bedplate (Nacelle)]
-  Yaw system:                 [1.11 Yaw System (Nacelle)]
-  Misc equipment:             [1.12 Misc Equipment (Nacelle)]
-  Tower:                      [1.13 Tower]
+  Blades:                     [1.1.1 Blades]
+  Hub system:                 [1.1.2 Hub]
+  Shaft, bearings, turret:    [1.2.1 Main Shaft, 1.2.2 TDO Shaft Bearing, 1.2.3 SRB Shaft Bearing,
+                               1.2.4 Turret]
+  Generator:                  [1.2.5 Generator Stator, 1.2.6 Generator Rotor]
+  Bedplate:                   [1.2.7 Bedplate]
+  Yaw system:                 [1.2.8 Yaw System]
+  Brake:                      [1.2.9 Brake]
+  Converter:                  [1.2.10 Converter]
+  Transformer:                [1.2.11 Transformer]
+  HVAC:                       [1.2.12 HVAC]
+  Platforms:                  [1.2.13 Platforms]
+  Nacelle cover:              [1.2.14 Nacelle Cover]
+  Tower:                      [1.3.1 Tower]

@@ -169,11 +169,21 @@ def _check_upscaling_coverage(turbine_inventory_kg, used):
                          + "\n  ".join(missing))
 
 
+def turbine_components(block):
+    """
+    ADDED 2026-12-17: {component: leaves} of a '1. Wind Turbine' block, which is grouped as
+    '1.<n> <Group>' > '1.<n>.<m> <Component>' > leaves (1.1 Rotor, 1.2 Nacelle, 1.3 Tower;
+    full path codes since 2026-12-19, R24).
+    Group lines only hold components: every calculation is per component.
+    """
+    return {c: leaves for comps in (block or {}).values() for c, leaves in (comps or {}).items()}
+
+
 def leaf_material(lca_component, leaf):
     """
     Material of a turbine leaf, read from its name "<code> <short name> <material>",
     with short name = component name without its code and "(...)"
-    (e.g. "1.7.8 Generator Stator Electrical steel" -> "Electrical steel").
+    (e.g. "1.2.5.8 Generator Stator Electrical steel" -> "Electrical steel").
     None for a "<code>.x" leaf: the component mass not read by its material leaves.
     """
     code, _, rest = leaf.partition(" ")
@@ -273,14 +283,17 @@ def build_inventory_masses(tech):
         materials_kg = COMPONENT_MATERIALS_KG if materials_kg is None else materials_kg
         used = _used if used is None else used
         tree = {}
-        for lca_component, leaves in _codes["Materials"][TURBINE_KEY].items():
-            materials = {leaf: leaf_material(lca_component, leaf) for leaf in (leaves or {})}
-            tree[lca_component] = {leaf: _leaf(materials_kg, used, lca_component, m)
-                                   for leaf, m in materials.items() if m}
-            # '<code>.x' leaves last: they take what the material leaves did not read
-            tree[lca_component].update({leaf: _leaf_rest(materials_kg, used, lca_component)
-                                        for leaf, m in materials.items() if not m})
-            tree[lca_component] = {leaf: tree[lca_component][leaf] for leaf in materials}   # codes order
+        # CHANGED 2026-12-17: grouped as in inventory_codes.yaml ('1.1 Rotor' > '1.1.1 Blades' > leaves)
+        for group, components in _codes["Materials"][TURBINE_KEY].items():
+            tree[group] = {}
+            for lca_component, leaves in (components or {}).items():
+                materials = {leaf: leaf_material(lca_component, leaf) for leaf in (leaves or {})}
+                comp = {leaf: _leaf(materials_kg, used, lca_component, m)
+                        for leaf, m in materials.items() if m}
+                # '<code>.x' leaves last: they take what the material leaves did not read
+                comp.update({leaf: _leaf_rest(materials_kg, used, lca_component)
+                             for leaf, m in materials.items() if not m})
+                tree[group][lca_component] = {leaf: comp[leaf] for leaf in materials}   # codes order
         return tree
 
     # O&M vessel fuel (MJ, whole farm, lifetime): WOMBAT hours per vessel and activity x
@@ -462,7 +475,7 @@ def build_inventory_masses(tech):
     # =========================================================================
 
     # Shorthand accessors to keep Transport / Manufacturing references concise
-    _T   = _MAT["1. Wind Turbine"]
+    _T   = turbine_components(_MAT["1. Wind Turbine"])   # {component: leaves} (groups flattened, 2026-12-17)
     _SUB = _MAT["2. Substructure"]
     _EI  = _MAT["3. Electrical Infrastructure"]
     _OSS = _MAT["4. Offshore Substation"]
@@ -495,7 +508,8 @@ def build_inventory_masses(tech):
         }
 
     # Turbine materials replaced in O&M (WOMBAT), per turbine, same leaves as Materials
-    _OM_T = _turbine_leaves(_om_per_turbine, _om_used)
+    _OM_T_TREE = _turbine_leaves(_om_per_turbine, _om_used)   # grouped, as in inventory_codes.yaml
+    _OM_T = turbine_components(_OM_T_TREE)                      # {component: leaves} (2026-12-17)
 
     # ADDED 2026-12-14 (R13, decision a): array cables replaced in O&M (WOMBAT), whole farm: the
     # Materials leaves of each array cable size x replaced km / installed km (same kg/m and
@@ -739,17 +753,20 @@ def build_inventory_masses(tech):
         turbine material with mass and a treatment fraction > 0 has its leaf.
         """
         tree, covered = {}, set()
-        for lca_component, leaves in ((_codes.get("End of life") or {}).get(TURBINE_KEY) or {}).items():
-            tree[lca_component] = {}
-            for leaf in (leaves or {}):
-                base, _, treatment = leaf.rpartition(" ")
-                if treatment not in EOL_TREATMENTS or base not in _T.get(lca_component, {}):
-                    raise ValueError(f"inventory_codes.yaml > End of life: leaf '{leaf}' is not "
-                                     "'<Materials leaf> Recycling|Incineration|Landfill'")
-                f = EOL_FACTORS[_eol_turbine_factor(lca_component, leaf_material(lca_component, base) or "rest")]
-                kg = _eol_turbine_kg(lca_component, base) * f["recovered"] * f[EOL_TREATMENTS[treatment]]
-                tree[lca_component][leaf] = _scopes(kg)
-                covered.add((lca_component, base, treatment))
+        # CHANGED 2026-12-17: grouped as in inventory_codes.yaml ('1.1 Rotor' > '1.1.1 Blades' > leaves)
+        for group, components in ((_codes.get("End of life") or {}).get(TURBINE_KEY) or {}).items():
+            tree[group] = {}
+            for lca_component, leaves in (components or {}).items():
+                tree[group][lca_component] = {}
+                for leaf in (leaves or {}):
+                    base, _, treatment = leaf.rpartition(" ")
+                    if treatment not in EOL_TREATMENTS or base not in _T.get(lca_component, {}):
+                        raise ValueError(f"inventory_codes.yaml > End of life: leaf '{leaf}' is not "
+                                         "'<Materials leaf> Recycling|Incineration|Landfill'")
+                    f = EOL_FACTORS[_eol_turbine_factor(lca_component, leaf_material(lca_component, base) or "rest")]
+                    kg = _eol_turbine_kg(lca_component, base) * f["recovered"] * f[EOL_TREATMENTS[treatment]]
+                    tree[group][lca_component][leaf] = _scopes(kg)
+                    covered.add((lca_component, base, treatment))
         missing = []
         for lca_component, leaves in _T.items():
             for base in leaves:
@@ -770,17 +787,19 @@ def build_inventory_masses(tech):
         per m3 (lca_engine skips a unit mismatch). The kg trees stay for Manufacturing and End of life.
         """
         out = {}
-        for lca_component, leaves in tree.items():
-            out[lca_component] = {}
-            for leaf, entry in leaves.items():
-                rho = MATERIAL_DENSITY_KG_PER_M3.get(leaf_material(lca_component, leaf))
-                out[lca_component][leaf] = entry if rho is None else {
-                    scope: (None if q is None else q / rho, "m3") for scope, (q, _) in entry.items()}
+        for group, components in tree.items():   # grouped tree (CHANGED 2026-12-17)
+            out[group] = {}
+            for lca_component, leaves in components.items():
+                out[group][lca_component] = {}
+                for leaf, entry in leaves.items():
+                    rho = MATERIAL_DENSITY_KG_PER_M3.get(leaf_material(lca_component, leaf))
+                    out[group][lca_component][leaf] = entry if rho is None else {
+                        scope: (None if q is None else q / rho, "m3") for scope, (q, _) in entry.items()}
         return out
 
     INVENTORY_MASSES = {
 
-        "Materials": {**_MAT, "1. Wind Turbine": _volume_tree(_T)},
+        "Materials": {**_MAT, "1. Wind Turbine": _volume_tree(_MAT["1. Wind Turbine"])},
 
         # =========================================================================
         # OPERATION AND MAINTENANCE — turbine materials replaced (WOMBAT replacements
@@ -799,7 +818,7 @@ def build_inventory_masses(tech):
                 for leaf, mj in OM_FUEL_MJ.items()
             },
             "2. Material Replacements": {
-                "2.1 Wind Turbine": _volume_tree(_OM_T),   # balsa in m3 (ADDED 2026-12-15)
+                "2.1 Wind Turbine": _volume_tree(_OM_T_TREE),   # balsa in m3 (ADDED 2026-12-15)
                 # ADDED 2026-12-14 (R13): array cable sections replaced (WOMBAT), whole farm; no per_turbine (R6)
                 "2.2 Array Cables": _OM_CABLES,
             },

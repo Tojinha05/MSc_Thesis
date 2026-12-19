@@ -22,18 +22,25 @@ BASELINE:
 
 # Mass per turbine (kg). Substructure: designed by ORBIT.
 COMPONENTS:
-  rotor:
-    1.1 Blades (Rotor):                  203763    # 3 x 67.921 t
-    1.2 Hub (Rotor):                     69006     # hub + pitch system + spinner
-  nacelle:
-    1.3 Main Shaft (Nacelle):            15734
-    1.4 TDO Shaft Bearing (Nacelle):     48092     # upwind main bearing
-    1.5 SRB Shaft Bearing (Nacelle):     13479     # downwind main bearing
-    1.6 Turret (Nacelle):                10876
-    1.7 Generator Stator (Nacelle):      238490
-    1.8 Generator Rotor (Nacelle):       130349
-    1.9 Bedplate (Nacelle):              42274
-    1.11 Yaw System (Nacelle):           28188
-    1.12 Misc Equipment (Nacelle):       145519    # brake 24.3, converter 12.0, transformer 30.6, HVAC 9.4, platform 48.7, cover 20.6 t
-  tower:
-    1.13 Tower:                          853463    # incl. 7 % outfitting
+  1.1 Rotor:
+    1.1.1 Blades:             203763    # 3 x 67.921 t
+    1.1.2 Hub:                69006     # hub + pitch system + spinner
+  1.2 Nacelle:
+    1.2.1 Main Shaft:         15734
+    1.2.2 TDO Shaft Bearing:  48092     # upwind main bearing
+    1.2.3 SRB Shaft Bearing:  13479     # downwind main bearing
+    1.2.4 Turret:             10876
+    1.2.5 Generator Stator:   238490
+    1.2.6 Generator Rotor:    130349
+    1.2.7 Bedplate:           42274
+    1.2.8 Yaw System:         28188
+    # CHANGED 2026-12-19 (M2, user): misc equipment split into its six parts (was one block, 2.9 Misc
+    # Equipment 145519 kg). Masses: IEA-15-240-RWT tabular, sheet Nacelle Mass Properties.
+    1.2.9 Brake:              24290
+    1.2.10 Converter:         11984
+    1.2.11 Transformer:       30635
+    1.2.12 HVAC:              9382
+    1.2.13 Platforms:         48672
+    1.2.14 Nacelle Cover:     20556
+  1.3 Tower:
+    1.3.1 Tower:              853463    # incl. 7 % outfitting

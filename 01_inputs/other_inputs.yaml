@@ -109,38 +109,49 @@ OM_VESSEL_FUEL_L_PER_H:
 # Steel, Electrical steel, Cu and NdFeB keep their old names (06_economic generator_per_material).
 BILL_OF_MATERIALS:
   blades:    # Table 10, Kröhnert et al. (2025)
-    components: [1.1 Blades (Rotor)]
+    components: [1.1.1 Blades]
     shares:     {Glass fibre: 57.5, Polymers: 16.9, Epoxy resin: 11.4, Balsa: 6.7, Carbon fibre: 5.1, Steel: 2.4}
   hub_system:   # Table 11, IEA Wind Task 37 (hub, cast iron) + Kröhnert et al. (2025) (pitch system and spinner, steel)
-    components: [1.2 Hub (Rotor)]
+    components: [1.1.2 Hub]
     shares:     {Cast iron: 31.1, Steel: 68.9}
   main_shaft:   # Table 8, Nordelöf (2024)
-    components: [1.3 Main Shaft (Nacelle)]
+    components: [1.2.1 Main Shaft]
     shares:     {Chromium steel: 84.9, Low-alloyed steel: 15.1}
   chromium_steel:   # Table 8, Nordelöf (2024): shaft bearings and yaw system
-    components: [1.4 TDO Shaft Bearing (Nacelle), 1.5 SRB Shaft Bearing (Nacelle), 1.11 Yaw System (Nacelle)]
+    components: [1.2.2 TDO Shaft Bearing, 1.2.3 SRB Shaft Bearing, 1.2.8 Yaw System]
     shares:     {Chromium steel: 100}
   turret:   # Table 8, Nordelöf (2024)
-    components: [1.6 Turret (Nacelle)]
+    components: [1.2.4 Turret]
     shares:     {Cast iron: 64.3, Low-alloyed steel: 35.7}
   bedplate:   # Table 8, Nordelöf (2024)
-    components: [1.9 Bedplate (Nacelle)]
+    components: [1.2.7 Bedplate]
     shares:     {Cast iron: 63.7, Low-alloyed steel: 35.4, Paint: 0.9}
   # Generator (stator and rotor, one mix): Table 9, Gaertner et al. (2020) Table 5-4 shares
   # (was a mix per part from the same report table, until 2026-12-14)
   generator:
-    components: [1.7 Generator Stator (Nacelle), 1.8 Generator Rotor (Nacelle)]
+    components: [1.2.5 Generator Stator, 1.2.6 Generator Rotor]
     shares:     {Electrical steel: 48.71, Cu: 2.43, NdFeB: 6.51, Steel: 42.35}
-  # Misc equipment = six parts in Table 8 (Nordelöf 2024; transformer and converter: ecoinvent, as
-  # Brussa et al. 2023 / Kröhnert et al. 2025), weighted here by their IEA 15 MW masses
-  # (baseline_turbine_15MW.yaml, t): brake 24.3 (cast iron 65.1, low-alloyed 34.9), converter 12.0
-  # (electronics 100), transformer 30.6 (transformer 100), HVAC 9.4 (low-alloyed 98.9, paint 1.1),
-  # platform 48.7 (cast iron 65.3, low-alloyed 34.7), nacelle cover 20.6 (GFRP 96.5, paint 3.5); total 145.6 t.
-  # e.g. cast iron = (24.3 x 65.1 + 48.7 x 65.3) / 145.6 = 32.706 %
-  misc_equipment:
-    components: [1.12 Misc Equipment (Nacelle)]
-    shares:     {Cast iron: 32.706319, Low-alloyed steel: 23.816071, Transformer: 21.016484, GFRP: 13.653159,
-                 Electronics: 8.241758, Paint: 0.566209}
+  # Nacelle parts: Table 8, Nordelöf (2024); converter and transformer: ecoinvent, as Brussa et al. 2023 /
+  # Kröhnert et al. 2025. CHANGED 2026-12-19 (M2): one mix per part (was one misc_equipment group with
+  # the mass-weighted mix of the six parts).
+  brake:
+    components: [1.2.9 Brake]
+    shares:     {Cast iron: 65.1, Low-alloyed steel: 34.9}
+  converter:
+    components: [1.2.10 Converter]
+    shares:     {Electronics: 100}
+  transformer:
+    components: [1.2.11 Transformer]
+    shares:     {Transformer: 100}
+  hvac:
+    components: [1.2.12 HVAC]
+    shares:     {Low-alloyed steel: 98.9, Paint: 1.1}
+  platforms:
+    components: [1.2.13 Platforms]
+    shares:     {Cast iron: 65.3, Low-alloyed steel: 34.7}
+  nacelle_cover:
+    components: [1.2.14 Nacelle Cover]
+    shares:     {GFRP: 96.5, Paint: 3.5}
   tower:   # Table 12, Kröhnert et al. (2025)
-    components: [1.13 Tower]
+    components: [1.3.1 Tower]
     shares:     {Low-alloyed steel: 99.24, Aluminium: 0.76}

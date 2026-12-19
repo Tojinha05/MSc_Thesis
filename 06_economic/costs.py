@@ -10,7 +10,7 @@
 #
 # Cost per turbine = sum of:
 #   per_kg:                 component mass (kg) × EUR/kg
-#   per_kg_parts:           component mass (kg) × part share × EUR/kg of the part (hub, misc)
+#   per_kg_parts:           component mass (kg) × part share × EUR/kg of the part (hub)
 #   generator_per_material: material mass (kg) of the generator components × EUR/kg
 #   per_kw:                 rated power (kW) × EUR/kW
 # Components (or generator materials) without a unit cost are not costed and
@@ -49,7 +49,7 @@ load_technical_outputs = _loader.load_technical_outputs
 KW_PER_MW = 1000.0
 
 # Components costed per material with unit_costs.yaml > generator_per_material
-GENERATOR_COMPONENTS = ("1.7 Generator Stator (Nacelle)", "1.8 Generator Rotor (Nacelle)")
+GENERATOR_COMPONENTS = ("1.2.5 Generator Stator", "1.2.6 Generator Rotor")
 
 
 # =============================================================================
