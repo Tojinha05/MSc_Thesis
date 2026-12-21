@@ -199,7 +199,7 @@ def farm_capex_table(tech, costs):
     (onshore substation included: ORBIT ElectricalDesign of the farm, CHANGED 2026-12-15)
     and decommissioning = a mirror of the installation (the same cost per phase).
     LIMITATION: the decommissioning cost is counted like the other CAPEX (no discounting
-    of a cost paid after 20 years), so in the LCOE it is on the high side.
+    of a cost paid after the lifetime, 25 years), so in the LCOE it is on the high side.
     Onshore substation (CHANGED 2026-12-15, user decision): ORBIT's ElectricalDesign of the farm
     (04_BOS (Waves)/thesis/orbit_setup.py > onshore_substation_cost); the LCA uses the Kröhnert et al.
     (2025) 740 MW mass (ORBIT gives no onshore masses). It is not decommissioned (decommissioning
