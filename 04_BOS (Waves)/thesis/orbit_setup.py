@@ -20,6 +20,9 @@
 # CHANGED 2026-12-15 (user decision, ~740 MW farm): export cables and offshore substation from ORBIT's
 # ElectricalDesign (was ExportSystemDesign + OffshoreSubstationDesign); it also gives the onshore
 # substation cost. Offshore substation masses -> export_from_orbit.yaml > OFFSHORE_SUBSTATION (LCA).
+# CHANGED 2026-12-21 (E1, user): ThesisElectricalDesign = ORBIT's ElectricalDesign with a fixed number
+# of export cables (orbit_parameters.yaml > export_system_design > num_cables); thesis cable files
+# (thesis/orbit_library/cables/) read here (load_cable) and passed to ORBIT as their contents.
 # ORBIT installed: pip install -e "04_BOS (Waves)/ORBIT"
 # =============================================================================
 
@@ -38,6 +41,7 @@ import pandas as pd
 import yaml
 
 from ORBIT import ProjectManager
+from ORBIT.phases.design import ElectricalDesign
 
 from turbine_geometry import load_base_turbine, scaled_geometry
 
@@ -241,6 +245,40 @@ def vessel_files(P_MW):
     return {agent: overrides.get(r["key"], _get_path(config, r["path"])) for agent, r in VESSEL_ROLES.items()}
 
 
+def load_cable(name):
+    """
+    ADDED 2026-12-21 (E1). ORBIT cable file `name`: 04_BOS (Waves)/thesis/orbit_library/cables/ first,
+    then the ORBIT library (read only); read here for the same reason as load_vessel.
+    """
+    for folder in (THESIS_LIBRARY, ORBIT_LIBRARY):
+        path = os.path.join(folder, "cables", f"{name}.yaml")
+        if os.path.isfile(path):
+            return _load_yaml(path)
+    raise FileNotFoundError(f"Cable file '{name}.yaml' not found in {THESIS_LIBRARY}/cables or {ORBIT_LIBRARY}/cables")
+
+
+class ThesisElectricalDesign(ElectricalDesign):
+    """
+    ADDED 2026-12-21 (E1, user decision): ORBIT's ElectricalDesign, unchanged except the number of
+    export cables. ORBIT computes it as ceil(plant capacity / power of one cable) (+ redundant
+    cables); here it is export_system_design > num_cables when given (the real case), otherwise
+    ORBIT's rule. Everything that follows (cable mass and length, substation transformers,
+    switchgear, compensation, onshore costs, installation) is ORBIT's own code for that number.
+    Registered with ORBIT's ProjectManager.register_design_phase (the ORBIT code is not changed).
+    """
+
+    def compute_number_cables(self):
+        fixed = self._design.get("num_cables")
+        if fixed is None:
+            return super().compute_number_cables()
+        self.num_cables = int(fixed)
+
+
+ELECTRICAL_DESIGN = ThesisElectricalDesign.__name__   # name of the phase in orbit_parameters.yaml > design_phases
+if ELECTRICAL_DESIGN not in [c.__name__ for c in ProjectManager._design_phases]:   # once per Python session
+    ProjectManager.register_design_phase(ThesisElectricalDesign)
+
+
 def load_vessel(name):
     """
     ADDED 2026-12-14. ORBIT vessel file `name`: 04_BOS (Waves)/thesis/orbit_library/vessels/ first,
@@ -262,6 +300,10 @@ def build_config(thesis):
     config, settings = load_parameters()
     for agent, name in vessel_files(thesis["P_MW"]).items():
         _set_path(config, VESSEL_ROLES[agent]["path"], load_vessel(name))
+    # ADDED 2026-12-21 (E1): export cable file passed as its contents ({name: specs}, as ORBIT accepts)
+    export = config["export_system_design"]
+    if isinstance(export["cables"], str):
+        export["cables"] = {export["cables"]: load_cable(export["cables"])}
     config["site"]["depth"] = thesis["water_depth_m"]
     config["site"]["mean_windspeed"] = thesis["hub_wind"]["mean_speed_m_s"]
     # FIXED 2026-12-15 (O1): the Weibull scale is passed too. Without it ORBIT's MonopileDesign
@@ -448,10 +490,10 @@ def array_cable_results(project):
 
 def export_cable_results(project, config):
     """Export cables: one cable type, number of cables and length (ElectricalDesign since 2026-12-15)."""
-    design = project.phases["ElectricalDesign"]
+    design = project.phases[ELECTRICAL_DESIGN]
     res = project.design_results["export_system"]["cable"]
     out = project.detailed_outputs
-    name = config["export_system_design"]["cables"]
+    name = design.cable.name   # CHANGED 2026-12-21: the cables are passed as {name: specs}
     cable = design.cable
     return {
         "cable":                   name,
@@ -518,7 +560,7 @@ def offshore_substation_results(project):
     SUBSTATION_MATERIAL_SHARES): Kröhnert gives one material list per substation (topside and
     jacket together, also scaled with Maness et al. 2017), not split into topside / substructure.
     """
-    design = project.phases["ElectricalDesign"]
+    design = project.phases[ELECTRICAL_DESIGN]
     n = int(design.num_substations)
     return {
         "num_substations":          n,
@@ -545,14 +587,16 @@ def onshore_substation_cost(project):
     Returns:
         dict: {cost item: USD, "total": USD}
     """
-    out = project.phases["ElectricalDesign"].detailed_output
+    out = project.phases[ELECTRICAL_DESIGN].detailed_output
     return {
         "converter":    out["onshore_converter_cost"],
         "switchgear":   out["onshore_switchgear_cost"],
         "construction": out["onshore_construction_cost"],
         "compensation": out["onshore_compensation_cost"],   # includes the shunt reactors
         "mpt":          out["onshore_mpt_cost"],
-        "total":        project.capex_breakdown["Onshore Substation"],
+        # CHANGED 2026-12-21 (E1): read from the design output, as ORBIT's ProjectManager does
+        # (onshore_substation_capex), because ORBIT only looks it up under the name "ElectricalDesign"
+        "total":        out["export_system"]["onshore_substation_costs"],
     }
 
 

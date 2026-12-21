@@ -39,8 +39,8 @@ Materials:
   #   Paint                     market for alkyd paint, white, without water, in 60% solution state (user, 2026-12-15)
   #   Balsa                     sawnwood, beam, hardwood, dried (u=10%), planed {RER} (user, 2026-12-15): per m3,
   #                             mass converted with 96.4 kg/m3 (config.yaml > MATERIAL_DENSITY_KG_PER_M3)
-  # Blank (null), TO FILL (user): Electrical steel ("UUID pending"; blank since 2026-12-14,
-  # user; was a low-alloyed steel proxy).
+  #   Electrical steel          market for grain oriented electrical steel, 0.23 mm coil {RER} (user, 2026-12-21, M1;
+  #                             no non-oriented electrical steel in this ecoinvent version; blank 2026-12-14 to 2026-12-21)
   1. Wind Turbine: &turbine_materials   # anchor: reused by O&M > 2.1 Wind Turbine
     1.1 Rotor:
       1.1.1 Blades:
@@ -65,12 +65,12 @@ Materials:
         1.2.4.1 Turret Cast iron: "5914dddc-e562-5172-8a1b-eda4e7308e80_4447af36-0897-4b00-8fd0-fd6a446dda6a"
         1.2.4.2 Turret Low-alloyed steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
       1.2.5 Generator Stator:
-        1.2.5.1 Generator Stator Electrical steel: null   # UUID pending (user, 2026-12-14); was the low-alloyed steel proxy
+        1.2.5.1 Generator Stator Electrical steel: "cbec858d-7f1d-5597-9224-4521bbef61ce_f3186ac1-ba73-4a01-b686-834e1f279986"   # M1 (user, 2026-12-21): market for grain oriented electrical steel, 0.23 mm coil, RER (no non-oriented process in this ecoinvent version)
         1.2.5.2 Generator Stator Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
         1.2.5.3 Generator Stator NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
         1.2.5.4 Generator Stator Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
       1.2.6 Generator Rotor:
-        1.2.6.1 Generator Rotor Electrical steel: null   # UUID pending (user, 2026-12-14); was the low-alloyed steel proxy
+        1.2.6.1 Generator Rotor Electrical steel: "cbec858d-7f1d-5597-9224-4521bbef61ce_f3186ac1-ba73-4a01-b686-834e1f279986"   # M1 (user, 2026-12-21): market for grain oriented electrical steel, 0.23 mm coil, RER (no non-oriented process in this ecoinvent version)
         1.2.6.2 Generator Rotor Cu: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
         1.2.6.3 Generator Rotor NdFeB: "5792a517-6c90-5f41-a5ff-2a7fe708eae1_787cf1f4-ff36-4548-8a99-9adb6c4f8f23"
         1.2.6.4 Generator Rotor Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"

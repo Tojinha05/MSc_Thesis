@@ -24,7 +24,7 @@ TURBINE_SOURCE: upscaled
 # T is available but not used by any law (the generator uses P·D = torque at constant tip speed).
 # Driver = a component name: its formula in COMPONENT_FORMULAS. No law: baseline
 # mass at every P.
-# Sources: INNWIND (Abrahamsen, 2020); Harden (2025) where marked.
+# Sources: INNWIND (Abrahamsen, 2020); Harden (2025) and Fingersh et al. (2006, NREL CSM) where marked.
 SCALING_LAWS:
   1.1 Rotor:
     1.1.1 Blades:             {driver: D, exponent: 2.32}         # Harden; INNWIND: P^1.5
@@ -40,12 +40,21 @@ SCALING_LAWS:
     1.2.8 Yaw System:         {driver: D, exponent: 3.314}
     # CHANGED 2026-12-19 (M2, user): misc equipment split into its six parts (was 2.9 Misc Equipment
     # P^1.5 on the whole block). Brake: Harden eq. 6.10 (from INNWIND). Nacelle cover: INNWIND exponent 1
-    # (user); Harden eq. 6.11 prints 3/2. Converter, transformer, HVAC, platforms: no law yet (TO FILL, user).
+    # (user); Harden eq. 6.11 prints 3/2. Converter, transformer: no law yet (TO FILL, user); HVAC and
+    # platforms: added 2026-12-21 (below).
     1.2.9 Brake:              {driver: P, exponent: 1.5}          # Harden eq. 6.10 (INNWIND)
     # 1.2.10 Converter:       no law   (TO FILL, user)
     # 1.2.11 Transformer:     no law   (TO FILL, user)
-    # 1.2.12 HVAC:            no law   (TO FILL, user)
-    # 1.2.13 Platforms:       no law   (TO FILL, user)
+    # ADDED 2026-12-21 (R27, user): HVAC = "hydraulic and cooling system" mass = 0.08 x P (kW): Fingersh,
+    # Hand & Laxson (2006), NREL/TP-500-40566, Sect. 3.4.1.14, p. 18; same in INNWIND (Chaviaropoulos et
+    # al. 2014, D1.23; Abrahamsen 2020), sheet "Cost components" row 36, citing Fingersh; WISDEM
+    # HydraulicCoolingMass ("hvac_mass"). Used as a ratio (P^1) anchored at the IEA 15 MW HVAC mass.
+    1.2.12 HVAC:              {driver: P, exponent: 1}            # Fingersh et al. 2006 (NREL CSM)
+    # ADDED 2026-12-21 (R27, user): platforms and railings = 0.125 x mainframe mass, direct-drive mainframe
+    # = 1.228 x D^1.953: Fingersh et al. (2006), NREL/TP-500-40566, Sect. 3.4.1.12, pp. 17-18 (INNWIND has
+    # the same mainframe law, row 126, but no platforms line). Used as a ratio (D^1.953, the constants
+    # cancel) anchored at the IEA 15 MW platform mass; same law as 1.2.7 Bedplate.
+    1.2.13 Platforms:         {driver: D, exponent: 1.953}        # Fingersh et al. 2006 (NREL CSM)
     1.2.14 Nacelle Cover:     {driver: P, exponent: 1}            # INNWIND
   1.3 Tower:
     # CHANGED 2026-12-14 (R2, user): INNWIND (Abrahamsen, 2020) D^2.5 is the reference (was Harden D^2.25).

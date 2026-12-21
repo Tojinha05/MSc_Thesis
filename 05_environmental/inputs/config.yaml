@@ -98,7 +98,9 @@ ONS_TOTAL_MASS_T:       703     # t, onshore substation, Kröhnert et al. (2025)
 # Applied to the export cable mass from ORBIT (number x length x linear density).
 # CHANGED 2026-12-14 (user's Table B, thesis Table 17): Kröhnert et al. (2025), 220 kV, 1,000 mm2, t/km:
 # lead 29.2, copper 25.1, PP/PE 25.4, steel 19.1, bitumen 5.2 (total 104.0 t/km), each / 104.0.
-# Only the fractions are used: the mass stays ORBIT's (115 t/km). Polyethylene = PP/PE.
+# Only the fractions are used: the mass comes from ORBIT, with 104 t/km since 2026-12-21 (E1: thesis
+# cable file 04_BOS (Waves)/thesis/orbit_library/cables/XLPE_1000mm_220kV_Kroehnert.yaml; was ORBIT's
+# 115 t/km). Polyethylene = PP/PE.
 # (Until 2026-12-14, special course: Copper 35.38, Lead 27.83, Steel 34.40, Polyethylene 30.29, total 127.9 t/km.)
 EXPORT_CABLE_FRACTIONS:
   Lead:         0.280769   # 29.2 / 104.0

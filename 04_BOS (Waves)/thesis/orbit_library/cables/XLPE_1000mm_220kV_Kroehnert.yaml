@@ -1,0 +1,17 @@
+# ADDED 2026-12-21 (E1): thesis export cable. Copy of ORBIT's library/cables/XLPE_1000mm_220kV.yaml
+# (unchanged there) with ONE change: linear_density 104 t/km (was 115), the 220 kV export cable
+# of Kroehnert, Frehner & Stucki (2025), Life cycle inventories of wind energy, ZHAW
+# (lead 29.2 + copper 25.1 + PP/PE 25.4 + steel 19.1 + bitumen 5.2 = 104.0 t/km; same source as
+# the export cable material fractions in 05_environmental/inputs/config.yaml).
+# current_capacity stays ORBIT's 825 A: the number of export cables is fixed to 2 in
+# orbit_parameters.yaml (export_system_design > num_cables), so it no longer sets the cable count.
+ac_resistance: 0.16        # ohm/km              (ORBIT)
+capacitance: 190           # nF/km               (ORBIT)
+conductor_size: 1000       # mm^2                (ORBIT)
+cost_per_km: 1500902       # $                   (ORBIT, PLACEHOLDER)
+current_capacity: 825      # A                   (ORBIT)
+inductance: 0.38           # mH/km               (ORBIT)
+linear_density: 104        # t/km                CHANGED: Kroehnert et al. 2025 (ORBIT: 115)
+rated_voltage: 220         # kV                  (ORBIT)
+cable_type: HVAC           # HVDC vs HVAC        (ORBIT)
+name: XLPE_1000mm_220kV_Kroehnert

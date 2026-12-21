@@ -31,8 +31,11 @@ thesis_weather:
 
 # --- Site -------------------------------------------------------------------
 site:
-  distance: 100              # km, installation port -> site. PLACEHOLDER: special course HLV port distance
-  distance_to_landfall: 110  # km, offshore substation -> shore. PLACEHOLDER: special course DISTANCE_TO_SHORE_KM
+  distance: 25               # km, port -> site. CHANGED 2026-12-21 (user, reference case; was 100, placeholder).
+                             # Used by every ORBIT installation vessel and by WOMBAT (port distance from ORBIT).
+  distance_to_landfall: 34.7 # km, offshore substation -> shore. CHANGED 2026-12-21 (user, reference case export
+                             # cable 34.7 km; was 110, placeholder). ORBIT adds the onshore part
+                             # (landfall > interconnection_distance) and the free-hanging length.
 
 # --- Plant layout -----------------------------------------------------------
 # grid (used): one offshore substation on the left edge, halfway up; strings are rows of
@@ -120,7 +123,16 @@ array_system_design:
   - XLPE_185mm_66kV
   - XLPE_630mm_66kV
 export_system_design:
-  cables: XLPE_1000mm_220kV        # PLACEHOLDER (ORBIT library cable)
+  cables: XLPE_1000mm_220kV_Kroehnert   # CHANGED 2026-12-21 (E1): thesis copy of ORBIT's XLPE_1000mm_220kV with
+                                        # 104 t/km (Kroehnert et al. 2025); thesis/orbit_library/cables/
+  num_cables: 2                   # ADDED 2026-12-21 (E1, user): the reference case uses two 220 kV export cables.
+                                  # Source: Hollandse Kust (noord) Wind Farm Zone, Project and Site Description,
+                                  # October 2019.
+                                  # Read by ThesisElectricalDesign (orbit_setup.py); ORBIT's own rule would give 3
+                                  # (ceil(capacity / cable power), 293.6 MW per cable at 825 A).
+                                  # LIMITATION: each cable carries ~370 MW (740 MW / 2), above the power of one
+                                  # cable by ORBIT's rule (293.6 MW at 825 A; 334.6 MW at 940 A, 359.5 MW at
+                                  # 1,010 A overload): the rating is not checked.
   percent_added_length: 0.0
   landfall:
     interconnection_distance: 3   # PLACEHOLDER (ORBIT example); km, onshore part
@@ -136,11 +148,13 @@ scour_protection_design:
 # OffshoreSubstationDesign. It uses export_system_design (above) and ORBIT defaults for
 # substation_design (one HVAC substation per 1,200 MW: one for the thesis farm). The plant
 # capacity it needs is set in orbit_setup.build_config (whole turbines x rated power).
+# CHANGED 2026-12-21 (E1): ThesisElectricalDesign = ORBIT's ElectricalDesign with the number of export
+# cables from export_system_design > num_cables (orbit_setup.py; ORBIT code not changed).
 design_phases:
 - MonopileDesign
 - ScourProtectionDesign
 - ArraySystemDesign
-- ElectricalDesign
+- ThesisElectricalDesign
 
 # --- Installation phases --------------------------------------------------------
 # Start date (mm/dd/yyyy) or [phase it waits for, fraction of that phase completed]

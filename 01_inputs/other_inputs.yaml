@@ -25,7 +25,8 @@ FARM:
 
 
 SITE:
-  water_depth_m:             30      # PLACEHOLDER (source not recorded); used by ORBIT
+  water_depth_m:             22.7    # CHANGED 2026-12-21 (user): average water depth of the reference case (was 30,
+                                     # placeholder); used by ORBIT
   # Weather of the site: Hollandse Kust Noord, raw ERA5 hourly time series as downloaded
   # (Copernicus Climate Data Store, "ERA5 hourly time-series data on single levels", 1976-2025);
   # paths from the project root. Read by 01_inputs/capacity_factor/inputs.py > load_weather:
