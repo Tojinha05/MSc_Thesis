@@ -11,7 +11,9 @@
 # direct drive (PMSG): the values are not scaled to them.
 # LIMITATION (accepted): failure rates, repair times and costs of 2-4 MW turbines are used
 # for every size, in accordance with NREL, "The Cost of Offshore Wind Energy in the
-# United States From 2025 to 2050".
+# United States From 2025 to 2050". Failure rates are not changed in function of the turbine
+# rating (same rates for 15 and 22 MW), similarly to Kröhnert, Frehner & Stucki (2025),
+# "Life cycle inventories of wind energy", ZHAW (added 2026-12-20, user).
 # Read by 04_BOS (Waves)/thesis/wombat_setup.py when wombat_parameters.yaml > failure_data: carroll
 # (WOMBAT's own default failure data stays unchanged in 04_BOS (Waves)/WOMBAT/library/).
 # =============================================================================

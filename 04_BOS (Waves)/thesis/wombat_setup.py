@@ -14,6 +14,8 @@
 #    replacements per subassembly and its thesis components (replacement_mapping);
 #    ADDED 2026-12-14 (R13): replaced array cables per cable type (count, km), one whole
 #    cable section per WOMBAT "array cable replacement" (replaced_array_cables)
+#    CHANGED 2026-12-20 (om_scope: turbines, wombat_parameters.yaml): O&M of the turbines only;
+#    cables and offshore substation stay in the layout with no failures and no maintenance
 #
 # The WOMBAT code (04_BOS (Waves)/WOMBAT/) is not modified. Based on the first
 # trial of 2026-11-23 (run_wombat_15MW.py, export_thesis_for_wombat.py).
@@ -22,6 +24,7 @@
 import sys
 sys.dont_write_bytecode = True   # no __pycache__ files inside the original WOMBAT folder
 
+import copy
 import datetime
 import importlib
 import os
@@ -209,6 +212,34 @@ def replacement_failures(wt):
             for f in v.get("failures", []) if f.get("replacement")}
 
 
+# ADDED 2026-12-20 (om_scope: turbines): WOMBAT's own "no maintenance" entry (frequency 0 = never,
+# as in its library file cables/osw_array.yaml)
+NO_MAINTENANCE = [{"description": "n/a", "time": 0, "materials": 0, "service_equipment": "CTV", "frequency": 0}]
+
+
+def om_scope(params):
+    """ADDED 2026-12-20: wombat_parameters.yaml > om_scope: 'turbines' (O&M of the turbines only) or 'all'."""
+    scope = params.get("om_scope", "all")
+    if scope not in ("turbines", "all"):
+        raise ValueError("wombat_parameters.yaml > om_scope must be turbines or all")
+    return scope
+
+
+def without_om(data):
+    """
+    ADDED 2026-12-20 (om_scope: turbines): copy of a WOMBAT cable or substation file with no
+    failures and no maintenance. The cables and the substation stay in the layout (they connect
+    the turbines), but WOMBAT never sends a vessel to them.
+    """
+    data = copy.deepcopy(data)
+    parts = [data] if ("failures" in data or "maintenance" in data) else \
+            [v for v in data.values() if isinstance(v, dict) and ("failures" in v or "maintenance" in v)]
+    for part in parts:
+        part["maintenance"] = copy.deepcopy(NO_MAINTENANCE)
+        part["failures"] = []
+    return data
+
+
 def array_cable_sections(layout, cable_prefix, params):
     """
     ADDED 2026-12-14 (R13): the array cable sections of the WOMBAT layout and the array cable
@@ -223,6 +254,8 @@ def array_cable_sections(layout, cable_prefix, params):
     """
     cable = _load_yaml(os.path.join(WOMBAT_LIBRARY, params["thesis_settings"]["base_library"], params["array_cable"]))
     tasks = [f["description"] for f in cable.get("failures", []) if f.get("replacement")]
+    if om_scope(params) == "turbines":   # ADDED 2026-12-20: no array cable failures
+        tasks = []
     turbines = layout[layout["type"] == "turbine"]
     sections = {r["id"]: {"type": r["upstream_cable"][len(cable_prefix):].removesuffix(".yaml"),
                           "km": float(r["distance"])}
@@ -342,10 +375,15 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
     layout = wombat_layout(P_MW, orbit["export_length_km"], turbine_file, cable_prefix)
     layout_file = f"layout_{P_MW:g}MW.csv"
     layout.to_csv(os.path.join(lib, "project/plant", layout_file), index=False)
-    shutil.copy(os.path.join(base, params["substation"]), os.path.join(lib, "substations", SUBSTATION_FILE))
-    shutil.copy(os.path.join(base, params["export_cable"]), os.path.join(lib, "cables", EXPORT_CABLE_FILE))
-    for cable in sorted(set(layout.loc[layout["type"] == "turbine", "upstream_cable"])):
-        shutil.copy(os.path.join(base, params["array_cable"]), os.path.join(lib, "cables", cable))
+    # CHANGED 2026-12-20 (om_scope): with om_scope: turbines the copies have no failures and no
+    # maintenance (without_om); with om_scope: all they are the library files as they are
+    bos_files = [(params["substation"], os.path.join(lib, "substations", SUBSTATION_FILE)),
+                 (params["export_cable"], os.path.join(lib, "cables", EXPORT_CABLE_FILE))]
+    bos_files += [(params["array_cable"], os.path.join(lib, "cables", cable))
+                  for cable in sorted(set(layout.loc[layout["type"] == "turbine", "upstream_cable"]))]
+    for source, target in bos_files:
+        data = _load_yaml(os.path.join(base, source))
+        _dump_yaml(without_om(data) if om_scope(params) == "turbines" else data, target)
 
     # Weather at hub height
     settings = params["thesis_settings"]

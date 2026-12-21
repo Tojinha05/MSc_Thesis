@@ -38,6 +38,9 @@ remove_subassemblies: [ballast_pump]                 # floating-turbine part: no
 # Failure data: carroll = thesis/carroll_failure_data.yaml (Carroll et al., offshore, 2-4 MW geared,
 # not scaled: accepted limitation, in accordance with NREL "The Cost of Offshore Wind Energy in the
 # United States From 2025 to 2050") replaces the failures of the turbine file above in the generated copy;
+# LIMITATION (2026-12-20, user): failure rates are not changed in function of the turbine rating: the
+# same rates are kept for 15 and 22 MW, similarly to Kröhnert, Frehner & Stucki (2025), "Life cycle
+# inventories of wind energy", ZHAW.
 # wombat_default = the turbine file above as it is (COREWIND 2020, 2021). Maintenance: always the file above.
 # VESSELS (R20, user decision 2026-12-16): with carroll, EVERY replacement (major replacement) uses the
 # heavy lift vessel, incl. pitch / hyd and hub (were CTV, from the COREWIND template); repairs keep the
@@ -66,6 +69,15 @@ replacement_mapping:
   # 2.9 Misc Equipment, their IEA 15 MW mass shares)
   power_converter:        {1.2.10 Converter: 1.0}         # ? whole converter
   electrical_system:      {1.2.11 Transformer: 1.0}       # ? whole transformer
+# ADDED 2026-12-20 (user): O&M of the TURBINES ONLY. turbines = the cable and substation files
+# below are copied with no failures and no maintenance (wombat_setup.without_om; they stay in the
+# layout, connecting the turbines); all = the files as they are (previous setting).
+# LIMITATION (accepted): no O&M of the array cables, export cable and offshore substation (no
+# vessel trips, no repairs, no replaced material, no downtime from them), as Kröhnert, Frehner &
+# Stucki (2025), "Life cycle inventories of wind energy", ZHAW, who assume maintenance of the
+# turbine only. The substructure inspections of the turbine file above (annual structural,
+# biennial subsea) stay in.
+om_scope: turbines
 substation:          substations/osw_substation.yaml # PLACEHOLDER
 array_cable:         cables/osw_array.yaml           # PLACEHOLDER: used for every ORBIT array cable type
 # ADDED 2026-12-14 (R13, decision a): every completed array cable failure with replacement: true
@@ -73,6 +85,7 @@ array_cable:         cables/osw_array.yaml           # PLACEHOLDER: used for eve
 # upstream node, ORBIT length and cable type) -> export_from_wombat.yaml > REPLACED_ARRAY_CABLES
 # -> LCA: O&M material replacements, Manufacturing and End of life. Export cable and substation
 # files have no replacement failure (repairs only: no material counted).
+# With om_scope: turbines (2026-12-20) there are no array cable failures: REPLACED_ARRAY_CABLES = 0.
 export_cable:        cables/osw_export.yaml          # PLACEHOLDER
 fixed_costs:         project/config/fixed_costs_osw_fixed.yaml   # PLACEHOLDER
 port:                project/port/port_116km.yaml    # PLACEHOLDER: port template; distance from ORBIT
