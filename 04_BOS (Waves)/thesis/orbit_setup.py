@@ -6,7 +6,8 @@
 # 2. ORBIT config: thesis/orbit_parameters.yaml + thesis values (water depth, number of
 #    turbines, turbine with dimensions scaled in thesis/turbine_geometry.py)
 # 3. run_design(): ORBIT design phases only, before WAVES (array layout for WOMBAT)
-#    schedule_installation(): installation dates counted back from the start of operation
+#    schedule_installation(): installation dates in the representative year (CHANGED 2026-12-22;
+#    was counted back from the start of operation)
 #    (ORBIT with weather delays, run until the installation ends before operation starts)
 # 4. Results of the ORBIT run inside WAVES -> 03_intermediate_results/export_from_orbit.yaml,
 #    array layout per size -> 03_intermediate_results/orbit_layout_<P>MW.csv
@@ -29,10 +30,8 @@
 import sys
 sys.dont_write_bytecode = True   # no __pycache__ files inside the original ORBIT folder
 
-import contextlib
 import copy
 import datetime
-import io
 import importlib
 import os
 
@@ -75,7 +74,6 @@ H_PER_DAY = 24.0
 # ORBIT weather columns (the same as run_waves.py passes to WAVES: orbit_weather_cols)
 ORBIT_WEATHER_COLUMNS = ["windspeed_100m", "windspeed_10m", "waveheight"]
 ORBIT_DATE_FORMAT = "%m/%d/%Y"          # ORBIT install_phases start dates
-MAX_SCHEDULE_RUNS = 20
 
 # ADDED 2026-12-14 (vessel update). ORBIT vessels of the thesis installation, by ORBIT agent
 # name (vessel type, as in export_from_orbit.yaml > INSTALLATION; 'Feeder 0' -> 'Feeder'):
@@ -341,53 +339,34 @@ def run_design(config):
     return project
 
 
-def schedule_installation(config, weather, operation_start_year):
+def schedule_installation(config, weather_settings, weather):
     """
-    Installation dates counted back from the start of operation (1 January of
-    operation_start_year, 01_inputs/capacity_factor/inputs.py > project_period), with
-    ORBIT's weather delays. The dated phases of orbit_parameters.yaml > install_phases keep
-    their order and the gaps between them (PLACEHOLDER schedule) and are moved so that the
-    whole installation ends before operation starts. The weather delays depend on the
-    dates, so ORBIT is run again (moved earlier by the overrun, to the day) until it fits.
+    CHANGED 2026-12-22 (user decision): installation dates in the representative year
+    (orbit_parameters.yaml > thesis_weather > installation_year, installation_start). The first dated
+    phase of install_phases starts on that day; the other dated phases keep their gaps (PLACEHOLDER
+    schedule). ORBIT then runs with the weather from those dates on (weather delays), into the next
+    year if needed. Was (until 2026-12-22): dates counted back from the start of operation so that the
+    installation ended before it (several ORBIT runs).
 
     Args:
         config (dict): ORBIT config (build_config)
-        weather (DataFrame): hourly weather (datetime + ORBIT_WEATHER_COLUMNS)
-        operation_start_year (int)
+        weather_settings (dict): load_parameters()[1]["weather"]
+        weather (DataFrame): hourly weather (datetime column)
 
     Returns:
         dict: install_phases with the moved dates (for the ORBIT config)
     """
     phases = config["install_phases"]
+    year = int(weather_settings["installation_year"])
+    month, day = (int(x) for x in str(weather_settings["installation_start"]).split("-"))
+    start = pd.Timestamp(year, month, day)
+    first_w, last_w = weather["datetime"].iloc[0], weather["datetime"].iloc[-1]
+    if not first_w <= start <= last_w:
+        raise ValueError(f"orbit_parameters.yaml > thesis_weather: installation start {start:%Y-%m-%d} is outside "
+                         f"the weather file ({first_w:%Y-%m-%d} to {last_w:%Y-%m-%d})")
     dated = {k: datetime.datetime.strptime(v, ORBIT_DATE_FORMAT) for k, v in phases.items() if isinstance(v, str)}
     first = min(dated.values())
-    offsets = {k: d - first for k, d in dated.items()}
-    operation_start = pd.Timestamp(operation_start_year, 1, 1)
-    w = weather[["datetime", *ORBIT_WEATHER_COLUMNS]]
-
-    def run(start):
-        install = {**phases, **{k: (start + o).strftime(ORBIT_DATE_FORMAT) for k, o in offsets.items()}}
-        if start < w["datetime"].iloc[0]:
-            raise ValueError(
-                f"Not enough weather data before operation ({operation_start_year}) for the installation: "
-                f"it would have to start on {start:%Y-%m-%d}, before the weather file starts "
-                f"({w['datetime'].iloc[0]:%Y-%m-%d}). Use a longer weather file or a shorter lifetime.")
-        with contextlib.redirect_stdout(io.StringIO()):
-            project = ProjectManager({**copy.deepcopy(config), "install_phases": install},
-                                     library_path=THESIS_LIBRARY, weather=w)
-            project.run()
-        return install, max(pd.Timestamp(d["end"]) for d in project.phase_dates.values())
-
-    # First run from the start of operation: only to know how long the installation takes
-    start = operation_start
-    install, end = run(start)
-    for _ in range(MAX_SCHEDULE_RUNS):
-        start = (start - (end - operation_start)).floor("D")
-        install, end = run(start)
-        if end <= operation_start:
-            return install
-    raise RuntimeError(f"No installation start found that ends before {operation_start:%Y-%m-%d} "
-                       f"in {MAX_SCHEDULE_RUNS} ORBIT runs")
+    return {**phases, **{k: (start + (d - first)).strftime(ORBIT_DATE_FORMAT) for k, d in dated.items()}}
 
 
 def design_for_wombat(project, config):

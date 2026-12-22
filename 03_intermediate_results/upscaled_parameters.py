@@ -11,6 +11,7 @@
 import datetime
 import glob
 import importlib
+import importlib.util
 import os
 import pprint
 import re
@@ -385,21 +386,52 @@ def wombat_results(P_MW, turbine, inputs):
     return block
 
 
-def replaced_materials_kg(block, turbine):
+def _costs_module():
+    """06_economic/costs.py (folder name starts with a digit: loaded from its path)."""
+    spec = importlib.util.spec_from_file_location("costs", os.path.join(_ROOT, "06_economic", "costs.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def replaced_materials_kg(block, turbine, P_MW, inputs):
     """
-    Turbine materials replaced during O&M, whole farm, lifetime: for every
-    WOMBAT replacement, count x fraction x the materials of each mapped
-    component (04_BOS (Waves)/thesis/wombat_parameters.yaml > replacement_mapping).
+    Turbine materials replaced during O&M, whole farm, lifetime, per Carroll group
+    (export_from_wombat.yaml > REPLACEMENTS; rules in 04_BOS (Waves)/thesis/wombat_parameters.yaml >
+    replacement_material). CHANGED 2026-12-21 (W1, method of Kröhnert, Frehner & Stucki 2025, Annex VII):
+      carroll_cost: mass per replacement = Carroll material cost (EUR 2025) / EUR per kg of the
+                    components (06_economic/unit_costs.yaml, costs.eur_per_kg), split over their
+                    materials as in the turbine (more than one component: in proportion to their masses)
+      fraction:     count x fraction x the materials of each component (as before)
+      no_material:  none (repairs have no material either: vessel emissions only)
+    Was (until 2026-12-21): count x fraction for every WOMBAT subassembly (replacement_mapping).
 
     Returns:
         dict: {component: {material: kg}}
     """
+    masses = component_masses_flat(turbine)
+    tech = {"COMPONENT_MASSES_KG": masses, "COMPONENT_MATERIALS_KG": turbine["MATERIALS"],
+            "MW_PER_TURBINE": float(P_MW), "N_TURBINES": n_turbines(P_MW, inputs)}
+    costs = _costs_module()
+    unit_costs = costs.load_unit_costs()
     out = {}
-    for sub in block.get("REPLACEMENTS", {}).values():
-        for comp, fraction in sub["components"].items():
+    for group, r in block.get("REPLACEMENTS", {}).items():
+        method = r.get("method")
+        if method == "carroll_cost":
+            comps = r["components"]
+            kg_each = r["material_cost_eur_2025"] / costs.eur_per_kg(tech, unit_costs, comps)
+            fractions = {c: kg_each / sum(masses[x] for x in comps) for c in comps}
+        elif method == "fraction":
+            fractions = r["components"]
+        elif method == "no_material":
+            continue
+        else:
+            raise ValueError(f"export_from_wombat.yaml > REPLACEMENTS > {group}: unknown method {method!r} "
+                             "(rerun 04_BOS (Waves)/thesis/run_waves.py)")
+        for comp, fraction in fractions.items():
             for material, kg in turbine["MATERIALS"].get(comp, {}).items():
                 mats = out.setdefault(comp, {})
-                mats[material] = mats.get(material, 0.0) + sub["count"] * fraction * kg
+                mats[material] = mats.get(material, 0.0) + r["count"] * fraction * kg
     return out
 
 
@@ -429,7 +461,7 @@ def om_replaced_array_cable_km(wombat_block, orbit_block):
     return km
 
 
-def wombat_om(block, turbine):
+def wombat_om(block, turbine, P_MW, inputs):
     """
     O&M values of one size from WOMBAT (empty if block is None).
 
@@ -441,7 +473,7 @@ def wombat_om(block, turbine):
     if block is None:
         return {}, None, {}, {}
     return (block["OPEX_USD"]["per_year"], block["AVAILABILITY"]["production_based"]["mean"],
-            block["VESSEL_HOURS"], replaced_materials_kg(block, turbine))
+            block["VESSEL_HOURS"], replaced_materials_kg(block, turbine, P_MW, inputs))
 
 
 def export_dict(inputs, turbine, P_MW):
@@ -470,7 +502,7 @@ def export_dict(inputs, turbine, P_MW):
     installation_days = orbit_installation_days(orbit)
     bop_usd, installation_usd = orbit_capex_usd(orbit)
     wombat = wombat_results(P_MW, turbine, inputs)
-    opex_usd, availability, om_vessel_hours, om_replaced = wombat_om(wombat, turbine)
+    opex_usd, availability, om_vessel_hours, om_replaced = wombat_om(wombat, turbine, P_MW, inputs)
     om_cable_km = om_replaced_array_cable_km(wombat, orbit)   # ADDED 2026-12-14 (R13)
     return {
         "N_TURBINES":             n_turbines(P_MW, inputs),
@@ -579,7 +611,7 @@ def _render(tech, inputs, P_MW):
         "OM_VESSEL_FUEL_L_PER_H = " + pprint.pformat(tech["OM_VESSEL_FUEL_L_PER_H"], indent=4, width=100,
                                                      sort_dicts=False) + "   # placeholders",
         "",
-        "# O&M replacements (WOMBAT x replacement_mapping): turbine materials replaced, kg, whole farm, lifetime",
+        "# O&M replacements (WOMBAT per Carroll group x replacement_material, W1): turbine materials replaced, kg, whole farm, lifetime",
         "OM_REPLACED_MATERIALS_KG = " + pprint.pformat(tech["OM_REPLACED_MATERIALS_KG"], indent=4, width=100,
                                                        sort_dicts=False),
         "",

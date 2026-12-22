@@ -28,6 +28,18 @@
 thesis_weather:
   include: true    # must be true: inside WAVES, ORBIT always uses the weather (vessels wait for wind / wave limits)
                    # weather: 01_inputs/other_inputs.yaml > SITE > weather_files (raw ERA5)
+  # ADDED 2026-12-22 (user decision): representative year for installation and decommissioning.
+  # The thesis models future wind farms with historical weather; installation and decommissioning use
+  # the conditions of one representative year (2020) instead of the year before operation. The first
+  # dated phase of install_phases starts on installation_start of installation_year (the other dated
+  # phases keep their gaps); ORBIT continues into the next year's weather (2021) if it takes longer.
+  # Operation (WOMBAT, FLORIS) keeps its own years (2001-2025, project_period). Decommissioning is a
+  # mirror of this installation (same duration, fuel and cost), so it has the 2020 conditions too.
+  # Was (until 2026-12-22): installation counted back from the start of operation (year 2000).
+  installation_year:  2020
+  installation_start: 06-01   # MM-DD: 1 June
+                              # Reason (user, 2026-12-22): wait for more favourable weather conditions
+                              # and take into account legislation on animal protection from (piling) noise.
 
 # --- Site -------------------------------------------------------------------
 site:
@@ -135,7 +147,8 @@ export_system_design:
                                   # 1,010 A overload): the rating is not checked.
   percent_added_length: 0.0
   landfall:
-    interconnection_distance: 3   # PLACEHOLDER (ORBIT example); km, onshore part
+    interconnection_distance: 1.8 # km, onshore part (landfall -> onshore substation). CHANGED 2026-12-22 (user,
+                                  # reference case; was 3, ORBIT example)
                                   # LIMITATION (R18, 2026-12-14): included in the export cable length, so the
                                   # LCA counts it as subsea cable (05_environmental/inventory_masses.py)
     trench_length: 2              # PLACEHOLDER (ORBIT example); km

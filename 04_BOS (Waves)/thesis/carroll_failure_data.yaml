@@ -59,8 +59,9 @@ OVERALL_FAILURE_RATE:
 # are printed in the figures; material costs are read from the bars of Figure 14
 # (approximate; only the gearbox EUR 230,000 is stated in the text).
 # LEFT OUT (values not included): Gearbox (thesis turbines are direct drive) and the
-# groups with no WOMBAT subassembly: Other Components (lifts, ladders, hatches, seals),
-# Grease / Oil / Cooling Liq., Heaters / Coolers, Pumps / Motors, Service Items.
+# groups with no WOMBAT subassembly: Grease / Oil / Cooling Liq., Pumps / Motors, Service Items.
+# ADDED 2026-12-22 (W1d, user): Heaters / Coolers and Other Components (were left out), each as a new
+# WOMBAT subassembly (wombat_parameters.yaml > add_subassemblies).
 #
 # CHANGED 2026-12-16 (W4, user decision): drivetrain values updated for a 15 MW DIRECT-DRIVE turbine
 # following Donnelly O, Anderson F, Carroll J (2024), "Operation and maintenance cost comparison
@@ -69,6 +70,14 @@ OVERALL_FAILURE_RATE:
 # et al. for every other subsystem and changes only the drivetrain (generator, main bearing) and the
 # rotor major replacement (Jenkins 2022, Fig. 4, see Blades). Carroll values replaced are kept in the
 # comments. `source` (optional, per group): label of the WOMBAT failure (default "Carroll 2016").
+# LIMITATION (W7, user 2026-12-22): No failure data was found for the main shaft, turret, bedplate,
+# brake and nacelle cover in the sources used (Carroll et al., 2016; Donnelly et al., 2024). Using the
+# Other Components group of Carroll et al. (2016) for these parts was considered. It was not adopted
+# because that group describes different parts (lifts, ladders, hatches and seals), and because its
+# failures would have to be shared among several parts with different costs and materials, which makes
+# the approximation unclear. Their repairs and replacements are therefore not included. This
+# underestimates the O&M cost, vessel emissions and replacement material, although the effect is
+# expected to be small, as these are mainly structural parts.
 SUBASSEMBLIES:
   Pitch / Hyd:
     failure_rate:      {minor_repair: 0.824, major_repair: 0.179, major_replacement: 0.001, no_cost_data: 0.072}
@@ -149,6 +158,21 @@ SUBASSEMBLIES:
     repair_time_h:     {minor_repair: 7,   major_repair: 26, major_replacement: 1,   no_cost_data: 19}
     material_cost_EUR: {minor_repair: 95,  major_repair: 2300, major_replacement: 70000}
     technicians:       {minor_repair: 2.5, major_repair: 3.4, major_replacement: 1.0, no_cost_data: 2.8}
+  # ADDED 2026-12-22 (W1d, user): values read from Figures 3, 13, 14 and 15 (author version), approved by
+  # the user. Heaters / Coolers has no major replacement (rate 0.000, cost 0).
+  # LIMITATION (W1d, user 2026-12-22): Heaters / Coolers and Other Components (lifts, ladders, hatches,
+  # seals) are not a perfect match for HVAC and Platforms. They are assumed to match based on their
+  # close names.
+  Heaters / Coolers:
+    failure_rate:      {minor_repair: 0.190, major_repair: 0.007, major_replacement: 0.000, no_cost_data: 0.016}
+    repair_time_h:     {minor_repair: 5,   major_repair: 14, major_replacement: 0,   no_cost_data: 5}
+    material_cost_EUR: {minor_repair: 465, major_repair: 1300, major_replacement: 0}
+    technicians:       {minor_repair: 2.3, major_repair: 3.0, major_replacement: 0.0, no_cost_data: 2.7}
+  Other Components:   # lifts, ladders, hatches, door seals and nacelle seals (Carroll et al. 2016, Sect. 5.1)
+    failure_rate:      {minor_repair: 0.812, major_repair: 0.042, major_replacement: 0.001, no_cost_data: 0.150}
+    repair_time_h:     {minor_repair: 5,   major_repair: 21, major_replacement: 36,  no_cost_data: 8}
+    material_cost_EUR: {minor_repair: 110, major_repair: 2400, major_replacement: 10000}
+    technicians:       {minor_repair: 2.0, major_repair: 3.2, major_replacement: 5.0, no_cost_data: 2.3}
   # ADDED 2026-12-16 (W4): main bearing (no separate group in Carroll et al.). Direct-drive rates: Koukoura (2019), via Donnelly et al. 2024, Table 2. Repair
   # time and technicians: Carroll 2016 gearbox values (Donnelly et al. 2024, Sect. 3.2.2: main bearing
   # replacements / repairs take the same time and technicians as gearbox ones); "main bearing repair"
@@ -163,14 +187,19 @@ SUBASSEMBLIES:
       minor_repair:      null
       major_repair:      22      # Carroll 2016 gearbox major repair (Figure 13), via Donnelly et al. 2024, Sect. 3.2.2
       major_replacement: 231     # Carroll 2016 gearbox major replacement (Figure 13), via Donnelly et al. 2024, Sect. 3.2.2
-    # TODO (user, 2026-12-16): main bearing material cost not given in a usable form by Donnelly et al.
-    # (2024: BVG Associates 2019 replacement costs scaled x 1.5, values not printed). null = no value:
-    # wombat_setup.carroll_failures then uses 0 USD and prints a warning (repair cost missing from OPEX).
-    # Accepted for now (user, 2026-12-16): only the environmental results matter at this stage.
+    # Material cost. CHANGED 2026-12-22 (W1b, user): major replacement 300,000 GBP 2019 (OPEX only; the
+    # LCA material of a main bearing replacement is both bearings, wombat_parameters.yaml >
+    # replacement_material). Source: BVG Associates / ORE Catapult (2019), Guide to an Offshore Wind
+    # Farm, T.1.2 p. 35: GBP 200,000 for a 10 MW turbine, x 1.5 for 15 MW as in Donnelly et al. (2024),
+    # Sect. 3.2.3. Same value for every turbine size. Converted with wombat_parameters.yaml > carroll >
+    # gbp_2019_to_usd_2024.
+    # Major repair: no value (null): wombat_setup.carroll_failures uses 0 USD and prints a warning.
     material_cost_EUR:
       minor_repair:      null
-      major_repair:      null    # TODO
-      major_replacement: null    # TODO
+      major_repair:      null    # TODO: no source yet
+      major_replacement: null    # given in GBP 2019 below
+    material_cost_GBP_2019:
+      major_replacement: 300000  # BVG Associates / ORE Catapult 2019, T.1.2 (x 1.5, Donnelly et al. 2024)
     technicians:
       minor_repair:      null
       major_repair:      3.2     # Carroll 2016 gearbox major repair (Figure 15), via Donnelly et al. 2024, Sect. 3.2.2
@@ -214,10 +243,21 @@ WOMBAT_MAPPING:
   power_converter:        [Power Supply / Converter]
   electrical_system:      [Electrical Components, Contactor / Circuit Breaker / Relay, Transformer, Controls,
                            Sensors, Safety]
-  hydraulic_pitch_system: [Pitch / Hyd, Hub]
+  hydraulic_pitch_system: [Hub]   # CHANGED 2026-12-22 (W1c, user): was [Pitch / Hyd, Hub]
+  # LIMITATION (W1c, user 2026-12-22): the hub is modelled as one component, including the pitch system
+  # and spinner. Its failures use only the Hub group of Carroll et al. (2016); the Pitch / Hyd group is
+  # not included. Since Pitch / Hyd has about five times more repairs per year than the Hub group, the
+  # number of repair visits to the hub is underestimated, and with it the related O&M cost and vessel
+  # emissions.
   yaw_system:             [Yaw System]
   rotor_blades:           [Blades]
   generator:              [Generator]
   supporting_structure:   [Tower / Foundation]
+  # ADDED 2026-12-22 (W1d, user): new WOMBAT subassemblies (wombat_parameters.yaml > add_subassemblies)
+  heaters_coolers:        [Heaters / Coolers]   # LCA: 1.2.12 HVAC
+  other_components:       [Other Components]    # LCA: 1.2.13 Platforms
+  # LIMITATION (W1d, user 2026-12-22): Heaters / Coolers and Other Components (lifts, ladders, hatches,
+  # seals) are not a perfect match for HVAC and Platforms. They are assumed to match based on their
+  # close names.
   drive_train:            [Main Bearing]   # CHANGED 2026-12-16 (W4): main bearing (Koukoura 2019 via Donnelly et al.
                                            # 2024); was [] (Carroll's drive train data is the gearbox, left out)

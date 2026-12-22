@@ -11,7 +11,7 @@
 #    rate and weather limits = ORBIT WTIV of the size (match_hlv_to_wtiv, generated copy only)
 # 3. seed_results() / summarize_seeds(): results of the WOMBAT runs inside WAVES (one per seed)
 # 4. Means -> 03_intermediate_results/export_from_wombat.yaml, with the number of
-#    replacements per subassembly and its thesis components (replacement_mapping);
+#    replacements per Carroll group and their material rule (replacement_material, W1 2026-12-21);
 #    ADDED 2026-12-14 (R13): replaced array cables per cable type (count, km), one whole
 #    cable section per WOMBAT "array cable replacement" (replaced_array_cables)
 #    CHANGED 2026-12-20 (om_scope: turbines, wombat_parameters.yaml): O&M of the turbines only;
@@ -155,12 +155,13 @@ def carroll_failures(wt, params):
     Replace the failures of every subassembly of the turbine (a copy) with the
     Carroll et al. data (thesis/carroll_failure_data.yaml > WOMBAT_MAPPING): one
     WOMBAT failure per Carroll group and level, scale = 1 / failure rate (years),
-    shape 1, time = repair time (h), materials = cost (EUR 2015 -> USD 2024).
+    shape 1, time = repair time (h), materials = cost (EUR 2015 -> USD 2024; GBP 2019 -> USD 2024 where given, W1b).
     Vessel and operation_reduction per level: as in the original turbine file,
     except that every replacement (level 3) uses the heavy lift vessel (LCN).
     """
     data = _load_yaml(os.path.join(THESIS_DIR, params["carroll"]["file"]))
     fx = params["carroll"]["eur_2015_to_usd_2024"]
+    fx_gbp = params["carroll"].get("gbp_2019_to_usd_2024")   # ADDED 2026-12-22 (W1b)
     mapping = data["WOMBAT_MAPPING"]
     subs = [k for k, v in wt.items() if isinstance(v, dict) and "failures" in v]
     missing = sorted(set(subs) - set(mapping))
@@ -177,16 +178,23 @@ def carroll_failures(wt, params):
                 if not rate:
                     continue
                 t = template.get(level, {})
-                cost = c["material_cost_EUR"][category]
-                if cost is None:   # TODO in the data file (W4: main bearing cost not given by Donnelly 2024)
-                    print(f"  WARNING carroll_failures: no material cost for {group} {category} "
-                          f"(TODO in {params['carroll']['file']}) -> 0 USD used")
-                    cost = 0
+                # Material cost in USD 2024: EUR 2015 (Carroll) or, ADDED 2026-12-22 (W1b), GBP 2019
+                cost_eur = c["material_cost_EUR"][category]
+                cost_gbp = (c.get("material_cost_GBP_2019") or {}).get(category)
+                if cost_eur is not None:
+                    cost_usd = cost_eur * fx
+                elif cost_gbp is not None and fx_gbp is not None:
+                    cost_usd = cost_gbp * fx_gbp
+                else:
+                    why = ("wombat_parameters.yaml > carroll > gbp_2019_to_usd_2024 not set" if cost_gbp is not None
+                           else f"TODO in {params['carroll']['file']}")
+                    print(f"  WARNING carroll_failures: no material cost for {group} {category} ({why}) -> 0 USD used")
+                    cost_usd = 0
                 failure = {
                     "scale":               round(1.0 / rate, 4),
                     "shape":               1,
                     "time":                c["repair_time_h"][category] or 0,
-                    "materials":           round(cost * fx, 2),
+                    "materials":           round(cost_usd, 2),
                     # CHANGED 2026-12-16 (R20, user decision c): EVERY replacement (level 3) uses the heavy
                     # lift vessel (LCN), as the generator, main bearing, blades, converter, electrical and
                     # yaw replacements already did. Was: vessel of the COREWIND template level, which gave
@@ -206,9 +214,23 @@ def carroll_failures(wt, params):
         wt[sub]["failures"] = failures or [dict(NO_FAILURE)]
 
 
+def carroll_group(description):
+    """
+    ADDED 2026-12-21 (W1): Carroll group of a WOMBAT replacement failure written by carroll_failures
+    ("<source>: <group> major replacement" -> "<group>").
+    """
+    suffix = " major replacement"
+    if ": " not in description or not description.endswith(suffix):
+        raise ValueError(f"Not a Carroll replacement failure: '{description}' (failure_data must be carroll)")
+    return description.split(": ", 1)[1][:-len(suffix)]
+
+
 def replacement_failures(wt):
-    """{failure description: subassembly} of the failures with replacement: true in a WOMBAT turbine."""
-    return {f["description"]: sub for sub, v in wt.items() if isinstance(v, dict)
+    """
+    {failure description: Carroll group} of the failures with replacement: true in a WOMBAT turbine.
+    CHANGED 2026-12-21 (W1): Carroll group (was the WOMBAT subassembly).
+    """
+    return {f["description"]: carroll_group(f["description"]) for v in wt.values() if isinstance(v, dict)
             for f in v.get("failures", []) if f.get("replacement")}
 
 
@@ -263,18 +285,28 @@ def array_cable_sections(layout, cable_prefix, params):
     return {"tasks": tasks, "sections": sections}
 
 
-def check_replacement_mapping(wt, params, components):
+def check_replacement_material(wt, params, components):
     """
-    Every subassembly with a replacement failure must be in replacement_mapping,
-    with thesis component names (otherwise replaced mass would be lost).
+    CHANGED 2026-12-21 (W1, was check_replacement_mapping): every Carroll group with a replacement
+    failure must be in wombat_parameters.yaml > replacement_material (carroll_cost, fraction or
+    no_material), once, with thesis component names (otherwise replaced mass would be lost).
     """
-    mapping = params["replacement_mapping"]
-    missing = sorted(set(replacement_failures(wt).values()) - set(mapping))
+    if params["failure_data"] != "carroll":
+        raise ValueError("wombat_parameters.yaml > replacement_material is defined per Carroll group: "
+                         "failure_data must be carroll")
+    rm = params["replacement_material"]
+    listed = [*rm["carroll_cost"], *rm["fraction"], *rm["no_material"]]
+    twice = sorted({g for g in listed if listed.count(g) > 1})
+    if twice:
+        raise ValueError(f"wombat_parameters.yaml > replacement_material: group(s) listed twice {twice}")
+    missing = sorted(set(replacement_failures(wt).values()) - set(listed))
     if missing:
-        raise ValueError(f"wombat_parameters.yaml > replacement_mapping: no entry for {missing}")
-    unknown = sorted({c for comps in mapping.values() for c in comps} - set(components))
+        raise ValueError(f"wombat_parameters.yaml > replacement_material: no entry for {missing}")
+    used = {c for comps in rm["carroll_cost"].values() for c in comps} | \
+           {c for comps in rm["fraction"].values() for c in comps}
+    unknown = sorted(used - set(components))
     if unknown:
-        raise ValueError(f"wombat_parameters.yaml > replacement_mapping: unknown component(s) {unknown}")
+        raise ValueError(f"wombat_parameters.yaml > replacement_material: unknown component(s) {unknown}")
 
 
 # =============================================================================
@@ -361,11 +393,16 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
     wt = _load_yaml(os.path.join(base, params["turbine_reliability"]))
     for sub in params.get("remove_subassemblies", []):
         wt.pop(sub, None)
+    # ADDED 2026-12-22 (W1d): new subassemblies (failures from carroll_failures, no maintenance)
+    for sub, name in (params.get("add_subassemblies") or {}).items():
+        if sub in wt:
+            raise ValueError(f"wombat_parameters.yaml > add_subassemblies: '{sub}' is already in the turbine file")
+        wt[sub] = {"name": name, "maintenance": copy.deepcopy(NO_MAINTENANCE), "failures": [dict(NO_FAILURE)]}
     if params["failure_data"] == "carroll":
         carroll_failures(wt, params)
     elif params["failure_data"] != "wombat_default":
         raise ValueError("wombat_parameters.yaml > failure_data must be carroll or wombat_default")
-    check_replacement_mapping(wt, params, up.component_masses_flat(turbine))
+    check_replacement_material(wt, params, up.component_masses_flat(turbine))
     wt["capacity_kw"] = P_MW * KW_PER_MW
     wt["capex_kw"] = round(float(turbine_capex_usd_per_kw(turbine, n_turbines, unit_costs)), 2)
     wt["power_curve"] = {"file": curve_file, "bin_width": POWER_CURVE_STEP}
@@ -474,7 +511,8 @@ def vessel_hours(m):
 
 
 def replacement_counts(m, replacements):
-    """Completed replacements of the whole farm per subassembly ({subassembly: count})."""
+    """Completed replacements of the whole farm per Carroll group ({group: count}; CHANGED 2026-12-21, W1:
+    was per WOMBAT subassembly)."""
     done = m.request_summary().reset_index()
     done = done[done["task"].isin(replacements)]
     counts = {sub: 0 for sub in sorted(set(replacements.values()))}
@@ -582,7 +620,9 @@ SECTION_TITLES = {
     "OPEX_USD":          "OPEX — by category, whole farm, lifetime and per year (USD 2024)",
     "VESSEL_COSTS_USD":  "VESSEL COSTS — per vessel, whole farm, lifetime (USD 2024)",
     "VESSEL_HOURS":      "VESSEL HOURS — per vessel and activity, whole farm, lifetime (h, km)",
-    "REPLACEMENTS":      "REPLACEMENTS — completed per subassembly, whole farm, lifetime; thesis components x fraction",
+    "REPLACEMENTS":      ("REPLACEMENTS — completed per Carroll group, whole farm, lifetime; material per replacement "
+                          "(W1): carroll_cost = Carroll material cost (EUR 2025) / EUR per kg of the components, "
+                          "fraction = components x fraction, no_material = none"),
     "REPLACED_ARRAY_CABLES": ("REPLACED ARRAY CABLES — ADDED 2026-12-14 (R13): completed array cable replacements per "
                               "ORBIT cable type, whole farm, lifetime; one whole section (turbine to upstream node) each"),
 }
@@ -614,10 +654,33 @@ def collect_results(P_MW, turbine, config, info, res, params):
         "OPEX_USD": {"lifetime": res["opex"], "per_year": res["opex_per_year"]},
         "VESSEL_COSTS_USD": res["vessel_costs"],
         "VESSEL_HOURS": res["vessel_hours"],
-        "REPLACEMENTS": {sub: {"count": n, "components": params["replacement_mapping"][sub]}
-                         for sub, n in res["replacements"].items()},
+        "REPLACEMENTS": replacement_material(res["replacements"], params),
         "REPLACED_ARRAY_CABLES": res["replaced_array_cables"],
     })
+
+
+def replacement_material(counts, params):
+    """
+    ADDED 2026-12-21 (W1, method of Kröhnert, Frehner & Stucki 2025, Annex VII): per Carroll group the
+    completed replacements and the rule for their material (wombat_parameters.yaml > replacement_material).
+    carroll_cost: Carroll major_replacement material cost, EUR 2015 x eur_2015_to_eur_2025 (EUR 2025);
+    the mass (cost / EUR per kg of the components) is computed in 03_intermediate_results/upscaled_parameters.py.
+    """
+    rm = params["replacement_material"]
+    data = _load_yaml(os.path.join(THESIS_DIR, params["carroll"]["file"]))["SUBASSEMBLIES"]
+    out = {}
+    for group, n in counts.items():
+        if group in rm["carroll_cost"]:
+            eur_2015 = data[group]["material_cost_EUR"]["major_replacement"]
+            out[group] = {"count": n, "method": "carroll_cost",
+                          "material_cost_eur_2015": eur_2015,
+                          "material_cost_eur_2025": round(eur_2015 * rm["eur_2015_to_eur_2025"], 2),
+                          "components": list(rm["carroll_cost"][group])}
+        elif group in rm["fraction"]:
+            out[group] = {"count": n, "method": "fraction", "components": dict(rm["fraction"][group])}
+        else:
+            out[group] = {"count": n, "method": "no_material"}
+    return out
 
 
 def export_results(results_by_power, path=EXPORT_FILE):

@@ -371,8 +371,9 @@ def build_inventory_masses(tech):
         # km x 1000 (m/km, written TON_TO_KG) x kg/m = kg. Only the sizes ORBIT uses have a leaf.
         # Export cables: total mass (t) x material fraction (config.yaml > EXPORT_CABLE_FRACTIONS).
         # LIMITATION (R18, 2026-12-14): ORBIT's export cable length includes the onshore section landfall ->
-        # onshore substation (landfall > interconnection_distance, 3 km per cable); it is counted here as
-        # subsea cable (armour, lead sheath), although a land cable is lighter (~1,380 t, ~2.7 % of the mass).
+        # onshore substation (landfall > interconnection_distance, 1.8 km per cable since 2026-12-22, was 3);
+        # it is counted here as subsea cable (armour, lead sheath), although a land cable is lighter
+        # (2 cables x 1.8 km x 104 t/km ~ 375 t; user decision 2026-12-22: keep it as sea cable).
         "3. Electrical Infrastructure": {
             "3.1 Array Cables 185mm2 (66kV)": {
                 "3.1.1 Copper": {
@@ -803,7 +804,8 @@ def build_inventory_masses(tech):
 
         # =========================================================================
         # OPERATION AND MAINTENANCE — turbine materials replaced (WOMBAT replacements
-        # x replacement_mapping), same leaves and codes as Materials > 1. Wind Turbine.
+        # x replacement_material: Carroll material cost / EUR per kg, W1 2026-12-21), same leaves and
+        # codes as Materials > 1. Wind Turbine.
         # per_turbine = whole farm / N_TURBINES. Vessel fuel: WOMBAT vessel hours (MJ, whole farm); no
         # per_turbine value, because WOMBAT also maintains the cables and the substation and its vessel
         # hours are not split by system (R6).

@@ -100,10 +100,11 @@ def load_wind(path=None):
 
 def project_period(path=None):
     """
-    Project timeline in the weather file, counted back from its last complete year (no overlap):
-    operation (FARM > project_lifetime_y, the last complete years) <- installation (before
-    operation; its dates come from ORBIT, orbit_setup.schedule_installation). Decommissioning
-    follows operation as a mirror of the installation (run_waves.py; not simulated, no weather).
+    Operation years in the weather file, counted back from its last complete year
+    (FARM > project_lifetime_y, the last complete years). CHANGED 2026-12-22: installation no longer
+    needs a year before operation: it uses a representative year (04_BOS (Waves)/thesis/
+    orbit_parameters.yaml > thesis_weather > installation_year, orbit_setup.schedule_installation).
+    Decommissioning is a mirror of the installation (run_waves.py; not simulated).
     Stops with a message if the weather file is too short.
 
     Returns:
@@ -118,10 +119,10 @@ def project_period(path=None):
     last = full[-1] if full else None
     op_end = last or 0
     op_start = op_end - lifetime + 1
-    needed = list(range(op_start - 1, (last or 0) + 1))   # + at least one year before operation (installation)
+    needed = list(range(op_start, (last or 0) + 1))   # CHANGED 2026-12-22: was + one year before operation (installation)
     if not full or any(y not in full for y in needed):
         raise ValueError(
-            f"Not enough weather data: the model needs the installation (at least 1 year), "
+            f"Not enough weather data: the model needs "
             f"{lifetime} years of operation (01_inputs/other_inputs.yaml > FARM > project_lifetime_y), "
             f"counted back from the last "
             f"complete year of the weather file ({wind_file}: complete years "

@@ -5,7 +5,8 @@
 # Per turbine size:
 # 0. Timeline (01_inputs/capacity_factor/inputs.py > project_period): operation years counted
 #    back from the end of the weather file (raw ERA5 files, 01_inputs/other_inputs.yaml > SITE);
-#    installation dates from ORBIT, ending before operation starts (orbit_setup.schedule_installation)
+#    installation dates from ORBIT in the representative year 2020 (orbit_setup.schedule_installation,
+#    CHANGED 2026-12-22; was: ending before operation starts)
 # 1. ORBIT design phases only (orbit_setup.run_design): array layout -> orbit_layout_<P>MW.csv,
 #    export cable length (WOMBAT needs both before WAVES starts)
 # 2. Build one WAVES library in thesis/generated/waves/<P>MW/:
@@ -318,15 +319,17 @@ def main():
     period = cfp.project_period()             # operation years (stops with a message if too short)
     weather_files = ", ".join(inputs["SITE"]["weather_files"].values())
     print(f"[..] Weather: {weather_files}; operation {period['operation_start_year']}-"
-          f"{period['operation_end_year']}, decommissioning after it (mirror of the installation)")
+          f"{period['operation_end_year']}; installation in the representative year "
+          f"{orbit_settings['weather']['installation_year']}, decommissioning = mirror of the installation")
 
     waves_results, orbit_results, wombat_results, floris_results = {}, {}, {}, {}
     for P_MW, turbine in turbines.items():
         thesis = ro.load_thesis_inputs(turbine, inputs)
         with contextlib.redirect_stdout(io.StringIO()):
             orbit_cfg = ro.build_config(thesis)
-        # Installation dates: counted back from the start of operation (ORBIT with weather delays)
-        orbit_cfg["install_phases"] = ro.schedule_installation(orbit_cfg, raw_weather, period["operation_start_year"])
+        # CHANGED 2026-12-22: installation dates in the representative year (2020, from 1 June; ORBIT
+        # with weather delays). Was: counted back from the start of operation
+        orbit_cfg["install_phases"] = ro.schedule_installation(orbit_cfg, orbit_settings["weather"], raw_weather)
         lib, config, info, floris_cfg = build_library(
             P_MW, turbine, inputs, floris_params, wombat_params, raw_weather, cf_inputs, unit_costs, orbit_cfg)
         farm_MW = info["n_turbines"] * P_MW
@@ -345,11 +348,12 @@ def main():
         inst = orbit_results[P_MW]["INSTALLATION"]
         # Decommissioning (S2, 2026-12-09): mirror of the installation, same duration, starting on
         # 1 January after the last operation year (not simulated; fuel and cost: 05_environmental, 06_economic)
+        # (nominal dates: since 2026-12-22 the installation it mirrors has the weather of the representative year)
         decom_start = pd.Timestamp(period["operation_end_year"] + 1, 1, 1)
         decom_end = decom_start + (pd.Timestamp(inst["end"]) - pd.Timestamp(inst["start"]))
         timeline = {
             "weather":         weather_files,
-            "installation":    f"{inst['start']} to {inst['end']} (ORBIT, weather delays)",
+            "installation":    f"{inst['start']} to {inst['end']} (ORBIT, weather delays; representative year)",
             "operation":       f"{period['operation_start_year']}-{period['operation_end_year']}",
             "decommissioning": (f"{decom_start:%Y-%m-%d %H:%M} to {decom_end:%Y-%m-%d %H:%M} "
                                 "(mirror of the installation: same duration, fuel and cost)"),

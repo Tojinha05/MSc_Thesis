@@ -122,6 +122,24 @@ def cost_table(tech, costs):
     return df
 
 
+def eur_per_kg(tech, costs, components):
+    """
+    ADDED 2026-12-21 (W1): EUR per kg of one or more components of one turbine = their cost
+    (cost_table: per_kg, per_kg_parts or generator_per_material) / their mass. Used for the mass of
+    an O&M replacement (Carroll material cost / EUR per kg, 03_intermediate_results/upscaled_parameters.py).
+
+    Raises:
+        ValueError: a component has no unit cost
+    """
+    table = cost_table(tech, costs)
+    costed = set(table["component"])
+    missing = sorted(set(components) - costed)
+    if missing:
+        raise ValueError(f"unit_costs.yaml: no unit cost for {missing} (needed for the O&M replacement mass)")
+    cost = table.loc[table["component"].isin(components), "cost_per_turbine"].sum()
+    return float(cost / sum(tech["COMPONENT_MASSES_KG"][c] for c in components))
+
+
 def not_costed_table(tech, costs):
     """
     Masses with no unit cost: components with neither a per_kg rate nor the
