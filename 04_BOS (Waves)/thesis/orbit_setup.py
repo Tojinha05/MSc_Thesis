@@ -40,9 +40,10 @@ import pandas as pd
 import yaml
 
 from ORBIT import ProjectManager
-from ORBIT.phases.design import ElectricalDesign
+from ORBIT.phases.design import ElectricalDesign, CustomArraySystemDesign
 
 from turbine_geometry import load_base_turbine, scaled_geometry
+import layout_setup as ls
 
 
 # =============================================================================
@@ -59,10 +60,14 @@ ORBIT_LIBRARY     = os.path.join(TOOLS_DIR, "ORBIT", "library")  # original ORBI
 EXPORT_FILE       = os.path.join(ROOT, "03_intermediate_results", "export_from_orbit.yaml")
 # Turbine-by-turbine array layout per size (read by wombat_setup.py)
 LAYOUT_FILE       = os.path.join(ROOT, "03_intermediate_results", "orbit_layout_{P:g}MW.csv")
+# ORBIT array design phases: grid (ORBIT layout) or custom (thesis layout, ADDED 2026-12-25, L1)
+GRID_ARRAY_DESIGN   = "ArraySystemDesign"
+CUSTOM_ARRAY_DESIGN = "CustomArraySystemDesign"
 
 # Thesis upscaling (02_upscaling): reads the saved upscaled turbines and the inputs
 sys.path.insert(0, ROOT)
 up = importlib.import_module("02_upscaling")
+UNIT_COSTS_FILE = os.path.join(ROOT, "06_economic", "unit_costs.yaml")   # ADDED 2026-12-25 (L1): USD -> EUR factor
 
 # ORBIT is run for every turbine of 03_intermediate_results/upscaled_turbines.yaml
 # (the baseline and the upscaled turbines), so the upscaling must run first
@@ -200,13 +205,17 @@ def load_parameters():
 
     Returns:
         tuple: (orbit_config, {"weather": thesis_weather block,
-                               "vessels_by_size": thesis_vessels_by_size block})
+                               "vessels_by_size": thesis_vessels_by_size block,
+                               "blade_stack_height": thesis_blade_stack_height,
+                               "layout": thesis_layout block})
     """
     config = copy.deepcopy(_load_yaml(PARAMETERS_FILE))
     settings = {"weather":         config.pop("thesis_weather", {"include": False}),
                 "vessels_by_size": config.pop("thesis_vessels_by_size", None) or {},
                 # ADDED 2026-12-14: blades stacked on the WTIV deck (1 = flat, ORBIT as delivered)
-                "blade_stack_height": int(config.pop("thesis_blade_stack_height", 1) or 1)}
+                "blade_stack_height": int(config.pop("thesis_blade_stack_height", 1) or 1),
+                # ADDED 2026-12-25 (L1): thesis farm layout (layout_setup.py); method orbit = ORBIT grid
+                "layout": config.pop("thesis_layout", None) or {"method": "orbit"}}
     if settings["blade_stack_height"] < 1:
         raise ValueError("orbit_parameters.yaml > thesis_blade_stack_height must be 1 or more")
     return config, settings
@@ -290,12 +299,54 @@ def load_vessel(name):
     raise FileNotFoundError(f"Vessel file '{name}.yaml' not found in {THESIS_LIBRARY}/vessels or {ORBIT_LIBRARY}/vessels")
 
 
-def build_config(thesis):
+def thesis_array_cables(config, settings, layout, layout_info):
+    """
+    ADDED 2026-12-25 (L1, part 2): ORBIT's custom layout (CustomArraySystemDesign) with the thesis
+    layout and its strings (layout_setup.py) and the thesis array cables (thesis_layout >
+    array_cables > cables, passed as their contents). ORBIT computes each section length (distance
+    + 2 x water depth, no touchdown up to 60 m depth) and picks each section's cable (the smallest
+    that carries the turbines behind it). Cost per km: Lundberg (2003), 2003 prices; DECISION
+    2026-12-25 (C2, option b): not converted to the model's currency year. ORBIT costs are taken as
+    2024 USD and 06_economic multiplies them by usd_2024_to_eur_2025, so the cost passed to ORBIT is
+    the Lundberg value / usd_2024_to_eur_2025: the EUR cost in the results is the 2003 value itself.
+    The grid settings are replaced: ORBIT gets turbine_distance = the thesis spacing (km; used by its
+    cable code and by the scour protection vessel transit) and turbine_spacing = the same spacing in
+    rotor diameters (ScourProtectionInstallation requires the key, although turbine_distance overrides
+    it); row_spacing and substation_distance (grid / ring only) are removed.
+    """
+    ac = settings["layout"]["array_cables"]
+    usd_to_eur = float(_load_yaml(UNIT_COSTS_FILE)["usd_2024_to_eur_2025"])
+    cables = {}
+    for name in ac["cables"]:
+        specs = load_cable(name)
+        specs["cost_per_km"] = ls.lundberg_cost_per_km(specs["current_capacity"], ac["lundberg_cost"]) / usd_to_eur
+        cables[name] = specs
+    location = layout.drop(columns=["cable_type", "euclidean_distance"])     # ORBIT's columns only
+    location["cable_length"] = location["cable_length"].replace("", 0.0)    # 0 = ORBIT computes it
+    location["bury_speed"] = [""] + [0.0] * (len(location) - 1)
+    config["array_system_design"] = {"cables": cables, "location_data": location, "distance": True}
+    config["design_phases"] = [CUSTOM_ARRAY_DESIGN if p == GRID_ARRAY_DESIGN else p for p in config["design_phases"]]
+    plant = config["plant"]
+    for key in ("row_spacing", "substation_distance"):
+        plant.pop(key, None)
+    plant["layout"] = "custom"
+    plant["turbine_distance"] = layout_info["spacing_km"]
+    plant["turbine_spacing"] = layout_info["spacing_D"]
+
+
+def build_config(thesis, layout=None, layout_info=None):
     """
     orbit_parameters.yaml (without thesis settings) + the thesis values (depth, number of turbines,
     turbine) + the vessels of this size (vessel_files), passed to ORBIT as their file contents.
+    layout, layout_info: ADDED 2026-12-25 (L1): thesis layout (layout_setup.build); with
+    thesis_layout > array_cables > method: thesis, ORBIT's custom layout and the thesis cables
+    (thesis_array_cables); otherwise ORBIT's grid (the array cables of array_system_design).
     """
     config, settings = load_parameters()
+    if ls.cables_thesis(settings["layout"]):
+        if layout is None:
+            raise ValueError("thesis_layout > array_cables > method: thesis but no thesis layout was passed")
+        thesis_array_cables(config, settings, layout, layout_info)
     for agent, name in vessel_files(thesis["P_MW"]).items():
         _set_path(config, VESSEL_ROLES[agent]["path"], load_vessel(name))
     # ADDED 2026-12-21 (E1): export cable file passed as its contents ({name: specs}, as ORBIT accepts)
@@ -443,9 +494,17 @@ def component_masses(project):
     }
 
 
+def array_design(project):
+    """ADDED 2026-12-25 (L1): the ORBIT array design phase that ran (grid or custom)."""
+    for name in (CUSTOM_ARRAY_DESIGN, GRID_ARRAY_DESIGN):
+        if name in project.phases:
+            return project.phases[name]
+    raise ValueError("ORBIT ran no array design phase (ArraySystemDesign or CustomArraySystemDesign)")
+
+
 def array_cable_results(project):
     """Array cables of the farm: layout and length / mass per cable type."""
-    design = project.phases["ArraySystemDesign"]
+    design = array_design(project)
     out = project.detailed_outputs
     cables = {}
     for name, length_km in out["array_system_length_by_type"].items():
@@ -457,9 +516,16 @@ def array_cable_results(project):
             "length_km":               length_km,
             "mass_t":                  length_km * cable.linear_density,
         }
+    if isinstance(design, CustomArraySystemDesign):
+        # ADDED 2026-12-25 (L1): ORBIT's 'full strings' of a custom layout come from its grid rule;
+        # counted here from the thesis strings instead
+        per_string = design.location_data.groupby("string").size()
+        full = int((per_string == per_string.max()).sum())
+    else:
+        full = out["array_system_num_full_strings"]
     return {
         "num_strings":               out["array_system_num_strings"],
-        "num_full_strings":          out["array_system_num_full_strings"],
+        "num_full_strings":          full,
         "turbines_per_full_string":  out["array_system_num_turbines_full_string"],
         "total_length_km":           out["array_system_total_length"],
         "total_mass_t":              sum(c["mass_t"] for c in cables.values()),
@@ -831,6 +897,7 @@ SECTION_TITLES = {
     "INSTALLATION":  "INSTALLATION — dates (counted back from the start of operation), vessel hours per phase and vessel, whole farm",
     "VESSELS":       "VESSELS — file, day rate and checks per vessel: can it do its jobs in theory? (warning only, ORBIT ran anyway)",
     "COSTS_USD":     "COSTS — ORBIT CAPEX (USD, ORBIT defaults = 2024 USD), whole farm; onshore substation: ElectricalDesign of this run",
+    "LAYOUT":        "LAYOUT — thesis farm layout (layout_setup.py): arrangement, spacing, dominant wind, strings, cable crossings",
 }
 SEPARATOR = "# " + "=" * 73
 
@@ -853,10 +920,37 @@ def save_layout(project, P_MW):
     coordinates of this file are not used for distances: WOMBAT takes the cable lengths
     (layout_coords: distance) and FLORIS only the turbine positions (spacing correct). The
     substation position only matters for a plot of the layout.
+    CHANGED 2026-12-25 (L1): with the thesis layout (CustomArraySystemDesign) the file has the
+    thesis positions, strings and ORBIT's cable per section (custom_layout_df); the limitation
+    above then no longer applies (substation and turbines at their real positions).
     """
     path = LAYOUT_FILE.format(P=P_MW)
-    project.phases["ArraySystemDesign"].create_layout_df().to_csv(path, index=False)
+    design = array_design(project)
+    if isinstance(design, CustomArraySystemDesign):
+        custom_layout_df(design).to_csv(path, index=False)
+    else:
+        design.create_layout_df().to_csv(path, index=False)
     return path
+
+
+def custom_layout_df(design):
+    """
+    ADDED 2026-12-25 (L1): layout of ORBIT's custom array design in the columns of
+    ArraySystemDesign.create_layout_df (ORBIT's own create_layout_df of the custom design returns
+    the input without the cable types and lengths): positions (km), string, order, cable type,
+    distance and cable length (km) of the section ending at each turbine.
+    """
+    d = design.location_data
+    rows = [["oss1", "oss1", "substation-1", float(d["substation_latitude"].iloc[0]),
+             float(d["substation_longitude"].iloc[0]), "", "", "", "", ""]]
+    for _, r in d.iterrows():
+        s, o = int(r["string"]), int(r["order"])
+        rows.append([r["id"], r["substation_id"], r["turbine_name"], float(r["turbine_latitude"]),
+                     float(r["turbine_longitude"]), s, o, design.sections_cables[s, o],
+                     float(design.sections_distance[s, o]), float(design.sections_cable_lengths[s, o])])
+    df = pd.DataFrame(rows, columns=ls.COLUMNS)
+    order = ["oss1"] + sorted(df["id"][1:], key=lambda i: int(i[1:]))
+    return df.set_index("id").loc[order].reset_index()
 
 
 def export_results(results_by_power, path=EXPORT_FILE):

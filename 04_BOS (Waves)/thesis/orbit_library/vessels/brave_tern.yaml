@@ -19,7 +19,8 @@ crane_specs:
                             # (Brave Tern specification sheet v6) + 10 m air gap (ORBIT: leg extension
                             # = depth + 10 m)
   max_lift: 1600            # t at 31 m. PUBLISHED: Brave Tern specification sheet v6
-  max_windspeed: 15         # m/s, wind limit for lifts. ORBIT DEFAULT (example_wtiv)
+  max_windspeed: 15         # m/s at 10 m, wind limit for lifts. ORBIT DEFAULT (example_wtiv). See R16 note
+                            # at transport_specs > max_windspeed.
 
 jacksys_specs:
   leg_length: 92.4          # m. PUBLISHED: Brave Tern specification sheet v6
@@ -37,8 +38,13 @@ storage_specs:
 transport_specs:
   max_waveheight: 1.8       # m (Hs). PUBLISHED: Brave Tern specification sheet v6 (jacking limit 1.8 m Hs).
                             # ORBIT uses this one wave limit for EVERY task (transit, jacking, lifts)
-  max_windspeed: 14         # m/s, transit and other work. ANALOGUE: GustoMSC NG-9000CHPE design description,
-                            # UT3 magazine (Q1 2010): operating condition Hs 1.8 m, wind 14 m/s
+  max_windspeed: 20         # m/s at 10 m, transit and other work. CHANGED 2026-12-25 (R16): ORBIT DEFAULT (example_wtiv). The sources give
+                            # wind limits for this vessel but do not state the height at which they apply, so they are
+                            # not detailed enough for the model; as a precaution the ORBIT defaults are used for
+                            # both vessels (15 m/s lifts, 20 m/s transit). ORBIT checks them against the wind at 10 m;
+                            # WOMBAT converts them to hub height (wombat_setup.match_hlv_to_wtiv, power law).
+                            # Replaced value: 14 m/s (ANALOGUE: GustoMSC NG-9000CHPE design description,
+                            # UT3 magazine (Q1 2010): operating condition Hs 1.8 m, wind 14 m/s; no height given).
   transit_speed: 18.52      # km/h. CALCULATED: 10 kn x 1.852 (speed of the transit fuel figure,
                             # Brave Tern specification sheet v6)
 

@@ -49,15 +49,63 @@ site:
                              # cable 34.7 km; was 110, placeholder). ORBIT adds the onshore part
                              # (landfall > interconnection_distance) and the free-hanging length.
 
-# --- Plant layout -----------------------------------------------------------
-# grid (used): one offshore substation on the left edge, halfway up; strings are rows of
-#   turbines (as many as the thickest array cable carries) going out from it. The turbine
-#   positions are also used by WOMBAT (cable lengths) and FLORIS (wakes).
-# NOTE: ORBIT has other options: ring (substation in the centre, strings as spokes: about
-#   half the array cable, but neighbouring spokes only ~2 D apart near the centre with
-#   substation_distance 1 km) and custom (own coordinates, CustomArraySystemDesign).
+# --- Farm layout (thesis setting, not passed to ORBIT) ------------------------
+# ADDED 2026-12-25 (L1). Thesis layout following Mehta et al. (2024), Sect. 2.4.2 and 2.6
+# (layout_setup.py; decisions to verify: L1 table):
+#   part 1, positions: largest full square of turbines first, the remaining turbines in extra columns
+#     across the wind (the side with fewer turbines behind each other), only the last column
+#     incomplete; columns facing the dominant wind direction (ERA5 wind rose at 100 m, operation
+#     years); offshore substation at the centre of the square (moved half a spacing across the wind
+#     if that point is a turbine). Positions -> 03_intermediate_results/farm_layout_<P>MW.csv (FLORIS).
+#   part 2, array cables: sweep around the substation (clockwise, from the dominant wind direction),
+#     strings of turbines_per_string as chains from the substation outwards (nearest neighbour);
+#     ORBIT's custom layout (CustomArraySystemDesign) installs them with the cables below.
+thesis_layout:
+  method: thesis             # thesis | orbit (orbit = ORBIT grid positions and cables, as before 2026-12-25)
+  farm_area_km2: 93.7        # Hollandse Kust (noord), RVO (2019)
+  spacing: A                 # A (default): every turbine gets an equal square cell of the farm area, s = sqrt(area / N)
+                             # B: the outer turbines of the square lie on the edges of the square farm
+                             #    area, s = sqrt(area) / (n - 1) (extra columns outside the area)
+  wind_direction_column: wind_direction_100m   # ERA5 direction at 100 m (deg, where the wind comes from)
+  wind_rose_sectors: 16      # DECISION 2026-12-25 (user, for now; L1 table): 16 sectors of 22.5 deg
+  array_cables:
+    method: thesis           # thesis | orbit (orbit = ORBIT grid strings and the 66 kV cables of
+                             # array_system_design below, as before 2026-12-25; needs method above too)
+    turbines_per_string: 5   # Mehta et al. (2024)
+    # 132 kV three-core copper cables, ABB (2010); files in thesis/orbit_library/cables/. ORBIT uses the
+    # smallest that carries the turbines behind each section (= the thesis rule, checked after the design)
+    cables:
+    - XLPE_185mm_132kV_ABB
+    - XLPE_240mm_132kV_ABB
+    - XLPE_300mm_132kV_ABB
+    - XLPE_400mm_132kV_ABB
+    - XLPE_500mm_132kV_ABB
+    - XLPE_630mm_132kV_ABB
+    - XLPE_800mm_132kV_ABB
+    - XLPE_1000mm_132kV_ABB
+    # Current of a section = turbines behind x rated power / (sqrt(3) x rated_voltage_kV x power_factor)
+    rated_voltage_kV: 132
+    power_factor: 0.83       # the power factor ORBIT calculates for its XLPE_500mm_132kV (L1 table)
+    # Cost per km, Lundberg (2003) via Sanchez Arrizabalaga (2021), 2003 prices:
+    #   cost [kEUR/km] = a + b x exp(c x ampacity [A]); not converted to the model's currency year
+    #   (DECISION 2026-12-25, C2 option b; L1 table)
+    lundberg_cost:
+      a_keur_per_km: 189.01
+      b_keur_per_km: 19.85
+      c_per_A: 379.53e-5
+
+# --- Plant layout (ORBIT) -----------------------------------------------------
+# grid: one offshore substation on the left edge, halfway up; strings are rows of turbines (as
+#   many as the thickest array cable carries) going out from it.
+# CHANGED 2026-12-25 (L1): with thesis_layout > array_cables > method: thesis, orbit_setup.py
+#   replaces this block for ORBIT: layout custom, turbine_distance = the thesis spacing (km),
+#   turbine_spacing = the same spacing in rotor diameters (a key ORBIT's scour protection
+#   installation requires), and ArraySystemDesign -> CustomArraySystemDesign. The grid settings below are used only with
+#   method: orbit (switch back).
+# NOTE: ORBIT has other options: ring (substation in the centre, strings as spokes) and custom.
 plant:
   layout: grid               # grid | ring | custom
+  # DEACTIVATED (L1, 2026-12-25) with the thesis layout; used only with thesis_layout > method: orbit
   turbine_spacing: 7         # PLACEHOLDER (ORBIT example); rotor diameters between turbines in a string
   row_spacing: 7             # PLACEHOLDER (ORBIT example); rotor diameters between strings
   substation_distance: 1     # km, only used by the ring layout
@@ -83,11 +131,13 @@ plant:
 # - Mobilization: only the WTIVs set it (7 days x 1.0 day rate). Every other vessel uses ORBIT's
 #   hidden default (core/vessel.py: mobilization_days 3, mobilization_mult 0.5), the 72 h in
 #   export_from_orbit.yaml; not written in their files (Q11: note only).
-# - Crane wind limits: Brave Tern 15 m/s is the ORBIT default; Wind Ally 20 m/s is a published
-#   1-minute mean compared with hourly ERA5 wind (slightly lenient). Kept as they are (Q2).
-# - Wind Ally wave (3.0 m) and transit wind (20 m/s) limits are ORBIT defaults (no published value);
-#   Brave Tern's are 1.8 m / 14 m/s. Part of the difference in weather delays between 15 and 22 MW
-#   comes from this assumption (Q1: values kept).
+# - Wind limits (CHANGED 2026-12-25, R16; was Q2): ORBIT defaults for both WTIVs, 15 m/s lifts and
+#   20 m/s transit, at 10 m (ORBIT's default wind height). The sources gave wind limits (Brave Tern
+#   14 m/s transit, Wind Ally 20 m/s crane) but not the height at which they apply, so as a
+#   precaution the ORBIT defaults are used. WOMBAT converts them to hub height (power law).
+# - Wind Ally wave limit (3.0 m) is the ORBIT default (no published value); Brave Tern's is 1.8 m.
+#   Part of the difference in weather delays between 15 and 22 MW comes from this assumption
+#   (Q1: value kept).
 # - Turbine sets per trip: ORBIT counts every blade's deck space as lying flat. CHANGED 2026-12-14:
 #   blades are stacked in racks (thesis_blade_stack_height below), so 4 sets per trip instead of 2.
 # - The same WTIV installs monopiles + transition pieces and turbines (Brave Tern and Wind Ally
@@ -130,6 +180,8 @@ OffshoreSubstationInstallation:
   num_feeders: 1
 
 # --- Design modules ---------------------------------------------------------
+# DEACTIVATED (L1, 2026-12-25) with thesis_layout > array_cables > method: thesis (132 kV ABB cables,
+# custom layout); these 66 kV cables are used only with method: orbit (switch back)
 array_system_design:
   cables:                    # ORBIT picks the thinnest cable at the end of each string
   - XLPE_185mm_66kV

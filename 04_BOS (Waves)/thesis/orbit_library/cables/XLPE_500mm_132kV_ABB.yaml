@@ -1,0 +1,21 @@
+# =============================================================================
+# XLPE_500mm_132kV_ABB.yaml — ADDED for the thesis (2026-12-25, L1 part 2): 132 kV three-core copper
+# XLPE array cable, 500 mm2 (ABB 2010, XLPE submarine cable systems)
+# =============================================================================
+# ADDITION, not a change: the ORBIT library (04_BOS (Waves)/ORBIT/library/cables/) is untouched.
+# Same keys and units as ORBIT's XLPE_500mm_132kV.yaml.
+# cost_per_km is not in this file: orbit_setup.py sets it from Lundberg (2003) (orbit_parameters.yaml >
+# thesis_layout > array_cables > lundberg_cost).
+# =============================================================================
+name: XLPE_500mm_132kV_ABB
+cable_type: HVAC
+conductor_size: 500         # mm2. ABB (2010)
+current_capacity: 655        # A, ampacity. ABB (2010)
+rated_voltage: 132            # kV. ABB (2010)
+linear_density: 58.0        # t/km (= kg/m), cable mass. ABB (2010)
+# ac_resistance, inductance and capacitance: COPIED from ORBIT's XLPE_500mm_132kV.yaml (DECISION
+# 2026-12-25, C1, option A; to verify: L1 table). ORBIT uses them only for the power factor; with
+# these values it is 0.83 for every cable (the power factor of the user's current formula).
+ac_resistance: 0.06           # ohm/km. ORBIT XLPE_500mm_132kV
+inductance: 0.4               # mH/km. ORBIT XLPE_500mm_132kV
+capacitance: 200              # nF/km. ORBIT XLPE_500mm_132kV

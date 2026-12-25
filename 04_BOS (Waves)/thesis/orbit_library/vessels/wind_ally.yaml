@@ -18,9 +18,13 @@ crane_specs:
                             # of 2025: Wind Ally", Dec 2025) + 12 m hull depth (Cadeler, Wind Ally Technical
                             # Specifications, June 2026) + 10 m air gap (ORBIT: leg extension = depth + 10 m)
   max_lift: 3300            # t at R39 m. PUBLISHED: Cadeler, Wind Ally Technical Specifications (June 2026): >3,300 t
-  max_windspeed: 20         # m/s, wind limit for lifts. PUBLISHED: Maritime Reporter (Dec 2025), main crane.
-                            # NOTE (decision 2026-12-14, Q2): a 1-minute mean limit, while ORBIT compares it with
-                            # hourly ERA5 wind -> slightly lenient; kept as published
+  max_windspeed: 15         # m/s at 10 m, wind limit for lifts. CHANGED 2026-12-25 (R16): ORBIT DEFAULT (example_wtiv). The sources give
+                            # wind limits for this vessel but do not state the height at which they apply, so they are
+                            # not detailed enough for the model; as a precaution the ORBIT defaults are used for
+                            # both vessels (15 m/s lifts, 20 m/s transit). ORBIT checks them against the wind at 10 m;
+                            # WOMBAT converts them to hub height (wombat_setup.match_hlv_to_wtiv, power law).
+                            # Replaced value: 20 m/s (PUBLISHED: Maritime Reporter (Dec 2025), main crane,
+                            # 1-minute mean; no height given).
 
 jacksys_specs:
   leg_length: 119.0         # m. PUBLISHED: Cadeler, Wind Ally Technical Specifications (June 2026)
@@ -39,7 +43,8 @@ transport_specs:
                             # NOTE (decision 2026-12-14, Q1): kept; more lenient than Brave Tern (1.8 m), so part
                             # of the lower 22 MW weather delays comes from this assumption, not from the vessel.
                             # ORBIT uses this one wave limit for EVERY task (transit, jacking, lifts)
-  max_windspeed: 20         # m/s, transit and other work. ORBIT DEFAULT (example_wtiv); same note as above
+  max_windspeed: 20         # m/s at 10 m, transit and other work. ORBIT DEFAULT (example_wtiv). See R16 note
+                            # at crane_specs > max_windspeed.
   transit_speed: 18.52      # km/h. DECISION 2026-12-14 (Q3): 10 kn x 1.852, the speed of the fuel figure it is
                             # scaled from (Brave Tern at 10 kn); its maximum design speed is 11 kn (Cadeler, June 2026)
 

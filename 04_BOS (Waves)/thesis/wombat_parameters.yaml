@@ -142,12 +142,15 @@ port_vessels: [vessels/tugboat.yaml]   # used by the port template (tow-to-port)
 # thesis_vessels_by_size: Brave Tern 15 MW, Wind Ally 22 MW). In the GENERATED copy only
 # (generated/waves/<P>MW/vessels/), the WOMBAT library file stays untouched. Replaced keys:
 #   equipment_rate            <- ORBIT vessel_specs > day_rate          (USD/day)
-#   max_windspeed_transport   <- ORBIT transport_specs > max_windspeed  (m/s)
-#   max_windspeed_repair      <- ORBIT crane_specs > max_windspeed      (m/s, lifts)
+#   max_windspeed_transport   <- ORBIT transport_specs > max_windspeed  (m/s) x (hub / 10 m)^shear
+#   max_windspeed_repair      <- ORBIT crane_specs > max_windspeed      (m/s, lifts) x (hub / 10 m)^shear
 #   max_waveheight_transport  <- ORBIT transport_specs > max_waveheight (m)
 #   max_waveheight_repair     <- ORBIT transport_specs > max_waveheight (m; ORBIT has one wave limit)
-# Everything else (speed, mobilization, charter days, crew) stays WOMBAT's. NOTE: WOMBAT compares
-# these limits with its hub-height wind (thesis_settings above), ORBIT with its own weather columns.
+# Everything else (speed, mobilization, charter days, crew) stays WOMBAT's.
+# CHANGED 2026-12-25 (R16): ORBIT compares the wind limits with the wind at 10 m, WOMBAT with its
+# hub-height wind (thesis_settings above); the wind limits are therefore converted from 10 m to hub
+# height with the power law of the site (same shear exponent as the WOMBAT weather), so the vessel
+# stops for the same wind in installation and in O&M.
 # null = keep the WOMBAT file as it is.
 hlv_matches_orbit_wtiv: vessels/hlv.yaml
 

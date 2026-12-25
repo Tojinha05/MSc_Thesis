@@ -9,7 +9,7 @@
 #   Materials (all parts), Manufacturing (material processing), Installation (ORBIT
 #   vessel fuel), Operation and Maintenance (WOMBAT: vessel fuel and turbine material
 #   replacements), Decommissioning (mirror of the installation: same vessel fuel),
-#   End of life (EOL_FACTORS, EOL_TURBINE_FACTORS).
+#   End of life (EOL_RECIPES, EOL_ASSIGNMENT).
 # Not modelled yet: Transport (reserved for ground transport, factory -> port).
 # =============================================================================
 
@@ -64,8 +64,9 @@ MATERIAL_DENSITY_KG_PER_M3:
   Balsa: 96.4
 
 # --- OFFSHORE AND ONSHORE SUBSTATIONS ---
-# CHANGED 2026-12-15 (user decision; thesis 6.3.12): Kröhnert et al. (2025), 740 MW farm (= the thesis
-# farm, 01_inputs/other_inputs.yaml > FARM), Table 18 (thesis): material shares of the offshore and of
+# CHANGED 2026-12-15 (user decision; thesis 6.3.12): Kröhnert et al. (2025), 740 MW farm (the thesis
+# farm until 2026-12-25; since then 750 MW, 01_inputs/other_inputs.yaml > FARM; the onshore mass below
+# stays the 740 MW value, not scaled), Table 18 (thesis): material shares of the offshore and of
 # the onshore substation (% of the substation mass; Kröhnert gives one material list per substation,
 # topside and jacket together, not split into components).
 #   Offshore: mass from ORBIT ElectricalDesign, whole farm (topside + substructure incl. piles,
@@ -74,7 +75,7 @@ MATERIAL_DENSITY_KG_PER_M3:
 #   Onshore:  ONS_TOTAL_MASS_T (Kröhnert, ORBIT gives no onshore masses) x the onshore shares.
 #             Electrical equipment only: no foundations or buildings. SF6-free (no SF6).
 # The cost of both substations comes from ORBIT ElectricalDesign (06_economic). Same substations
-# for every turbine size (one 740 MW farm): they are not upscaled.
+# for every turbine size (one farm): they are not upscaled.
 # Was (until 2026-12-15): special course tonnages for a 1,000 MW substation (15 materials, incl.
 # SF6 and 12,000 t of onshore concrete).
 SUBSTATION_MATERIAL_SHARES:   # fraction of the substation mass (Table 18 %, / 100)
@@ -175,53 +176,73 @@ OM_FUEL_EXCLUDED: [waiting_shift_port_h, weather_delay_port_h, mobilization_h]
 # END OF LIFE
 # =========================================================================
 
-# End of life factors (format: factor_id: {recovered, recycled, incineration, landfill})
-EOL_FACTORS:
-  1:  {recovered: 1.00, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # Large mono-material steel/iron parts (tower, monopile, TP)
-  2:  {recovered: 1.00, recycled: 0.95, incineration: 0.00, landfill: 0.05}  # Complex metal components (generator, gearbox, yaw, transformers)
-  3:  {recovered: 1.00, recycled: 0.92, incineration: 0.00, landfill: 0.08}  # Generic steel/aluminium/copper not component-specific
-  4:  {recovered: 1.00, recycled: 0.00, incineration: 0.50, landfill: 0.50}  # Polymers/plastics
-  5:  {recovered: 1.00, recycled: 0.00, incineration: 1.00, landfill: 0.00}  # Fluids/lubricating oil
-  6:  {recovered: 1.00, recycled: 0.00, incineration: 0.50, landfill: 0.50}  # Blade composites/glass fibre composites
-  7:  {recovered: 1.00, recycled: 0.00, incineration: 0.00, landfill: 1.00}  # Other materials
-  8:  {recovered: 1.00, recycled: 1.00, incineration: 0.00, landfill: 0.00}  # Array/site cables
-  9:  {recovered: 0.68, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # Monopile (32% left in seabed)
-  10: {recovered: 1.00, recycled: 0.95, incineration: 0.00, landfill: 0.05}  # Offshore substation topside
-  11: {recovered: 0.20, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # Jacket/pin piles (80% left in seabed)
-  12: {recovered: 1.00, recycled: 0.54, incineration: 0.00, landfill: 0.46}  # Concrete
-  13: {recovered: 1.00, recycled: 0.00, incineration: 0.00, landfill: 1.00}  # Other materials (ceramic/glass)
+# End of life recipes: share recovered at decommissioning, and how that recovered mass is
+# treated (recycled + incineration + landfill = 1; checked at load). Values: Table 5 of the
+# special course report (Vestas V236-15 MW LCA 2024; Cantisani et al. 2024; Brussa et al. 2023).
+# CHANGED 2026-12-23 (R25): named recipes (were numeric factor ids, old id in the comment).
+EOL_RECIPES:
+  large_steel_parts:        {recovered: 1.00, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # was 1: large mono-material steel/iron parts (tower, monopile, TP)
+  complex_metal_components: {recovered: 1.00, recycled: 0.95, incineration: 0.00, landfill: 0.05}  # was 2: generator, gearbox, yaw, transformers
+  generic_metals:           {recovered: 1.00, recycled: 0.92, incineration: 0.00, landfill: 0.08}  # was 3: steel/aluminium/copper not component-specific
+  polymers:                 {recovered: 1.00, recycled: 0.00, incineration: 0.50, landfill: 0.50}  # was 4: polymers/plastics
+  fluids:                   {recovered: 1.00, recycled: 0.00, incineration: 1.00, landfill: 0.00}  # was 5: fluids/lubricating oil
+  blade_composites:         {recovered: 1.00, recycled: 0.00, incineration: 0.50, landfill: 0.50}  # was 6: blade composites/glass fibre composites
+  other_materials:          {recovered: 1.00, recycled: 0.00, incineration: 0.00, landfill: 1.00}  # was 7: other materials
+  cables:                   {recovered: 1.00, recycled: 1.00, incineration: 0.00, landfill: 0.00}  # was 8: array/site cables
+  monopile:                 {recovered: 0.68, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # was 9: monopile (32 % left in the seabed)
+  substation_topside:       {recovered: 1.00, recycled: 0.95, incineration: 0.00, landfill: 0.05}  # was 10: offshore substation topside
+  jacket_pin_piles:         {recovered: 0.20, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # was 11: jacket/pin piles (80 % left in the seabed)
+  concrete:                 {recovered: 1.00, recycled: 0.54, incineration: 0.00, landfill: 0.46}  # was 12: concrete
+  ceramic_glass:            {recovered: 1.00, recycled: 0.00, incineration: 0.00, landfill: 1.00}  # was 13: other materials (ceramic/glass)
   # ADDED 2026-12-14 (R10): scour protection rock (ORBIT). TO FILL (user): share recovered at
   # decommissioning and its treatment; while blank the rock end of life has no mass (no impact).
-  14: {recovered: null, recycled: null, incineration: null, landfill: null}  # Scour protection rock
+  scour_rock:               {recovered: null, recycled: null, incineration: null, landfill: null}  # was 14
 
-# Turbine end of life: factor (above) per turbine material, and per component where it
-# differs. ASSUMPTION (to check): assigned from the factor descriptions above (1 large
-# steel parts, 2 complex metal components, 6 glass fibre composites, 7 other materials).
-# Mass = upscaled turbine + parts replaced in O&M (WOMBAT).
-# The leaves (one per material and treatment) are in inventory_codes.yaml > End of life.
+# Which recipe each part uses (names from EOL_RECIPES).
+# Turbine: per material, and per component where it differs. ASSUMPTION (to check): assigned
+# from the recipe descriptions (large steel parts, complex metal components, glass fibre
+# composites, other materials). Mass = upscaled turbine + parts replaced in O&M (WOMBAT).
+# The turbine leaves (one per material and treatment) are in inventory_codes.yaml > End of life.
 # CHANGED 2026-12-14 (turbine material mix, user's Table B): new material names; same rule
-# (metals 2, aluminium 3 like the substations, composites and polymers 6, other 7).
-EOL_TURBINE_FACTORS:
-  by_material:
-    Steel:             2
-    Low-alloyed steel: 2
-    Chromium steel:    2
-    Cast iron:         2
-    Electrical steel:  2
-    Cu:                2
-    NdFeB:             2
-    Transformer:       2     # "transformers" in factor 2
-    Aluminium:         3
-    Glass fibre:       6
-    Polymers:          6
-    Epoxy resin:       6
-    Balsa:             6
-    Carbon fibre:      6
-    GFRP:              6
-    Paint:             7
-    Electronics:       7
-    Unspecified:       7
-    rest:              7     # '<code>.x' leaves (component mass not split into materials)
-  by_component:
-    1.3.1 Tower:            {Low-alloyed steel: 1}
-
+# (metals complex_metal_components, aluminium generic_metals like the substations,
+# composites and polymers blade_composites, other other_materials).
+EOL_ASSIGNMENT:
+  turbine:
+    by_material:
+      Steel:             complex_metal_components
+      Low-alloyed steel: complex_metal_components
+      Chromium steel:    complex_metal_components
+      Cast iron:         complex_metal_components
+      Electrical steel:  complex_metal_components
+      Cu:                complex_metal_components
+      NdFeB:             complex_metal_components
+      Transformer:       complex_metal_components   # "transformers" in complex_metal_components
+      Aluminium:         generic_metals
+      Glass fibre:       blade_composites
+      Polymers:          blade_composites
+      Epoxy resin:       blade_composites
+      Balsa:             blade_composites
+      Carbon fibre:      blade_composites
+      GFRP:              blade_composites
+      Paint:             other_materials
+      Electronics:       other_materials
+      Unspecified:       other_materials
+      rest:              other_materials   # '<code>.x' leaves (component mass not split into materials)
+    by_component:
+      1.3.1 Tower:       {Low-alloyed steel: large_steel_parts}
+  # Balance of plant: per Materials leaf (substructure), one recipe for every cable, and per
+  # material for both substations (Kröhnert et al. 2025 materials, CHANGED 2026-12-15).
+  substructure:
+    # CHANGED 2026-12-23 (R25): monopile (68 % recovered, Table 5); was jacket_pin_piles (20 %)
+    # as in the special course.
+    2.1.1 Monopile Steel:            monopile
+    2.2.1 Transitioning piece Steel: large_steel_parts
+    2.3.1 Scour protection Rock:     scour_rock   # ADDED 2026-12-14 (R10)
+  cables: cables      # whole cable (ORBIT sizes); array cables + sections replaced in O&M (R13)
+  substations:
+    Low-alloyed steel: generic_metals
+    Copper:            generic_metals
+    Aluminium:         generic_metals
+    Oil:               fluids
+    Ceramics:          ceramic_glass
+    Other:             other_materials

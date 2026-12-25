@@ -5,7 +5,8 @@
 #      turbine  thesis power and thrust curve (01_inputs/capacity_factor: IEA 15 MW scaled to the
 #               rated power), rotor diameter, hub height; TSR and operation model from the
 #               FLORIS turbine in floris_parameters.yaml
-#      layout   turbine positions of the ORBIT layout (floris_x, floris_y, m)
+#      layout   turbine positions (floris_x, floris_y, m): the thesis layout (layout_setup.py,
+#               ADDED 2026-12-25, L1) or, with thesis_layout > method: orbit, the ORBIT layout
 #      weather  wind direction column (ERA5, 100 m; floris_parameters.yaml > wind_direction)
 #      config   WAVES example wake model with the thesis layout, turbine and site
 #      (floris_parameters.yaml)
@@ -138,20 +139,32 @@ def wind_direction(weather, params):
     raise ValueError("floris_parameters.yaml > wind_direction: give a column or placeholder: uniform")
 
 
-def build(P_MW, turbine, lib, config, cf_inputs, params):
+def build(P_MW, turbine, lib, config, cf_inputs, params, positions=None):
     """
     FLORIS inputs inside the WAVES library `lib` (WOMBAT part already built, config =
     its WOMBAT config): FLORIS positions in the layout, wind direction in the weather,
     FLORIS turbine file. Returns the FLORIS config (dict).
+    positions: ADDED 2026-12-25 (L1): FLORIS positions (m) by WOMBAT turbine id
+    (layout_setup.floris_positions); None = the turbine positions of the WOMBAT layout (ORBIT).
     """
     site = cfp.load_site()
 
-    # Layout: FLORIS positions (m) = the turbine positions of the WOMBAT layout (from ORBIT)
+    # Layout: FLORIS positions (m) = the thesis layout (CHANGED 2026-12-25, L1) or the turbine
+    # positions of the WOMBAT layout (ORBIT grid). WAVES matches FLORIS to the WOMBAT turbines by
+    # the floris_x / floris_y columns (connect_floris_to_layout).
     layout_path = os.path.join(lib, "project/plant", config["layout"])
     layout = pd.read_csv(layout_path)
     is_turbine = layout["type"] == "turbine"
-    layout["floris_x"] = layout["longitude"].where(is_turbine)
-    layout["floris_y"] = layout["latitude"].where(is_turbine)
+    if positions is None:
+        layout["floris_x"] = layout["longitude"].where(is_turbine)
+        layout["floris_y"] = layout["latitude"].where(is_turbine)
+    else:
+        ids = layout.loc[is_turbine, "id"]
+        if set(ids) != set(positions.index):
+            raise ValueError(f"thesis layout ({len(positions)} turbines) does not match the WOMBAT layout "
+                             f"({len(ids)} turbines)")
+        layout["floris_x"] = layout["id"].map(positions["floris_x"]).where(is_turbine)
+        layout["floris_y"] = layout["id"].map(positions["floris_y"]).where(is_turbine)
     layout.to_csv(layout_path, index=False)
 
     # Weather: wind direction column (FLORIS uses the WOMBAT hub-height wind speed)

@@ -9,6 +9,9 @@
 #    CHANGED 2026-12-22; was: ending before operation starts)
 # 1. ORBIT design phases only (orbit_setup.run_design): array layout -> orbit_layout_<P>MW.csv,
 #    export cable length (WOMBAT needs both before WAVES starts)
+#    ADDED 2026-12-25 (L1): thesis farm layout first (layout_setup.py, orbit_parameters.yaml >
+#    thesis_layout) -> 03_intermediate_results/farm_layout_<P>MW.csv: positions (FLORIS) and array
+#    cable strings (sweep); ORBIT's custom layout designs the cables (orbit_layout_<P>MW.csv, WOMBAT).
 # 2. Build one WAVES library in thesis/generated/waves/<P>MW/:
 #      ORBIT config   <- orbit_setup.py  (build_config; orbit_parameters.yaml)
 #      WOMBAT library <- wombat_setup.py (build_library; wombat_parameters.yaml)
@@ -68,6 +71,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     import orbit_setup as ro
 import wombat_setup as rw
 import floris_setup as fs
+import layout_setup as ls
 from waves import Project
 
 up, cfp = rw.up, rw.cfp
@@ -99,12 +103,16 @@ def power_key(P_MW):
 # =============================================================================
 
 def build_library(P_MW, turbine, inputs, floris_params, wombat_params, raw_weather, cf_inputs, unit_costs,
-                  orbit_cfg):
+                  orbit_cfg, layout=None):
     """
     WAVES library of one size in generated/waves/<P>MW/: ORBIT design first (layout and
     export cable for WOMBAT), the thesis WOMBAT library (wombat_setup.py), the FLORIS
     inputs (floris_setup.py) and one weather file with the WOMBAT (hub height), ORBIT
     and FLORIS columns.
+
+    layout: ADDED 2026-12-25 (L1): thesis layout (layout_setup.build) for the FLORIS positions;
+    None = ORBIT grid positions. The array cables come from ORBIT (grid or, with the thesis
+    strings, custom layout: orbit_setup.build_config).
 
     Returns:
         tuple: (library path, WOMBAT config, info, FLORIS config dict)
@@ -125,7 +133,8 @@ def build_library(P_MW, turbine, inputs, floris_params, wombat_params, raw_weath
         weather[col] = weather["datetime"].map(raw[col])
     weather.to_csv(weather_path, index=False)
 
-    floris_cfg = fs.build(P_MW, turbine, lib, config, cf_inputs, floris_params)
+    positions = ls.floris_positions(layout) if layout is not None else None
+    floris_cfg = fs.build(P_MW, turbine, lib, config, cf_inputs, floris_params, positions)
     return lib, config, info, floris_cfg
 
 
@@ -325,13 +334,37 @@ def main():
     waves_results, orbit_results, wombat_results, floris_results = {}, {}, {}, {}
     for P_MW, turbine in turbines.items():
         thesis = ro.load_thesis_inputs(turbine, inputs)
+        # ADDED 2026-12-25 (L1): thesis farm layout (positions; strings when array_cables > method: thesis)
+        layout, layout_info = ls.build(P_MW, thesis["n_turbines"], thesis["rotor_diameter_m"],
+                                       orbit_settings["layout"], raw_weather, period)
+        if layout_info:
+            print(f"     Layout ({layout_info['spacing']}): {layout_info['n_turbines']} turbines = "
+                  f"{layout_info['square']} + {layout_info['extra_columns']} extra column(s) "
+                  f"({layout_info['depth_along_wind']} deep, {layout_info['width_across_wind']} wide), spacing "
+                  f"{layout_info['spacing_km']:.3f} km ({layout_info['spacing_D']:.2f} D), dominant wind from "
+                  f"{layout_info['wind_from_deg']:.1f} deg ({layout_info['wind_sector_share']:.1%} of hours)")
+            if "strings" in layout_info:
+                print(f"     Strings (sweep): {layout_info['strings']} (last one {layout_info['last_string']} turbines); "
+                      f"cable crossings: {len(layout_info['crossings'])}")
+                for c in layout_info["crossings"]:
+                    print(f"[WARNING] cable crossing: {c}")
         with contextlib.redirect_stdout(io.StringIO()):
-            orbit_cfg = ro.build_config(thesis)
+            orbit_cfg = ro.build_config(thesis, layout, layout_info)
         # CHANGED 2026-12-22: installation dates in the representative year (2020, from 1 June; ORBIT
         # with weather delays). Was: counted back from the start of operation
         orbit_cfg["install_phases"] = ro.schedule_installation(orbit_cfg, orbit_settings["weather"], raw_weather)
         lib, config, info, floris_cfg = build_library(
-            P_MW, turbine, inputs, floris_params, wombat_params, raw_weather, cf_inputs, unit_costs, orbit_cfg)
+            P_MW, turbine, inputs, floris_params, wombat_params, raw_weather, cf_inputs, unit_costs, orbit_cfg,
+            layout)
+        if layout_info and "strings" in layout_info:
+            # ADDED 2026-12-25 (L1): ORBIT's cable per section vs the thesis rule (smallest cable that fits)
+            ac = orbit_settings["layout"]["array_cables"]
+            diff = ls.check_cable_choice(pd.read_csv(ro.LAYOUT_FILE.format(P=P_MW)), P_MW,
+                                         {n: ro.load_cable(n) for n in ac["cables"]},
+                                         ac["rated_voltage_kV"], ac["power_factor"])
+            layout_info["cable_choice_differences"] = diff
+            for d in diff:
+                print(f"[WARNING] array cable choice differs from the thesis rule: {d}")
         farm_MW = info["n_turbines"] * P_MW
         print(f"[..] Running WAVES: {info['n_turbines']} x {P_MW:g} MW, {n_seeds} seed(s), "
               f"wind direction: {floris_params['wind_direction']['column'] or 'PLACEHOLDER ' + floris_params['wind_direction']['placeholder']}")
@@ -341,6 +374,8 @@ def main():
 
         # ORBIT and FLORIS (seed 1) and WOMBAT (mean over seeds) results of the WAVES runs
         orbit_results[P_MW] = ro.collect_results(orbit_project, orbit_cfg, thesis, orbit_settings)
+        if layout_info:
+            orbit_results[P_MW]["LAYOUT"] = layout_info          # ADDED 2026-12-25 (L1)
         ro.save_layout(orbit_project, P_MW)
         wombat_res = rw.summarize_seeds(wombat_seeds, config)
         wombat_results[P_MW] = rw.collect_results(P_MW, turbine, config, info, wombat_res, wombat_params)

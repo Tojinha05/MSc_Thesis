@@ -116,24 +116,62 @@ Materials:
   # 1,000 mm2: lead / copper / PP-PE (high density polyethylene code, "Matched - check") / steel / bitumen.
   # Fractions: config.yaml.
   3. Electrical Infrastructure:
-    3.1 Array Cables 185mm2 (66kV): &array_cable_185   # anchor: reused by O&M > 2.2 Array Cables (ADDED 2026-12-14, R13)
+    # CHANGED 2026-12-25 (L1): one entry per 132 kV ABB (2010) size, same material codes as the former
+    # 3.1 Array Cables 185mm2 (66kV) / 3.2 630mm2 (66kV); export cables renumbered 3.3 -> 3.9
+    3.1 Array Cables 185mm2: &array_cable_185   # anchor: reused by O&M > 2.2 Array Cables
       3.1.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
       3.1.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
       3.1.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
       3.1.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      3.1.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user); was glass fibre until 2026-12-14
-    3.2 Array Cables 630mm2 (66kV): &array_cable_630   # anchor: reused by O&M > 2.2 Array Cables (ADDED 2026-12-14, R13)
+      3.1.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user)
+    3.2 Array Cables 240mm2: &array_cable_240   # anchor: reused by O&M > 2.2 Array Cables
       3.2.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
       3.2.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
       3.2.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
       3.2.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      3.2.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user); was glass fibre until 2026-12-14
-    3.3 Export Cables:
+      3.2.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user)
+    3.3 Array Cables 300mm2: &array_cable_300   # anchor: reused by O&M > 2.2 Array Cables
       3.3.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
-      3.3.2 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
-      3.3.3 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
-      3.3.4 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"   # PP/PE
-      3.3.5 Bitumen: "1720353c-c2e1-5ec5-ac3e-7d28e482146a_a90f106b-8f07-43bb-8210-a4c12ade0b2c"   # ADDED 2026-12-14: market for bitumen adhesive compound, hot
+      3.3.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
+      3.3.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
+      3.3.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      3.3.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user)
+    3.4 Array Cables 400mm2: &array_cable_400   # anchor: reused by O&M > 2.2 Array Cables
+      3.4.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
+      3.4.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
+      3.4.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
+      3.4.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      3.4.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user)
+    3.5 Array Cables 500mm2: &array_cable_500   # anchor: reused by O&M > 2.2 Array Cables
+      3.5.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
+      3.5.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
+      3.5.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
+      3.5.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      3.5.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user)
+    3.6 Array Cables 630mm2: &array_cable_630   # anchor: reused by O&M > 2.2 Array Cables
+      3.6.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
+      3.6.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
+      3.6.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
+      3.6.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      3.6.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user)
+    3.7 Array Cables 800mm2: &array_cable_800   # anchor: reused by O&M > 2.2 Array Cables
+      3.7.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
+      3.7.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
+      3.7.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
+      3.7.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      3.7.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user)
+    3.8 Array Cables 1000mm2: &array_cable_1000   # anchor: reused by O&M > 2.2 Array Cables
+      3.8.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
+      3.8.2 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"
+      3.8.3 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
+      3.8.4 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      3.8.5 Liquids/other: null   # Table A: "No match - add" (TO FILL, user)
+    3.9 Export Cables:
+      3.9.1 Copper: "ab7b5760-3982-5668-a413-7cd21fa84ee4_fbb039f7-f9cc-46d2-b631-313ddb125c1a"
+      3.9.2 Lead: "0f96c182-f3c0-5ddd-853d-e099a5935fb0_237b35c6-69e1-49c4-8e99-0be6c1b1806e"
+      3.9.3 Steel: "be165311-0b2b-5a66-9bc7-363cd3163982_8cb650d5-8a48-4719-81b1-2080b3b4387f"
+      3.9.4 Polyethylene: "b69747c7-1668-557c-96d3-91fbd6476bf2_b685192a-e033-421e-9074-8fe7cb176046"   # PP/PE
+      3.9.5 Bitumen: "1720353c-c2e1-5ec5-ac3e-7d28e482146a_a90f106b-8f07-43bb-8210-a4c12ade0b2c"   # ADDED 2026-12-14: market for bitumen adhesive compound, hot
 
   # CHANGED 2026-12-15 (user decision): materials of Kröhnert et al. (2025), Table 18 (thesis 6.3.12),
   # masses in inventory_masses.py (config.yaml > SUBSTATION_MATERIAL_SHARES). Steel, copper and
@@ -251,8 +289,14 @@ Operation and Maintenance:
     # ADDED 2026-12-14 (R13): array cable sections replaced (WOMBAT "array cable replacement", one
     # whole section each); same leaves and codes as Materials > 3.1 / 3.2 (YAML alias, no new code)
     2.2 Array Cables:
-      3.1 Array Cables 185mm2 (66kV): *array_cable_185
-      3.2 Array Cables 630mm2 (66kV): *array_cable_630
+      3.1 Array Cables 185mm2: *array_cable_185
+      3.2 Array Cables 240mm2: *array_cable_240
+      3.3 Array Cables 300mm2: *array_cable_300
+      3.4 Array Cables 400mm2: *array_cable_400
+      3.5 Array Cables 500mm2: *array_cable_500
+      3.6 Array Cables 630mm2: *array_cable_630
+      3.7 Array Cables 800mm2: *array_cable_800
+      3.8 Array Cables 1000mm2: *array_cable_1000
 
 # Original module (special course), kept for reference:
 # Operation and Maintenance:
@@ -286,10 +330,13 @@ Decommissioning:
 # =========================================================================
 # END OF LIFE
 # =========================================================================
-# Recovered mass x treatment fraction (config.yaml > EOL_FACTORS; turbine factors in
-# EOL_TURBINE_FACTORS). Special course codes kept; parts renumbered as in Materials (cables:
-# the ORBIT sizes, same code for every cable). Added in the thesis, no process chosen
-# yet (null): all turbine leaves, 4.11-4.14, 5.10 Recycling, 5.11-5.14.
+# Recovered mass x treatment fraction (config.yaml > EOL_RECIPES; recipe of each part in
+# EOL_ASSIGNMENT). Special course codes kept; parts renumbered as in Materials (cables:
+# the ORBIT sizes, same code for every cable). No process chosen yet (null): turbine leaves
+# not listed below, 2.3.1 Scour protection Rock, 4.6 / 5.6 Substation Other Landfill.
+# ADDED 2026-12-23 (R25): turbine Steel / Low-alloyed steel Recycling + Landfill and Aluminium
+# Landfill take the code of the same material and treatment in 2. Substructure / 4. Offshore
+# Substation (iron scrap sorting; waste steel, inert landfill; waste aluminium, sanitary landfill).
 End of life:
   # Turbine: one leaf per material with mass and treatment ('<Materials leaf> Recycling |
   # Incineration | Landfill'); turbine + parts replaced in O&M. A missing leaf stops the run.
@@ -306,19 +353,19 @@ End of life:
         1.1.1.4 Blades Balsa Landfill: null
         1.1.1.5 Blades Carbon fibre Incineration: null
         1.1.1.5 Blades Carbon fibre Landfill: null
-        1.1.1.6 Blades Steel Recycling: null
-        1.1.1.6 Blades Steel Landfill: null
+        1.1.1.6 Blades Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.1.1.6 Blades Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
       1.1.2 Hub:
         1.1.2.1 Hub Cast iron Recycling: null
         1.1.2.1 Hub Cast iron Landfill: null
-        1.1.2.2 Hub Steel Recycling: null
-        1.1.2.2 Hub Steel Landfill: null
+        1.1.2.2 Hub Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.1.2.2 Hub Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
     1.2 Nacelle:
       1.2.1 Main Shaft:
         1.2.1.1 Main Shaft Chromium steel Recycling: null
         1.2.1.1 Main Shaft Chromium steel Landfill: null
-        1.2.1.2 Main Shaft Low-alloyed steel Recycling: null
-        1.2.1.2 Main Shaft Low-alloyed steel Landfill: null
+        1.2.1.2 Main Shaft Low-alloyed steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.2.1.2 Main Shaft Low-alloyed steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
       1.2.2 TDO Shaft Bearing:
         1.2.2.1 TDO Shaft Bearing Chromium steel Recycling: null
         1.2.2.1 TDO Shaft Bearing Chromium steel Landfill: null
@@ -328,8 +375,8 @@ End of life:
       1.2.4 Turret:
         1.2.4.1 Turret Cast iron Recycling: null
         1.2.4.1 Turret Cast iron Landfill: null
-        1.2.4.2 Turret Low-alloyed steel Recycling: null
-        1.2.4.2 Turret Low-alloyed steel Landfill: null
+        1.2.4.2 Turret Low-alloyed steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.2.4.2 Turret Low-alloyed steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
       1.2.5 Generator Stator:
         1.2.5.1 Generator Stator Electrical steel Recycling: null
         1.2.5.1 Generator Stator Electrical steel Landfill: null
@@ -337,8 +384,8 @@ End of life:
         1.2.5.2 Generator Stator Cu Landfill: null
         1.2.5.3 Generator Stator NdFeB Recycling: null
         1.2.5.3 Generator Stator NdFeB Landfill: null
-        1.2.5.4 Generator Stator Steel Recycling: null
-        1.2.5.4 Generator Stator Steel Landfill: null
+        1.2.5.4 Generator Stator Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.2.5.4 Generator Stator Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
       1.2.6 Generator Rotor:
         1.2.6.1 Generator Rotor Electrical steel Recycling: null
         1.2.6.1 Generator Rotor Electrical steel Landfill: null
@@ -346,13 +393,13 @@ End of life:
         1.2.6.2 Generator Rotor Cu Landfill: null
         1.2.6.3 Generator Rotor NdFeB Recycling: null
         1.2.6.3 Generator Rotor NdFeB Landfill: null
-        1.2.6.4 Generator Rotor Steel Recycling: null
-        1.2.6.4 Generator Rotor Steel Landfill: null
+        1.2.6.4 Generator Rotor Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.2.6.4 Generator Rotor Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
       1.2.7 Bedplate:
         1.2.7.1 Bedplate Cast iron Recycling: null
         1.2.7.1 Bedplate Cast iron Landfill: null
-        1.2.7.2 Bedplate Low-alloyed steel Recycling: null
-        1.2.7.2 Bedplate Low-alloyed steel Landfill: null
+        1.2.7.2 Bedplate Low-alloyed steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.2.7.2 Bedplate Low-alloyed steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
         1.2.7.3 Bedplate Paint Landfill: null
       1.2.8 Yaw System:
         1.2.8.1 Yaw System Chromium steel Recycling: null
@@ -360,32 +407,32 @@ End of life:
       1.2.9 Brake:
         1.2.9.1 Brake Cast iron Recycling: null
         1.2.9.1 Brake Cast iron Landfill: null
-        1.2.9.2 Brake Low-alloyed steel Recycling: null
-        1.2.9.2 Brake Low-alloyed steel Landfill: null
+        1.2.9.2 Brake Low-alloyed steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.2.9.2 Brake Low-alloyed steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
       1.2.10 Converter:
         1.2.10.1 Converter Electronics Landfill: null
       1.2.11 Transformer:
         1.2.11.1 Transformer Transformer Recycling: null
         1.2.11.1 Transformer Transformer Landfill: null
       1.2.12 HVAC:
-        1.2.12.1 HVAC Low-alloyed steel Recycling: null
-        1.2.12.1 HVAC Low-alloyed steel Landfill: null
+        1.2.12.1 HVAC Low-alloyed steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.2.12.1 HVAC Low-alloyed steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
         1.2.12.2 HVAC Paint Landfill: null
       1.2.13 Platforms:
         1.2.13.1 Platforms Cast iron Recycling: null
         1.2.13.1 Platforms Cast iron Landfill: null
-        1.2.13.2 Platforms Low-alloyed steel Recycling: null
-        1.2.13.2 Platforms Low-alloyed steel Landfill: null
+        1.2.13.2 Platforms Low-alloyed steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.2.13.2 Platforms Low-alloyed steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
       1.2.14 Nacelle Cover:
         1.2.14.1 Nacelle Cover GFRP Incineration: null
         1.2.14.1 Nacelle Cover GFRP Landfill: null
         1.2.14.2 Nacelle Cover Paint Landfill: null
     1.3 Tower:
       1.3.1 Tower:
-        1.3.1.1 Tower Low-alloyed steel Recycling: null
-        1.3.1.1 Tower Low-alloyed steel Landfill: null
+        1.3.1.1 Tower Low-alloyed steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
+        1.3.1.1 Tower Low-alloyed steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
         1.3.1.2 Tower Aluminium Recycling: null
-        1.3.1.2 Tower Aluminium Landfill: null
+        1.3.1.2 Tower Aluminium Landfill: "6becb09f-11d3-5ed2-b550-2df7ee047f8c_7df87cd6-22cd-4010-ab95-b1a02917bbfe"
 
   2. Substructure:
     2.1 Monopile:
@@ -394,15 +441,22 @@ End of life:
     2.2 Transitioning piece:
       2.2.1 Transitioning piece Steel Recycling: "d33bd13f-ad9a-559e-9a97-2f2c0546661d_4f312355-ac65-4635-8fb2-006dba64ce60"
       2.2.1 Transitioning piece Steel Landfill: "a1087005-1ecd-52aa-b379-793c2876bdbf_d1a4a803-c563-4740-84cf-3c21a488bd74"
-    # ADDED 2026-12-14 (R10): scour protection rock; codes TO FILL (user), factor 14 in config.yaml
+    # ADDED 2026-12-14 (R10): scour protection rock; codes TO FILL (user), recipe scour_rock in config.yaml
     2.3 Scour protection:
       2.3.1 Scour protection Rock Recycling: null
       2.3.1 Scour protection Rock Landfill: null
 
   3. Electrical Infrastructure:
-    3.1 Array Cables 185mm2 (66kV): "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
-    3.2 Array Cables 630mm2 (66kV): "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
-    3.3 Export Cables: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    # CHANGED 2026-12-25 (L1): one entry per 132 kV ABB size (same code); export 3.3 -> 3.9
+    3.1 Array Cables 185mm2: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    3.2 Array Cables 240mm2: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    3.3 Array Cables 300mm2: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    3.4 Array Cables 400mm2: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    3.5 Array Cables 500mm2: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    3.6 Array Cables 630mm2: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    3.7 Array Cables 800mm2: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    3.8 Array Cables 1000mm2: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
+    3.9 Export Cables: "7035ae7a-6fb0-5972-967e-29c2c6ea0a13_57e5d14a-3624-46d9-bea2-2422222a9f13"
 
   # CHANGED 2026-12-15 (Kröhnert et al. 2025 materials): treatment codes kept from the old leaves of the
   # same material (special course: steel scrap recycling / inert landfill, aluminium landfill, waste

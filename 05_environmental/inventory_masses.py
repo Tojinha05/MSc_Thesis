@@ -17,7 +17,7 @@
 # in O&M included), Installation (ORBIT vessel days, transit included, x fuel rate), Operation
 # and Maintenance (WOMBAT: vessel fuel, turbine materials replaced and, ADDED 2026-12-14 (R13),
 # array cable sections replaced) and End of life (recovered mass x recycling / incineration /
-# landfill fractions, config.yaml > EOL_FACTORS; replaced parts included).
+# landfill fractions, config.yaml > EOL_RECIPES; replaced parts included).
 # Decommissioning (vessels): a mirror of the Installation (same fuel per ORBIT phase; decision
 # 2026-12-09). Transport is reserved for ground transport, not modelled yet: kept commented out ("DISABLED").
 #
@@ -65,9 +65,10 @@ _codes_path = os.path.join(_HERE, "inputs", "inventory_codes.yaml")
 with open(_codes_path, "r", encoding="utf-8") as _f:
     _codes = yaml.safe_load(_f)
 
-# End of life: fractions per factor id, and the factor id of each turbine material
-EOL_FACTORS                    = _cfg["EOL_FACTORS"]
-EOL_TURBINE_FACTORS            = _cfg["EOL_TURBINE_FACTORS"]
+# End of life: named recipes (fractions) and the recipe of each part
+# (CHANGED 2026-12-23, R25: were numeric factor ids, EOL_FACTORS / EOL_TURBINE_FACTORS)
+EOL_RECIPES                    = _cfg["EOL_RECIPES"]
+EOL_ASSIGNMENT                 = _cfg["EOL_ASSIGNMENT"]
 # (original module: INSTALLATION_ACTIVITIES = _cfg["INSTALLATION_ACTIVITIES"], [t/day, days] per
 #  activity; replaced by ORBIT vessel days per phase x fuel rate per phase)
 # Installation fuel: energy content and vessel time counted (the fuel rate per
@@ -88,6 +89,17 @@ SUBSTATION_MATERIAL_SHARES     = _cfg["SUBSTATION_MATERIAL_SHARES"]
 MATERIAL_DENSITY_KG_PER_M3     = _cfg.get("MATERIAL_DENSITY_KG_PER_M3") or {}
 ONS_TOTAL_MASS_T               = _cfg["ONS_TOTAL_MASS_T"]
 # Substation material of each Materials leaf "<code> <material>" (same names in inventory_codes.yaml)
+# CHANGED 2026-12-25 (L1, part 2): array cable leaves for every size of the 132 kV ABB (2010) cables
+# (any size ORBIT may pick; sizes not used have 0 kg). Leaf names without the voltage, so the 66 kV
+# ORBIT cables (185 / 630 mm2, thesis_layout > array_cables > method: orbit) use the same leaves.
+# Was until 2026-12-25: 3.1 Array Cables 185mm2 (66kV), 3.2 Array Cables 630mm2 (66kV), 3.3 Export Cables.
+ARRAY_CABLE_SIZES_MM2 = (185, 240, 300, 400, 500, 630, 800, 1000)
+ARRAY_CABLE_LEAF = {s: f"3.{i} Array Cables {s}mm2" for i, s in enumerate(ARRAY_CABLE_SIZES_MM2, 1)}
+EXPORT_CABLES_NO  = f"3.{len(ARRAY_CABLE_SIZES_MM2) + 1}"                  # 3.9
+EXPORT_CABLES_KEY = f"{EXPORT_CABLES_NO} Export Cables"
+# Array cable materials (Struthers et al. 2023, config.yaml fractions): leaf suffix -> fraction
+ARRAY_CABLE_MATERIALS = ("Copper", "Polyethylene", "Lead", "Steel", "Liquids/other")
+
 SUBSTATION_LEAVES = {"Low-alloyed steel": "1", "Copper": "2", "Aluminium": "3",
                      "Oil": "4", "Ceramics": "5", "Other": "6"}
 EXPORT_CABLE_FRACTIONS         = _cfg["EXPORT_CABLE_FRACTIONS"]
@@ -153,8 +165,38 @@ DECOMMISSIONING_LEAVES = {
     "OffshoreSubstationInstallation": "6. Offshore Substation Decommissioning",
 }
 
-# End of life treatments: leaf name suffix in inventory_codes.yaml -> EOL_FACTORS key
+# End of life treatments: leaf name suffix in inventory_codes.yaml -> EOL_RECIPES key
 EOL_TREATMENTS = {"Recycling": "recycled", "Incineration": "incineration", "Landfill": "landfill"}
+
+
+def _check_eol_config():
+    """
+    ADDED 2026-12-23 (R25): config.yaml end of life check (ValueError). Each recipe has
+    recovered in [0, 1] and recycled + incineration + landfill = 1 (or all blank), and
+    every name in EOL_ASSIGNMENT is a recipe.
+    """
+    errors = []
+    for name, r in EOL_RECIPES.items():
+        values = [r.get(k) for k in ("recovered", *EOL_TREATMENTS.values())]
+        if all(v is None for v in values):
+            continue                                       # blank recipe (to fill): no mass
+        if any(v is None for v in values):
+            errors.append(f"{name}: partly blank")
+        elif not 0 <= r["recovered"] <= 1:
+            errors.append(f"{name}: recovered {r['recovered']} not in [0, 1]")
+        elif abs(sum(r[k] for k in EOL_TREATMENTS.values()) - 1) > 1e-9:
+            errors.append(f"{name}: recycled + incineration + landfill = "
+                          f"{sum(r[k] for k in EOL_TREATMENTS.values()):g}, not 1")
+    a = EOL_ASSIGNMENT
+    used = [*a["turbine"]["by_material"].values(),
+            *(v for d in a["turbine"]["by_component"].values() for v in d.values()),
+            *a["substructure"].values(), a["cables"], *a["substations"].values()]
+    errors += [f"EOL_ASSIGNMENT uses '{u}', not in EOL_RECIPES" for u in sorted(set(used)) if u not in EOL_RECIPES]
+    if errors:
+        raise ValueError("config.yaml > End of life:\n  " + "\n  ".join(errors))
+
+
+_check_eol_config()
 
 
 def _check_upscaling_coverage(turbine_inventory_kg, used):
@@ -230,17 +272,15 @@ def build_inventory_masses(tech):
     SUBSTRUCTURE_SCOUR_ROCK_T       = tech["SUBSTRUCTURE_SCOUR_ROCK_T"]
     # Cables from ORBIT: array cable length (km, whole farm) and linear density (kg/m)
     # per size, export cable total mass (t)
-    ARRAY_CABLE_185MM2_LENGTH_KM    = tech["ARRAY_CABLE_185MM2_LENGTH_KM"]
-    ARRAY_CABLE_630MM2_LENGTH_KM    = tech["ARRAY_CABLE_630MM2_LENGTH_KM"]
-    CABLE_KGM_185MM2                = tech["CABLE_KGM_185MM2"]
-    CABLE_KGM_630MM2                = tech["CABLE_KGM_630MM2"]
+    # CHANGED 2026-12-25 (L1): every size of ARRAY_CABLE_SIZES_MM2 (0 if not in technical_output)
+    ARRAY_CABLE_LENGTH_KM = {s: tech.get(f"ARRAY_CABLE_{s}MM2_LENGTH_KM", 0.0) for s in ARRAY_CABLE_SIZES_MM2}
+    CABLE_KGM             = {s: tech.get(f"CABLE_KGM_{s}MM2", 0.0) for s in ARRAY_CABLE_SIZES_MM2}
     EXPORT_CABLE_MASS_T             = tech["EXPORT_CABLE_MASS_T"]
     # ADDED 2026-12-15: offshore substation(s), whole farm, t (ORBIT ElectricalDesign: topside + substructure)
     OSS_TOTAL_MASS_T                = tech["OSS_TOTAL_MASS_T"]
     # ADDED 2026-12-14 (R13): array cable km replaced in O&M (WOMBAT, one whole section per
     # replacement), whole farm, lifetime; 0 in technical outputs written before this addition
-    OM_REPLACED_ARRAY_CABLE_185MM2_KM = tech.get("OM_REPLACED_ARRAY_CABLE_185MM2_KM", 0.0)
-    OM_REPLACED_ARRAY_CABLE_630MM2_KM = tech.get("OM_REPLACED_ARRAY_CABLE_630MM2_KM", 0.0)
+    OM_REPLACED_ARRAY_CABLE_KM = {s: tech.get(f"OM_REPLACED_ARRAY_CABLE_{s}MM2_KM", 0.0) for s in ARRAY_CABLE_SIZES_MM2}
     # Installation: vessel days per ORBIT phase and vessel
     # {phase: {vessel: {operating, transit, mobilization, delay}}} and fuel rate per vessel and
     # time (t/day): {vessel: {file, operating, transit, mobilization, delay}} (changed 2026-12-14)
@@ -323,6 +363,20 @@ def build_inventory_masses(tech):
                        for c, mats in OM_REPLACED_MATERIALS_KG.items()}
     _om_used = set()
 
+    def _array_cable(i, size):
+        """
+        CHANGED 2026-12-25 (L1): Materials leaves of one array cable size (was written out for 185 and
+        630 mm2): length (km) x 1000 (m/km, written TON_TO_KG) x kg/m x material fraction (config.yaml).
+        """
+        fraction = {"Copper": CABLE_FRACTION_COPPER, "Polyethylene": CABLE_FRACTION_POLYETHYLENE,
+                    "Lead": CABLE_FRACTION_LEAD, "Steel": CABLE_FRACTION_STEEL,
+                    "Liquids/other": CABLE_FRACTION_LIQUIDS_OTHER}
+        kg = ARRAY_CABLE_LENGTH_KM[size] * TON_TO_KG * CABLE_KGM[size]
+        return {f"3.{i}.{k} {m}": {"per_turbine": (None, "kg"),
+                                   "full_farm":   (kg * fraction[m], "kg"),
+                                   "per_FU":      (kg * fraction[m] * FU_FACTOR, "kg")}
+                for k, m in enumerate(ARRAY_CABLE_MATERIALS, 1)}
+
     def _substation_leaf(total_t, share):
         """ADDED 2026-12-15: whole-farm substation material = substation mass (t) x share; no per_turbine (R6)."""
         kg = total_t * share * TON_TO_KG
@@ -356,7 +410,7 @@ def build_inventory_masses(tech):
             },
             # Scour protection rock around each monopile (ORBIT ScourProtectionDesign). Its
             # placement is in Installation (2. Scour Protection Installation, vessel fuel) and its
-            # removal in Decommissioning (mirror); End of life: ADDED 2026-12-14 (R10), factor 14
+            # removal in Decommissioning (mirror); End of life: ADDED 2026-12-14 (R10), recipe scour_rock
             # and codes to fill; cost in the ORBIT balance of plant (06_economic).
             "2.3 Scour protection": {
                 "2.3.1 Scour protection Rock": {
@@ -368,90 +422,37 @@ def build_inventory_masses(tech):
         },
         # Cables from ORBIT (technical_output <- 03_intermediate_results/export_from_orbit.yaml):
         # array cables: length (km) x linear density (kg/m) x material fraction (config.yaml);
-        # km x 1000 (m/km, written TON_TO_KG) x kg/m = kg. Only the sizes ORBIT uses have a leaf.
+        # km x 1000 (m/km, written TON_TO_KG) x kg/m = kg. One leaf per ABB size (0 kg if not used).
         # Export cables: total mass (t) x material fraction (config.yaml > EXPORT_CABLE_FRACTIONS).
         # LIMITATION (R18, 2026-12-14): ORBIT's export cable length includes the onshore section landfall ->
         # onshore substation (landfall > interconnection_distance, 1.8 km per cable since 2026-12-22, was 3);
         # it is counted here as subsea cable (armour, lead sheath), although a land cable is lighter
         # (2 cables x 1.8 km x 104 t/km ~ 375 t; user decision 2026-12-22: keep it as sea cable).
         "3. Electrical Infrastructure": {
-            "3.1 Array Cables 185mm2 (66kV)": {
-                "3.1.1 Copper": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_COPPER, "kg"),
-                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_COPPER * FU_FACTOR, "kg"),
-                },
-                "3.1.2 Polyethylene": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_POLYETHYLENE, "kg"),
-                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
-                },
-                "3.1.3 Lead": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_LEAD, "kg"),
-                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_LEAD * FU_FACTOR, "kg"),
-                },
-                "3.1.4 Steel": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_STEEL, "kg"),
-                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_STEEL * FU_FACTOR, "kg"),
-                },
-                "3.1.5 Liquids/other": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_LIQUIDS_OTHER, "kg"),
-                    "per_FU":      (ARRAY_CABLE_185MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_185MM2 * CABLE_FRACTION_LIQUIDS_OTHER * FU_FACTOR, "kg"),
-                },
-            },
-            "3.2 Array Cables 630mm2 (66kV)": {
-                "3.2.1 Copper": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_COPPER, "kg"),
-                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_COPPER * FU_FACTOR, "kg"),
-                },
-                "3.2.2 Polyethylene": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_POLYETHYLENE, "kg"),
-                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_POLYETHYLENE * FU_FACTOR, "kg"),
-                },
-                "3.2.3 Lead": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LEAD, "kg"),
-                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LEAD * FU_FACTOR, "kg"),
-                },
-                "3.2.4 Steel": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_STEEL, "kg"),
-                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_STEEL * FU_FACTOR, "kg"),
-                },
-                "3.2.5 Liquids/other": {
-                    "per_turbine": (None, "kg"),
-                    "full_farm":   (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LIQUIDS_OTHER, "kg"),
-                    "per_FU":      (ARRAY_CABLE_630MM2_LENGTH_KM * TON_TO_KG * CABLE_KGM_630MM2 * CABLE_FRACTION_LIQUIDS_OTHER * FU_FACTOR, "kg"),
-                },
-            },
-            "3.3 Export Cables": {
-                "3.3.1 Copper": {
+            **{ARRAY_CABLE_LEAF[s]: _array_cable(i, s) for i, s in enumerate(ARRAY_CABLE_SIZES_MM2, 1)},
+            EXPORT_CABLES_KEY: {
+                f"{EXPORT_CABLES_NO}.1 Copper": {
                     "per_turbine": (None, "kg"),
                     "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Copper"], "kg"),
                     "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Copper"] * FU_FACTOR, "kg"),
                 },
-                "3.3.2 Lead": {
+                f"{EXPORT_CABLES_NO}.2 Lead": {
                     "per_turbine": (None, "kg"),
                     "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Lead"], "kg"),
                     "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Lead"] * FU_FACTOR, "kg"),
                 },
-                "3.3.3 Steel": {
+                f"{EXPORT_CABLES_NO}.3 Steel": {
                     "per_turbine": (None, "kg"),
                     "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Steel"], "kg"),
                     "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Steel"] * FU_FACTOR, "kg"),
                 },
-                "3.3.4 Polyethylene": {   # PP/PE
+                f"{EXPORT_CABLES_NO}.4 Polyethylene": {   # PP/PE
                     "per_turbine": (None, "kg"),
                     "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Polyethylene"], "kg"),
                     "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Polyethylene"] * FU_FACTOR, "kg"),
                 },
                 # ADDED 2026-12-14 (export cable mix, user's Table B: Kröhnert et al. 2025)
-                "3.3.5 Bitumen": {
+                f"{EXPORT_CABLES_NO}.5 Bitumen": {
                     "per_turbine": (None, "kg"),
                     "full_farm":   (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Bitumen"], "kg"),
                     "per_FU":      (EXPORT_CABLE_MASS_T * TON_TO_KG * EXPORT_CABLE_FRACTIONS["Bitumen"] * FU_FACTOR, "kg"),
@@ -515,8 +516,8 @@ def build_inventory_masses(tech):
     # ADDED 2026-12-14 (R13, decision a): array cables replaced in O&M (WOMBAT), whole farm: the
     # Materials leaves of each array cable size x replaced km / installed km (same kg/m and
     # material fractions); same leaf names and codes as Materials (inventory_codes.yaml alias)
-    _OM_ARRAY_KM = {"3.1 Array Cables 185mm2 (66kV)": (OM_REPLACED_ARRAY_CABLE_185MM2_KM, ARRAY_CABLE_185MM2_LENGTH_KM),
-                    "3.2 Array Cables 630mm2 (66kV)": (OM_REPLACED_ARRAY_CABLE_630MM2_KM, ARRAY_CABLE_630MM2_LENGTH_KM)}
+    _OM_ARRAY_KM = {ARRAY_CABLE_LEAF[s]: (OM_REPLACED_ARRAY_CABLE_KM[s], ARRAY_CABLE_LENGTH_KM[s])
+                    for s in ARRAY_CABLE_SIZES_MM2}
     for _name, (_km, _installed) in _OM_ARRAY_KM.items():
         if _km > 0 and _installed <= 0:
             raise ValueError(f"O&M replaced {_km:.1f} km of '{_name}' but ORBIT installed none")
@@ -579,7 +580,7 @@ def build_inventory_masses(tech):
     # # Cable transport masses (kg): every material leaf of the array cables / export cables
     # _TRANSPORT_ARRAY_KG = sum(_ff(leaf) for name, cable in _EI.items() if "Array Cables" in name
     #                           for leaf in cable.values())
-    # _TRANSPORT_EXPORT_KG = sum(_ff(leaf) for leaf in _EI["3.3 Export Cables"].values())
+    # _TRANSPORT_EXPORT_KG = sum(_ff(leaf) for leaf in _EI[EXPORT_CABLES_KEY].values())
 
     # _TRANSPORT_OSS_KG = (
     #     _ff(_OSS["4.1 Steel"])                                                                +
@@ -630,7 +631,7 @@ def build_inventory_masses(tech):
 
     def _export(material):
         """kg, whole farm, export cables."""
-        return _farm_kg(_EI["3.3 Export Cables"], material)
+        return _farm_kg(_EI[EXPORT_CABLES_KEY], material)
 
     def _manuf(turbine_materials, other_kg):
         """
@@ -700,7 +701,8 @@ def build_inventory_masses(tech):
     # =========================================================================
     # Preliminary calculations - End of Life
     # =========================================================================
-    # Mass x recovered x fraction of the treatment (config.yaml > EOL_FACTORS).
+    # Mass x recovered x fraction of the treatment (config.yaml > EOL_RECIPES; recipe of
+    # each part in EOL_ASSIGNMENT).
 
     # Flat lookup: Materials leaf name -> entry; cables: one entry per cable (all its materials)
     _MAT_FLAT = _leaves(_MAT)
@@ -709,39 +711,48 @@ def build_inventory_masses(tech):
                                  # ADDED 2026-12-14 (R13): + array cable replaced in O&M
                                  + sum(_ff(e) for e in _OM_CABLES.get(_name, {}).values()))
 
-    def _eol(material_key, factor_id, scenario, n_interventions=0):
+    def _eol(material_key, recipe, scenario, n_interventions=0):
         """EOL mass per foundation: (full_farm mass / N_TURBINES) x (1 + n_interventions/N_TURBINES) x recovered x scenario fraction."""
         pt_mass = _ff(_MAT_FLAT[material_key]) / N_TURBINES
-        return pt_mass * (1 + n_interventions / N_TURBINES) * EOL_FACTORS[factor_id]["recovered"] * EOL_FACTORS[factor_id][scenario]
+        return pt_mass * (1 + n_interventions / N_TURBINES) * EOL_RECIPES[recipe]["recovered"] * EOL_RECIPES[recipe][scenario]
 
-    def _eol_ff(material_key, factor_id, scenario):
+    def _eol_ff(material_key, recipe, scenario):
         """Full-farm EOL mass: full_farm_mass x recovered x scenario fraction."""
-        return _ff(_MAT_FLAT[material_key]) * EOL_FACTORS[factor_id]["recovered"] * EOL_FACTORS[factor_id][scenario]
+        return _ff(_MAT_FLAT[material_key]) * EOL_RECIPES[recipe]["recovered"] * EOL_RECIPES[recipe][scenario]
 
-    def _eol_farm(material_key, factor_id, scenario):
+    def _eol_farm(material_key, recipe, scenario):
         """End of life leaf for a whole-farm material."""
-        return _farm(_eol_ff(material_key, factor_id, scenario))
+        return _farm(_eol_ff(material_key, recipe, scenario))
+
+    def _eol_sub(material, n, scenario):
+        """End of life leaf of a substation material (recipe: EOL_ASSIGNMENT > substations)."""
+        return _eol_farm(f"{n}.{_SUB_INDEX[material]} {material}", EOL_ASSIGNMENT["substations"][material], scenario)
+
+    _SUB_INDEX = {"Low-alloyed steel": 1, "Copper": 2, "Aluminium": 3, "Oil": 4, "Ceramics": 5, "Other": 6}
 
     _NO_MASS = {"per_turbine": (None, "kg"), "full_farm": (None, "kg"), "per_FU": (None, "kg")}
 
-    def _eol_rock(scenario):
+    def _eol_bop(material_key, scenario):
         """
-        ADDED 2026-12-14 (R10): End of life leaf of the scour protection rock (factor 14,
-        config.yaml). No mass while the factor values are blank (to be filled by the user).
+        End of life leaf of a substructure part (recipe: EOL_ASSIGNMENT > substructure).
+        No mass while the recipe values are blank (ADDED 2026-12-14 (R10), scour rock: to be
+        filled by the user).
         """
-        f = EOL_FACTORS[14]
+        recipe = EOL_ASSIGNMENT["substructure"][material_key]
+        f = EOL_RECIPES[recipe]
         if f["recovered"] is None or f[scenario] is None:
             return _NO_MASS
-        return _bop(_eol("2.3.1 Scour protection Rock", 14, scenario))
+        return _bop(_eol(material_key, recipe, scenario))
 
     def _bop(kg):
         """End of life leaf for a balance-of-plant mass given per foundation: no per_turbine value (R6)."""
         return _farm(kg * N_TURBINES)
 
-    def _eol_turbine_factor(lca_component, material):
-        """EOL factor id of a turbine material (config.yaml > EOL_TURBINE_FACTORS)."""
-        by_component = EOL_TURBINE_FACTORS["by_component"].get(lca_component, {})
-        return by_component.get(material, EOL_TURBINE_FACTORS["by_material"][material])
+    def _eol_turbine_recipe(lca_component, material):
+        """EOL recipe of a turbine material (config.yaml > EOL_ASSIGNMENT > turbine)."""
+        turbine = EOL_ASSIGNMENT["turbine"]
+        by_component = turbine["by_component"].get(lca_component, {})
+        return by_component.get(material, turbine["by_material"][material])
 
     def _eol_turbine_kg(lca_component, base):
         """kg per turbine of a Materials leaf: upscaled turbine + O&M replacements."""
@@ -764,7 +775,7 @@ def build_inventory_masses(tech):
                     if treatment not in EOL_TREATMENTS or base not in _T.get(lca_component, {}):
                         raise ValueError(f"inventory_codes.yaml > End of life: leaf '{leaf}' is not "
                                          "'<Materials leaf> Recycling|Incineration|Landfill'")
-                    f = EOL_FACTORS[_eol_turbine_factor(lca_component, leaf_material(lca_component, base) or "rest")]
+                    f = EOL_RECIPES[_eol_turbine_recipe(lca_component, leaf_material(lca_component, base) or "rest")]
                     kg = _eol_turbine_kg(lca_component, base) * f["recovered"] * f[EOL_TREATMENTS[treatment]]
                     tree[group][lca_component][leaf] = _scopes(kg)
                     covered.add((lca_component, base, treatment))
@@ -773,7 +784,7 @@ def build_inventory_masses(tech):
             for base in leaves:
                 if _eol_turbine_kg(lca_component, base) <= 0:
                     continue
-                f = EOL_FACTORS[_eol_turbine_factor(lca_component, leaf_material(lca_component, base) or "rest")]
+                f = EOL_RECIPES[_eol_turbine_recipe(lca_component, leaf_material(lca_component, base) or "rest")]
                 missing += [f"{lca_component} > {base} {t}" for t, key in EOL_TREATMENTS.items()
                             if f[key] > 0 and (lca_component, base, t) not in covered]
         if missing:
@@ -946,42 +957,41 @@ def build_inventory_masses(tech):
         # },
 
         # =========================================================================
-        # END OF LIFE — recovered mass x treatment fraction (config.yaml > EOL_FACTORS).
+        # END OF LIFE — recovered mass x treatment fraction (config.yaml > EOL_RECIPES;
+        # recipe of each part in EOL_ASSIGNMENT).
         # Leaves added in the thesis have a null code in inventory_codes.yaml.
         # =========================================================================
         "End of life": {
             "1. Wind Turbine": _eol_turbine_leaves(),
             # Substructure: balance of plant, no per_turbine value (R6)
             "2. Substructure": {
-                # Factor 11 (80 % left in the seabed) as in the special course; factor 9 is 'Monopile (32 %)'
                 "2.1 Monopile": {
-                    "2.1.1 Monopile Steel Recycling":            _bop(_eol("2.1.1 Monopile Steel",            11, "recycled")),
-                    "2.1.1 Monopile Steel Landfill":             _bop(_eol("2.1.1 Monopile Steel",            11, "landfill")),
+                    "2.1.1 Monopile Steel Recycling":            _eol_bop("2.1.1 Monopile Steel",            "recycled"),
+                    "2.1.1 Monopile Steel Landfill":             _eol_bop("2.1.1 Monopile Steel",            "landfill"),
                 },
                 "2.2 Transitioning piece": {
-                    "2.2.1 Transitioning piece Steel Recycling": _bop(_eol("2.2.1 Transitioning piece Steel", 1, "recycled")),
-                    "2.2.1 Transitioning piece Steel Landfill":  _bop(_eol("2.2.1 Transitioning piece Steel", 1, "landfill")),
+                    "2.2.1 Transitioning piece Steel Recycling": _eol_bop("2.2.1 Transitioning piece Steel", "recycled"),
+                    "2.2.1 Transitioning piece Steel Landfill":  _eol_bop("2.2.1 Transitioning piece Steel", "landfill"),
                 },
-                # ADDED 2026-12-14 (R10): scour protection rock, factor 14 and codes to fill
+                # ADDED 2026-12-14 (R10): scour protection rock, recipe values and codes to fill
                 "2.3 Scour protection": {
-                    "2.3.1 Scour protection Rock Recycling":     _eol_rock("recycled"),
-                    "2.3.1 Scour protection Rock Landfill":      _eol_rock("landfill"),
+                    "2.3.1 Scour protection Rock Recycling":     _eol_bop("2.3.1 Scour protection Rock",     "recycled"),
+                    "2.3.1 Scour protection Rock Landfill":      _eol_bop("2.3.1 Scour protection Rock",     "landfill"),
                 },
             },
-            # Cables (ORBIT sizes): whole cable, factor 8; array cables + the sections replaced in O&M (R13)
-            "3. Electrical Infrastructure": {name: _eol_farm(name, 8, "recycled") for name in _EI},
-            # CHANGED 2026-12-15 (Kröhnert et al. 2025 materials): same factors as the old leaves of the same
-            # material (metals 3, oil 5, ceramics 13, other materials 7)
+            # Cables (ORBIT sizes): whole cable; array cables + the sections replaced in O&M (R13)
+            "3. Electrical Infrastructure": {name: _eol_farm(name, EOL_ASSIGNMENT["cables"], "recycled") for name in _EI},
+            # CHANGED 2026-12-15 (Kröhnert et al. 2025 materials): same recipes as the old leaves of the same material
             **{f"{n}. {name} Substation": {
-                f"{n}.1 {name} Substation Low-alloyed Steel Recycling": _eol_farm(f"{n}.1 Low-alloyed steel", 3, "recycled"),
-                f"{n}.1 {name} Substation Low-alloyed Steel Landfill":  _eol_farm(f"{n}.1 Low-alloyed steel", 3, "landfill"),
-                f"{n}.2 {name} Substation Copper Recycling":            _eol_farm(f"{n}.2 Copper", 3, "recycled"),
-                f"{n}.2 {name} Substation Copper Landfill":             _eol_farm(f"{n}.2 Copper", 3, "landfill"),
-                f"{n}.3 {name} Substation Aluminium Recycling":         _eol_farm(f"{n}.3 Aluminium", 3, "recycled"),
-                f"{n}.3 {name} Substation Aluminium Landfill":          _eol_farm(f"{n}.3 Aluminium", 3, "landfill"),
-                f"{n}.4 {name} Substation Oil Incineration":            _eol_farm(f"{n}.4 Oil", 5, "incineration"),
-                f"{n}.5 {name} Substation Ceramics Landfill":           _eol_farm(f"{n}.5 Ceramics", 13, "landfill"),
-                f"{n}.6 {name} Substation Other Landfill":              _eol_farm(f"{n}.6 Other", 7, "landfill"),
+                f"{n}.1 {name} Substation Low-alloyed Steel Recycling": _eol_sub("Low-alloyed steel", n, "recycled"),
+                f"{n}.1 {name} Substation Low-alloyed Steel Landfill":  _eol_sub("Low-alloyed steel", n, "landfill"),
+                f"{n}.2 {name} Substation Copper Recycling":            _eol_sub("Copper", n, "recycled"),
+                f"{n}.2 {name} Substation Copper Landfill":             _eol_sub("Copper", n, "landfill"),
+                f"{n}.3 {name} Substation Aluminium Recycling":         _eol_sub("Aluminium", n, "recycled"),
+                f"{n}.3 {name} Substation Aluminium Landfill":          _eol_sub("Aluminium", n, "landfill"),
+                f"{n}.4 {name} Substation Oil Incineration":            _eol_sub("Oil", n, "incineration"),
+                f"{n}.5 {name} Substation Ceramics Landfill":           _eol_sub("Ceramics", n, "landfill"),
+                f"{n}.6 {name} Substation Other Landfill":              _eol_sub("Other", n, "landfill"),
             } for n, name in ((4, "Offshore"), (5, "Onshore"))},
         },
     }

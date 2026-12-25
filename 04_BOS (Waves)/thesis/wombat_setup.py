@@ -8,7 +8,8 @@
 #    turbine, layout, power curve, hub-height weather; WOMBAT default data
 #    (placeholders) for failures, vessels, port and fixed costs
 #    (subassemblies in remove_subassemblies dropped); ADDED 2026-12-14: heavy lift vessel day
-#    rate and weather limits = ORBIT WTIV of the size (match_hlv_to_wtiv, generated copy only)
+#    rate and weather limits = ORBIT WTIV of the size (match_hlv_to_wtiv, generated copy only;
+#    wind limits converted from 10 m to hub height, R16)
 # 3. seed_results() / summarize_seeds(): results of the WOMBAT runs inside WAVES (one per seed)
 # 4. Means -> 03_intermediate_results/export_from_wombat.yaml, with the number of
 #    replacements per Carroll group and their material rule (replacement_material, W1 2026-12-21);
@@ -123,7 +124,8 @@ def weather_df(raw, column, hub_height_m, shear):
 def wombat_layout(P_MW, export_length_km, turbine_file, cable_prefix=""):
     """
     ORBIT layout (orbit_layout_<P>MW.csv, km) -> WOMBAT layout
-    (layout_coords: distance, coordinates in m, cable lengths in km).
+    (layout_coords: distance, coordinates in m, cable lengths in km). Since 2026-12-25 (L1) the
+    ORBIT layout is the thesis layout and its strings (custom layout) unless thesis_layout > method: orbit.
     cable_prefix: added to the array cable file names (WAVES: avoids a clash with
     the ORBIT cable files of the same name in a shared library).
     """
@@ -131,8 +133,12 @@ def wombat_layout(P_MW, export_length_km, turbine_file, cable_prefix=""):
     if not os.path.isfile(path):
         raise FileNotFoundError(f"{path} not found: orbit_setup.run_design + save_layout first (run_waves.py)")
     orbit = pd.read_csv(path)
+    # CHANGED 2026-12-25 (L1): substation position from the layout file (thesis layout: its real
+    # position; ORBIT grid: (0, 0) as before). WOMBAT uses the cable lengths, not the coordinates.
+    oss = orbit[~orbit["id"].str.startswith("t")].iloc[0]
     rows = [{"id": SUBSTATION_ID, "substation_id": SUBSTATION_ID, "name": "offshore substation",
-             "type": "substation", "longitude": 0.0, "latitude": 0.0, "string": "", "order": "",
+             "type": "substation", "longitude": float(oss["longitude"]) * M_PER_KM,
+             "latitude": float(oss["latitude"]) * M_PER_KM, "string": "", "order": "",
              "distance": export_length_km, "subassembly": SUBSTATION_FILE, "upstream_cable": EXPORT_CABLE_FILE}]
     for _, r in orbit[orbit["id"].str.startswith("t")].iterrows():
         rows.append({"id": f"T{int(r['id'][1:]) + 1:02d}", "substation_id": SUBSTATION_ID, "name": r["name"],
@@ -333,6 +339,12 @@ def clear_files(folder, retries=5):
 
 # ADDED 2026-12-14 (vessel update, Q10): WOMBAT heavy lift vessel key <- ORBIT WTIV (group, key).
 # ORBIT has one wave limit for every task, so both WOMBAT wave limits take it.
+# CHANGED 2026-12-25 (R16): ORBIT checks the wind limits against the wind at 10 m (ORBIT
+# Environment, ws_default_height = 10 m); WOMBAT checks them against its hub-height wind. The wind
+# limits are therefore converted to hub height with the power law of the site (same shear
+# exponent as the WOMBAT weather): limit_hub = limit_10m x (hub height / 10 m) ^ shear.
+ORBIT_WIND_LIMIT_HEIGHT_M = 10.0
+HLV_WIND_LIMITS = ("max_windspeed_transport", "max_windspeed_repair")
 HLV_FROM_ORBIT_WTIV = {
     "equipment_rate":           ("vessel_specs", "day_rate"),
     "max_windspeed_transport":  ("transport_specs", "max_windspeed"),
@@ -342,7 +354,7 @@ HLV_FROM_ORBIT_WTIV = {
 }
 
 
-def match_hlv_to_wtiv(lib, hlv_file, wtiv):
+def match_hlv_to_wtiv(lib, hlv_file, wtiv, hub_height_m, shear):
     """
     ADDED 2026-12-14. The WOMBAT heavy lift vessel of the generated library (lib/vessels/) gets
     the day rate and weather limits of the ORBIT WTIV of this size (wombat_parameters.yaml >
@@ -352,6 +364,8 @@ def match_hlv_to_wtiv(lib, hlv_file, wtiv):
         lib (str): generated WAVES library of one size
         hlv_file (str | None): WOMBAT vessel file (e.g. vessels/hlv.yaml); None: no change
         wtiv (dict | None): {"file": ORBIT vessel file name, "specs": ORBIT vessel specs}
+        hub_height_m (float): hub height of the WOMBAT weather (m)
+        shear (float): power-law shear exponent of the WOMBAT weather (-)
     """
     if not hlv_file:
         return
@@ -366,6 +380,8 @@ def match_hlv_to_wtiv(lib, hlv_file, wtiv):
         if value is None:
             raise ValueError(f"ORBIT vessel {wtiv['file']} has no {group} > {spec} for WOMBAT {key}")
         hlv[key] = float(value)
+        if key in HLV_WIND_LIMITS:          # ADDED 2026-12-25 (R16): 10 m -> hub height
+            hlv[key] = round(hlv[key] * (hub_height_m / ORBIT_WIND_LIMIT_HEIGHT_M) ** shear, 2)
     # (no note key in the file: WOMBAT may reject unknown vessel keys; documented in wombat_parameters.yaml)
     _dump_yaml(hlv, path)
 
@@ -437,7 +453,7 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
         service_equipment.append([os.path.basename(file), number] if number > 1 else os.path.basename(file))
     for file in params.get("port_vessels", []):
         shutil.copy(os.path.join(base, file), os.path.join(lib, "vessels", os.path.basename(file)))
-    match_hlv_to_wtiv(lib, params.get("hlv_matches_orbit_wtiv"), orbit.get("wtiv"))
+    match_hlv_to_wtiv(lib, params.get("hlv_matches_orbit_wtiv"), orbit.get("wtiv"), size["hub_height_m"], shear)
     port = _load_yaml(os.path.join(base, params["port"]))
     port_file = f"port_{port_km:g}km.yaml"
     port.update({"name": port_file[:-5], "site_distance": port_km,

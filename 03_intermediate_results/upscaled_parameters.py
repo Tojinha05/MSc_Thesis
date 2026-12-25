@@ -45,7 +45,8 @@ WOMBAT_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from
 WAVES_EXPORT_FILE = os.path.join(_ROOT, "03_intermediate_results", "export_from_waves.yaml")
 
 # Array cable sizes (mm2) with a leaf in 05_environmental (inventory_masses.py / inventory_codes.yaml)
-ARRAY_CABLE_SIZES_MM2 = (185, 630)
+# CHANGED 2026-12-25 (L1): the 8 sizes of the 132 kV ABB (2010) cables (was 185, 630: ORBIT 66 kV)
+ARRAY_CABLE_SIZES_MM2 = (185, 240, 300, 400, 500, 630, 800, 1000)
 
 # ORBIT installation phases, in order
 INSTALLATION_PHASES = ("MonopileInstallation", "ScourProtectionInstallation", "TurbineInstallation",

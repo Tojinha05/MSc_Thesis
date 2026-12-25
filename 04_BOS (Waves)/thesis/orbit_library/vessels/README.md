@@ -25,10 +25,15 @@ Energy 298:117189 (25 % day-rate premium, Sec. 2.5.3; mobilization, Table 6).
 - **Which vessel per size:** `orbit_parameters.yaml > thesis_vessels_by_size` (15 MW Brave Tern,
   22 MW Wind Ally); other sizes use the ORBIT keys of that file.
 - **Same WTIV for monopiles and turbines** (both vessels have monopile equipment).
-- **Kept as in the table:** Wind Ally wave limit 3.0 m and transit wind limit 20 m/s are ORBIT
-  defaults (no published value) — more lenient than Brave Tern's 1.8 m / 14 m/s, so part of the
-  lower 22 MW weather delays comes from this; Brave Tern crane wind limit 15 m/s is the ORBIT
-  default; Wind Ally's 20 m/s is a 1-minute mean compared with hourly ERA5 wind.
+- **Wave limits kept as in the table:** Wind Ally 3.0 m is the ORBIT default (no published
+  value), more lenient than Brave Tern's 1.8 m, so part of the lower 22 MW weather delays comes
+  from this.
+- **Wind limits (CHANGED 2026-12-25, R16):** ORBIT defaults for both vessels, 15 m/s for lifts and
+  20 m/s for transit, at 10 m. The sources gave wind limits (Brave Tern 14 m/s transit, Wind Ally
+  20 m/s crane, 1-minute mean) but not the height at which they apply, so they were not detailed
+  enough for the model; as a precaution the ORBIT defaults are used. ORBIT checks them against the
+  10 m wind; WOMBAT converts them to hub height with the site power law
+  (`wombat_setup.match_hlv_to_wtiv`).
 - **Wind Ally transit speed** 10 kn (18.52 km/h), the speed of the fuel figure it is scaled from
   (maximum design speed 11 kn).
 - **Fuel** (not in these files): `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`,

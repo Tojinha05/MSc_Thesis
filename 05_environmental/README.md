@@ -17,7 +17,7 @@ installation and decommissioning fuel and end of life; no substructure, cables, 
 | **Materials** | Turbine | upscaling (`COMPONENT_MATERIALS_KG`) |
 | | Substructure (monopile, transition piece) | ORBIT |
 | | Array cables (185 and 630 mm², 66 kV), export cables | ORBIT length / mass × material fractions (`config.yaml`) |
-| | Offshore and onshore substation | Kröhnert et al. (2025), 740 MW = the thesis farm, Table 18 material shares (`config.yaml > SUBSTATION_MATERIAL_SHARES`): offshore × ORBIT `ElectricalDesign` mass (topside + substructure), onshore × 703 t (literature; electrical equipment only, SF6-free). Not upscaled. Other: no code yet (CHANGED 2026-12-15) |
+| | Offshore and onshore substation | Kröhnert et al. (2025), 740 MW (thesis farm 750 MW since 2026-12-25; onshore mass not scaled), Table 18 material shares (`config.yaml > SUBSTATION_MATERIAL_SHARES`): offshore × ORBIT `ElectricalDesign` mass (topside + substructure), onshore × 703 t (literature; electrical equipment only, SF6-free). Not upscaled. Other: no code yet (CHANGED 2026-12-15) |
 | **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days (operating, transit port ↔ site, delay; mobilization = a cost, no fuel since 2026-12-14) × fuel rate of that time (`01_inputs/other_inputs.yaml`: per vessel file; Brave Tern / Wind Ally per activity since 2026-12-14, the rest placeholders) × 42.7 MJ/kg |
 | **Operation and Maintenance** | Vessel fuel per WOMBAT vessel type; material replacements | WOMBAT vessel hours × fuel rate; turbine parts replaced (WOMBAT replacements × `replacement_mapping`); array cable sections replaced (ADDED 2026-12-14, R13: one whole section per WOMBAT "array cable replacement", same kg/m and materials as installed; also counted in Manufacturing and End of life) |
 
@@ -197,4 +197,4 @@ matching the exact method / category / indicator / unit strings in the ecoinvent
 - Substation UIDs blank (2026-12-15, Kröhnert et al. 2025 materials): Other (Materials 4.6 / 5.6) and
   Other Landfill (End of life 4.6 / 5.6). Oil (lubricating oil) and Ceramics (ceramic tile) filled 2026-12-15.
 - Scour protection rock: End of life leaves added 2026-12-14 (R10) with blank codes and a blank
-  factor (`config.yaml > EOL_FACTORS > 14`): fill both for the rock to have an end of life impact.
+  recipe (`config.yaml > EOL_RECIPES > scour_rock`): fill both for the rock to have an end of life impact.
