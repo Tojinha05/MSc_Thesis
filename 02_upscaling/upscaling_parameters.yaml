@@ -4,7 +4,10 @@
 
 
 # Turbines to upscale from the 15 MW baseline (MW). The 15 MW baseline is always included.
-UPSCALE_TO_MW: [22]
+# CHANGED 2026-12-27 (user): six sizes 15, 18, 20, 22, 25, 30 MW (was 15 + 22). Results of all sizes:
+# 07_run_model/plot_results.py and plot_layout.py (08_outputs/). Vessel per size:
+# 04_BOS (Waves)/thesis/orbit_parameters.yaml > thesis_vessels_by_size
+UPSCALE_TO_MW: [18, 20, 22, 25, 30]
 
 # upscaled: sizes and masses from the rules and laws below (the thesis approach)
 # reference: the real turbine of the same power (01_inputs/real_turbine_22MW.yaml)

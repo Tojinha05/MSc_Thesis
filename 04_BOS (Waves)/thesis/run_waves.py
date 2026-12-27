@@ -339,7 +339,7 @@ def main():
                                        orbit_settings["layout"], raw_weather, period)
         if layout_info:
             print(f"     Layout ({layout_info['spacing']}): {layout_info['n_turbines']} turbines = "
-                  f"{layout_info['square']} + {layout_info['extra_columns']} extra column(s) "
+                  f"{layout_info['square']} + {layout_info['extra']} extra ({layout_info['extra_turbines']}) "
                   f"({layout_info['depth_along_wind']} deep, {layout_info['width_across_wind']} wide), spacing "
                   f"{layout_info['spacing_km']:.3f} km ({layout_info['spacing_D']:.2f} D), dominant wind from "
                   f"{layout_info['wind_from_deg']:.1f} deg ({layout_info['wind_sector_share']:.1%} of hours)")
@@ -348,6 +348,10 @@ def main():
                       f"cable crossings: {len(layout_info['crossings'])}")
                 for c in layout_info["crossings"]:
                     print(f"[WARNING] cable crossing: {c}")
+                # ADDED 2026-12-27 (L1 item 11): printed here, ORBIT's set-up below runs without output
+                if orbit_settings["layout"]["array_cables"]["lundberg_cost"].get("eur_2003_to_eur_2025") is None:
+                    print("[WARNING] orbit_parameters.yaml > thesis_layout > array_cables > lundberg_cost > "
+                          "eur_2003_to_eur_2025 is empty (TO FILL): array cable cost kept in 2003 prices")
         with contextlib.redirect_stdout(io.StringIO()):
             orbit_cfg = ro.build_config(thesis, layout, layout_info)
         # CHANGED 2026-12-22: installation dates in the representative year (2020, from 1 June; ORBIT

@@ -305,10 +305,11 @@ def thesis_array_cables(config, settings, layout, layout_info):
     layout and its strings (layout_setup.py) and the thesis array cables (thesis_layout >
     array_cables > cables, passed as their contents). ORBIT computes each section length (distance
     + 2 x water depth, no touchdown up to 60 m depth) and picks each section's cable (the smallest
-    that carries the turbines behind it). Cost per km: Lundberg (2003), 2003 prices; DECISION
-    2026-12-25 (C2, option b): not converted to the model's currency year. ORBIT costs are taken as
-    2024 USD and 06_economic multiplies them by usd_2024_to_eur_2025, so the cost passed to ORBIT is
-    the Lundberg value / usd_2024_to_eur_2025: the EUR cost in the results is the 2003 value itself.
+    that carries the turbines behind it). Cost per km: Lundberg (2003), 2003 prices x
+    lundberg_cost > eur_2003_to_eur_2025 (CHANGED 2026-12-27, L1 item 11; was C2 option b, 2003
+    value kept; while the factor is empty the 2003 value is used and a warning printed). ORBIT costs
+    are taken as 2024 USD and 06_economic multiplies them by usd_2024_to_eur_2025, so the cost passed
+    to ORBIT is the EUR 2025 value / usd_2024_to_eur_2025: the EUR cost in the results is EUR 2025.
     The grid settings are replaced: ORBIT gets turbine_distance = the thesis spacing (km; used by its
     cable code and by the scour protection vessel transit) and turbine_spacing = the same spacing in
     rotor diameters (ScourProtectionInstallation requires the key, although turbine_distance overrides
@@ -316,10 +317,14 @@ def thesis_array_cables(config, settings, layout, layout_info):
     """
     ac = settings["layout"]["array_cables"]
     usd_to_eur = float(_load_yaml(UNIT_COSTS_FILE)["usd_2024_to_eur_2025"])
+    to_2025 = ac["lundberg_cost"].get("eur_2003_to_eur_2025")
+    if to_2025 is None:                     # empty (TO FILL): 2003 value kept, run_waves.py prints the warning
+        to_2025 = 1.0
     cables = {}
     for name in ac["cables"]:
         specs = load_cable(name)
-        specs["cost_per_km"] = ls.lundberg_cost_per_km(specs["current_capacity"], ac["lundberg_cost"]) / usd_to_eur
+        specs["cost_per_km"] = (ls.lundberg_cost_per_km(specs["current_capacity"], ac["lundberg_cost"])
+                                * float(to_2025) / usd_to_eur)
         cables[name] = specs
     location = layout.drop(columns=["cable_type", "euclidean_distance"])     # ORBIT's columns only
     location["cable_length"] = location["cable_length"].replace("", 0.0)    # 0 = ORBIT computes it

@@ -8,29 +8,67 @@
 #   - farm area (thesis_layout > farm_area_km2) and N = round(farm / P) turbines
 #     (01_inputs/other_inputs.yaml > FARM > farm_capacity_MW);
 #   - the largest full square of turbines (n x n, n = floor(sqrt(N))) first, then the remaining
-#     turbines in extra columns of n, only the last column incomplete (e.g. 34 = 5 x 5 + 5 + 4).
-#     The extra columns go on the side that puts fewer turbines behind each other: across the wind
-#     (34 turbines: 7 wide across the wind, 5 deep along it), always on the left of the wind;
+#     turbines by thesis_layout > extra_turbines (CHANGED 2026-12-27, L1 item 7; extra_cells):
+#     across (as before): extra columns of n beside the square (34 = 5 x 5 + 5 + 4: 7 wide across
+#     the wind, 5 deep along it), always on the left of the wind; along: extra rows of n behind the
+#     square (downwind); mehta_across / mehta_along: nearest square as in Mehta et al. (2024), one
+#     new line beside / behind first, the rest in one new line on the other side (34 = 6 x 6 - 2);
 #   - spacing A: every turbine gets an equal square cell of the farm area (s = sqrt(area / N));
 #     spacing B: the outer turbines of the square lie on the edges of the square farm area
-#     (s = sqrt(area) / (n - 1));
+#     (s = sqrt(area) / (n - 1)); spacing mehta (DECISION 2026-12-27, user, L1 item 13, default):
+#     s = sqrt(area) / (sqrt(N) - 1), the spacing of all 101 layout files of Mehta et al. (2024)
+#     (WINDOW code, example/Input/Square_layout_*.dat, 150 km2; fitted from the files, within
+#     0.3 %: the paper states no formula, only that the spacing follows from N and the fixed area,
+#     Sect. 2.3 / 3.2). A grid of sqrt(N) turbines per side would fill the area exactly; the real
+#     grid (whole lines) overshoots slightly when N is not a square (Mehta's files: up to +6 %;
+#     here 15 MW 99 km2 = +6 %, 22 MW 94-96 km2 = +1 to +3 % of 93.7 km2). Spacing A used only
+#     73 / 65 km2 (22 % / 30 % of the area unused, different per size);
 #   - orientation: the columns of the square face the dominant wind direction (most frequent
-#     sector of the ERA5 wind rose at 100 m, thesis_layout > wind_rose_sectors, operation years);
+#     sector of the ERA5 wind rose at 100 m, thesis_layout > wind_rose_sectors, operation years).
+#     DECISION 2026-12-27 (user, L1 item 5, closed): as Mehta et al. (2024, Sect. 2.6), whose
+#     reference layout "is oriented towards the southwest direction", the dominant wind direction
+#     of their site (their code uses a fixed -8 deg rotation instead; not followed);
 #   - offshore substation at the centre of the square; if that point is a turbine (n odd), it is
 #     moved half a spacing across the wind (towards the extra columns), to the middle of the gap
-#     between two turbines.
+#     between two turbines. DECISION 2026-12-27 (user, L1 item 14, closed): one central
+#     substation. Mehta et al. (2024) give no rule in the paper; their WINDOW code
+#     (example/Input/farm_parameters.py, central_platform, number_substations = 2) uses two
+#     substations at fixed, hand-placed coordinates (one 1 km outside the corner turbine "no. 1",
+#     one inside the farm), the same for every layout, each turbine connected to the nearest. Not
+#     copied: there is no rule to follow, a corner substation lengthens the array cables (estimate
+#     with this sweep: +45 to +60 % at 15 MW, +26 to +36 % at 22 MW) without a gain in the model
+#     (ORBIT's export cable length comes from the distance to shore, not from the substation
+#     position), and the model uses one 740 MW offshore substation (Kroehnert).
 #
 # Part 2 — array cable strings (thesis_layout > array_cables):
 #   - sweep: the turbines are taken by their bearing from the substation, clockwise, starting at
 #     the dominant wind direction, and grouped in strings of turbines_per_string (Mehta et al.
-#     2024: 5); the last string of the sweep has the remaining turbines;
+#     2024: 5). DECISION 2026-12-27 (user, L1 item 1, closed): sweep instead of Mehta et al.'s
+#     Esau-Williams heuristic (2024, Sect. 2.4.5), which gives branched strings: ORBIT's custom
+#     layout (CustomArraySystemDesign) can only model chains (each turbine has one position on a
+#     string, counted from the substation) and ORBIT has no Esau-Williams option; a difference from
+#     Mehta et al. to state in the thesis;
+#   - short string: when N is not a multiple of turbines_per_string, the last group of the sweep
+#     (the turbines just before the start direction, coming round clockwise) is the short string
+#     (22 MW: 34 = 6 x 5 + 4). DECISION 2026-12-27 (user, L1 item 4, closed): no literature rule;
+#     Mehta et al. have none either (their Esau-Williams heuristic forms the short strings itself);
 #   - order inside a string (nearest neighbour): first the turbine nearest the substation, then
 #     always the nearest turbine of the string not yet connected (a chain from the substation
-#     outwards, as ORBIT's custom layout requires: no branches);
+#     outwards, as ORBIT's custom layout requires: no branches); with array_cables >
+#     refuse_crossings (CHANGED 2026-12-27, L1 item 12) a section that would cross one already
+#     placed is refused and the next-nearest turbine is taken (Mehta et al. 2024, WINDOW code);
 #   - cable per section (ORBIT CustomArraySystemDesign picks it; check_cable_choice compares): the
 #     smallest cable whose ampacity is not exceeded, current = turbines behind x rated power /
 #     (sqrt(3) x rated voltage x power factor);
-#   - crossings: every pair of cable sections is checked (cable_crossings), reported, not changed.
+#   - section length (ORBIT, not set here): straight distance + 2 x water depth, ORBIT's rule "to
+#     account for the water depth at each turbine" (ArraySystemDesign, sections_cable_lengths; no
+#     touchdown length for fixed-bottom turbines up to 60 m depth). Mehta et al. (2024, WINDOW code,
+#     ElectricalCollection/hybrid_heuristic.py) use the straight distance only (no water depth).
+#     DECISION 2026-12-27 (user, L1 item 10, closed): ORBIT's rule kept, because the cable runs
+#     down to the seabed at one turbine and up at the next; Mehta's straight line leaves that out
+#     (here +45.4 m per section at 22.7 m depth, ~3 % of the array cable length). Mehta's approach
+#     could be used without changing ORBIT by writing the straight distance into cable_length;
+#   - crossings: every pair of cable sections is checked afterwards (cable_crossings) and reported.
 #
 # Output: 03_intermediate_results/farm_layout_<P>MW.csv, same columns as ORBIT's layout file
 # (orbit_layout_<P>MW.csv), positions in km; string and order filled when array_cables > method is
@@ -38,6 +76,7 @@
 # are > 0: ORBIT's CustomArraySystemDesign treats a coordinate of exactly 0 as "no turbine".
 # =============================================================================
 
+import itertools
 import math
 import os
 
@@ -50,7 +89,8 @@ LAYOUT_FILE = os.path.join(ROOT, "03_intermediate_results", "farm_layout_{P:g}MW
 COLUMNS     = ["id", "substation_id", "name", "latitude", "longitude", "string", "order",
                "cable_type", "euclidean_distance", "cable_length"]
 METHODS     = ("thesis", "orbit")
-SPACINGS    = ("A", "B")
+SPACINGS    = ("A", "B", "mehta")
+EXTRA_TURBINES = ("across", "along", "mehta_across", "mehta_along")           # extra_cells (L1 item 7)
 
 
 # =============================================================================
@@ -69,6 +109,8 @@ def check_settings(settings):
         return
     if settings["spacing"] not in SPACINGS:
         raise ValueError(f"orbit_parameters.yaml > thesis_layout > spacing must be one of {SPACINGS}")
+    if settings.get("extra_turbines", "across") not in EXTRA_TURBINES:
+        raise ValueError(f"orbit_parameters.yaml > thesis_layout > extra_turbines must be one of {EXTRA_TURBINES}")
     if not settings["farm_area_km2"] > 0:
         raise ValueError("orbit_parameters.yaml > thesis_layout > farm_area_km2 must be > 0")
     if int(settings["wind_rose_sectors"]) < 1:
@@ -103,7 +145,28 @@ def dominant_wind_direction(raw_weather, column, sectors, first_year, last_year)
     return best * width, float(counts[best] / counts.sum())
 
 
-def farm_layout(n_turbines, area_km2, spacing, wind_from_deg):
+def extra_cells(n, extra, how):
+    """
+    Cells (i = depth along the wind, j = width across the wind) of the turbines beyond the n x n
+    square, by thesis_layout > extra_turbines (CHANGED 2026-12-27, L1 item 7; see EXTRA_TURBINES):
+      across: extra columns of n beside the square (across the wind), only the last one incomplete;
+      along:  extra rows of n behind the square (downwind), only the last one incomplete;
+      mehta_across / mehta_along: nearest square, as in all 101 layout files of Mehta et al. (2024)
+        (WINDOW code, example/Input/Square_layout_*.dat; paper Sect. 2.4.2 and 2.6): first one new
+        line of up to n turbines on one side (mehta_across: beside, mehta_along: behind), the rest
+        (at most n) in one new line on the other side.
+    """
+    if how == "across":
+        return [(k % n, n + k // n) for k in range(extra)]
+    if how == "along":
+        return [(n + k // n, k % n) for k in range(extra)]
+    first = min(extra, n)
+    if how == "mehta_across":
+        return [(k, n) for k in range(first)] + [(n, k) for k in range(extra - first)]
+    return [(n, k) for k in range(first)] + [(k, n) for k in range(extra - first)]
+
+
+def farm_layout(n_turbines, area_km2, spacing, wind_from_deg, extra_turbines="across"):
     """
     Turbine and substation positions (km) of the thesis layout (see the header).
 
@@ -115,11 +178,16 @@ def farm_layout(n_turbines, area_km2, spacing, wind_from_deg):
     if n < 2:
         raise ValueError(f"thesis layout: {N} turbines, at least 4 needed for a square")
     extra = N - n * n
-    s = math.sqrt(area_km2 / N) if spacing == "A" else math.sqrt(area_km2) / (n - 1)
+    if spacing == "A":
+        s = math.sqrt(area_km2 / N)
+    elif spacing == "B":
+        s = math.sqrt(area_km2) / (n - 1)
+    else:                                                                      # mehta (L1 item 13)
+        s = math.sqrt(area_km2) / (math.sqrt(N) - 1)
 
     # Local frame: u = downwind (depth, i), v = across the wind (width, j)
     cells = [(i, j) for j in range(n) for i in range(n)]                       # the square
-    cells += [(k % n, n + k // n) for k in range(extra)]                       # extra columns, across the wind
+    cells += extra_cells(n, extra, extra_turbines)                             # the rest (L1 item 7)
     u = np.array([c[0] for c in cells], dtype=float) * s
     v = np.array([c[1] for c in cells], dtype=float) * s
     centre = (n - 1) / 2 * s
@@ -142,9 +210,8 @@ def farm_layout(n_turbines, area_km2, spacing, wind_from_deg):
     rows = [["oss1", "oss1", "substation-1", oss[1], oss[0], "", "", "", "", ""]]
     rows += [[f"t{k}", "oss1", f"turbine-{k}", xy[k, 1], xy[k, 0], "", "", "", "", ""] for k in range(N)]
     df = pd.DataFrame(rows, columns=COLUMNS)
-    info = {"n_turbines": N, "square": f"{n} x {n}", "extra_columns": math.ceil(extra / n),
-            "last_column": (extra % n or n) if extra else 0,
-            "depth_along_wind": n, "width_across_wind": n + math.ceil(extra / n),
+    info = {"n_turbines": N, "square": f"{n} x {n}", "extra_turbines": extra_turbines, "extra": extra,
+            "depth_along_wind": max(c[0] for c in cells) + 1, "width_across_wind": max(c[1] for c in cells) + 1,
             "spacing_km": s, "substation_moved_half_spacing": shifted}
     return df, info
 
@@ -153,12 +220,21 @@ def farm_layout(n_turbines, area_km2, spacing, wind_from_deg):
 # 3. Array cable strings (part 2)
 # =============================================================================
 
-def sweep_strings(df, wind_from_deg, per_string):
+def sweep_strings(df, wind_from_deg, per_string, refuse_crossings=False):
     """
     String and order of every turbine (sweep, see the header), written into df (a copy).
+    refuse_crossings (CHANGED 2026-12-27, L1 item 12): a section that would cross a section already
+    placed (any string) is refused and the next-nearest turbine is taken instead, as Mehta et al.
+    (2024) do in WINDOW (ElectricalCollection/hybrid_heuristic.py: an arc is accepted only if
+    edge_crossings(...) is False). Our strings are fixed groups (sweep) and ORBIT needs chains, so
+    the nearest-neighbour order can get stuck (every remaining turbine would cross); only for such a
+    string, every order of its turbines is tried and the shortest chain without crossings is used.
+    If no order is free of crossings, the nearest-neighbour chain is kept (its crossing sections are
+    counted in the returned fallbacks; cable_crossings then reports them).
 
     Returns:
-        DataFrame: df with string (0, 1, ...) and order (0 = next to the substation)
+        tuple: (DataFrame: df with string (0, 1, ...) and order (0 = next to the substation),
+                int: sections placed although they cross)
     """
     df = df.copy()
     oss = df[df["id"] == df["substation_id"]].iloc[0]
@@ -172,19 +248,68 @@ def sweep_strings(df, wind_from_deg, per_string):
     xy = np.column_stack([t["longitude"].to_numpy(), t["latitude"].to_numpy()])
     string = np.zeros(len(t), dtype=int)
     order = np.zeros(len(t), dtype=int)
+    start = (float(oss["longitude"]), float(oss["latitude"]))
+    placed, fallbacks = [], 0                                                  # sections already placed
     for g in range(0, len(sweep), per_string):
         group = list(sweep[g:g + per_string])
-        here = np.array([oss["longitude"], oss["latitude"]])
-        for pos in range(len(group)):                                          # nearest neighbour chain
-            nxt = min(group, key=lambda k: (np.hypot(*(xy[k] - here)), k))
-            group.remove(nxt)
-            string[nxt], order[nxt] = g // per_string, pos
-            here = xy[nxt]
+        chain, crossed = _nearest_chain(group, start, xy, placed, refuse_crossings)
+        if refuse_crossings and crossed:
+            best = _shortest_free_chain(group, start, xy, placed)
+            if best is not None:
+                chain, crossed = best, 0
+        fallbacks += crossed
+        here = start
+        for pos, k in enumerate(chain):
+            string[k], order[k] = g // per_string, pos
+            placed.append((here, tuple(xy[k])))
+            here = tuple(xy[k])
     df["string"] = df["string"].astype(object)
     df["order"] = df["order"].astype(object)
     df.loc[t.index, "string"] = string
     df.loc[t.index, "order"] = order
-    return df
+    return df, fallbacks
+
+
+def _crosses_any(a, b, sections):
+    return any(_segments_cross(a, b, p, q) for p, q in sections)
+
+
+def _nearest_chain(group, start, xy, placed, refuse):
+    """Nearest-neighbour chain from start; with refuse, the nearest turbine whose section crosses
+    nothing placed (other strings and this chain). Returns (chain, sections that cross anyway)."""
+    left, here, own, chain, crossed = list(group), start, [], [], 0
+    while left:
+        ranked = sorted(left, key=lambda k: (math.hypot(xy[k][0] - here[0], xy[k][1] - here[1]), k))
+        nxt = ranked[0]
+        if refuse:
+            free = [k for k in ranked if not _crosses_any(here, tuple(xy[k]), placed + own)]
+            if free:
+                nxt = free[0]
+            else:
+                crossed += 1
+        left.remove(nxt)
+        chain.append(nxt)
+        own.append((here, tuple(xy[nxt])))
+        here = tuple(xy[nxt])
+    return chain, crossed
+
+
+def _shortest_free_chain(group, start, xy, placed):
+    """Shortest order of the group's turbines (chain from start) with no crossing; None if none."""
+    best, best_len = None, math.inf
+    for perm in itertools.permutations(group):
+        here, own, length, ok = start, [], 0.0, True
+        for k in perm:
+            b = tuple(xy[k])
+            if _crosses_any(here, b, placed + own):
+                ok = False
+                break
+            own.append((here, b))
+            length += math.hypot(b[0] - here[0], b[1] - here[1])
+            here = b
+        if ok and length < best_len - 1e-12:
+            best, best_len = list(perm), length
+    return best
 
 
 def cable_sections(df):
@@ -279,12 +404,15 @@ def build(P_MW, n_turbines, rotor_diameter_m, settings, raw_weather, period):
     direction, share = dominant_wind_direction(
         raw_weather, settings["wind_direction_column"], int(settings["wind_rose_sectors"]),
         period["operation_start_year"], period["operation_end_year"])
-    df, info = farm_layout(n_turbines, settings["farm_area_km2"], settings["spacing"], direction)
+    df, info = farm_layout(n_turbines, settings["farm_area_km2"], settings["spacing"], direction,
+                           settings.get("extra_turbines", "across"))
     if cables_thesis(settings):
         per = int(settings["array_cables"]["turbines_per_string"])
-        df = sweep_strings(df, direction, per)
+        refuse = bool(settings["array_cables"].get("refuse_crossings", False))
+        df, fallbacks = sweep_strings(df, direction, per, refuse)
         crossings = cable_crossings(df)
         info.update({"strings": int(math.ceil(n_turbines / per)), "turbines_per_string": per,
+                     "refuse_crossings": refuse, "crossing_fallbacks": fallbacks,
                      "last_string": n_turbines - per * (math.ceil(n_turbines / per) - 1),
                      "crossings": [f"string {a[0]} order {a[1]} x string {b[0]} order {b[1]}" for a, b in crossings]})
     path = LAYOUT_FILE.format(P=P_MW)

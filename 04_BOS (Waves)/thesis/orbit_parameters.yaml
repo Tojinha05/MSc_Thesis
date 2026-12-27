@@ -52,26 +52,59 @@ site:
 # --- Farm layout (thesis setting, not passed to ORBIT) ------------------------
 # ADDED 2026-12-25 (L1). Thesis layout following Mehta et al. (2024), Sect. 2.4.2 and 2.6
 # (layout_setup.py; decisions to verify: L1 table):
-#   part 1, positions: largest full square of turbines first, the remaining turbines in extra columns
-#     across the wind (the side with fewer turbines behind each other), only the last column
-#     incomplete; columns facing the dominant wind direction (ERA5 wind rose at 100 m, operation
-#     years); offshore substation at the centre of the square (moved half a spacing across the wind
-#     if that point is a turbine). Positions -> 03_intermediate_results/farm_layout_<P>MW.csv (FLORIS).
+#   part 1, positions: largest full square of turbines first, the remaining turbines by
+#     extra_turbines below; columns facing the dominant wind direction (ERA5 wind rose at 100 m,
+#     operation years; DECISION 2026-12-27, L1 item 5 closed: as Mehta et al. 2024, Sect. 2.6);
+#     one offshore substation at the centre of the square (moved half a spacing across the wind if
+#     that point is a turbine; DECISION 2026-12-27, L1 item 14 closed: Mehta et al.'s code uses two
+#     hand-placed substations, one outside a corner, the paper gives no rule; a corner one would
+#     lengthen the array cables by ~25-60 %; details: layout_setup.py header).
+#     Positions -> 03_intermediate_results/farm_layout_<P>MW.csv (FLORIS).
 #   part 2, array cables: sweep around the substation (clockwise, from the dominant wind direction),
-#     strings of turbines_per_string as chains from the substation outwards (nearest neighbour);
-#     ORBIT's custom layout (CustomArraySystemDesign) installs them with the cables below.
+#     strings of turbines_per_string as chains from the substation outwards (nearest neighbour,
+#     no crossings); the last group of the sweep is the short string. ORBIT's custom layout
+#     (CustomArraySystemDesign) installs them with the cables below. DECISIONS 2026-12-27 (user,
+#     L1 items 1 and 4, closed): sweep instead of Mehta et al.'s Esau-Williams (branched strings,
+#     which ORBIT's custom layout cannot model; ORBIT has no Esau-Williams option); short string =
+#     last group of the sweep (no rule in the literature). Details: layout_setup.py header.
 thesis_layout:
   method: thesis             # thesis | orbit (orbit = ORBIT grid positions and cables, as before 2026-12-25)
   farm_area_km2: 93.7        # Hollandse Kust (noord), RVO (2019)
-  spacing: A                 # A (default): every turbine gets an equal square cell of the farm area, s = sqrt(area / N)
+  # CHANGED 2026-12-27 (user, L1 item 13, closed; was A): mehta, s = sqrt(area) / (sqrt(N) - 1), as all
+  #   layout files of Mehta et al. (2024) (fitted from the files; the farm uses ~the whole area:
+  #   15 MW +6 %, 22 MW +1 to +3 %; A used only 73 / 65 km2). Details: layout_setup.py header
+  spacing: mehta             # mehta (default) | A | B
+                             # A: every turbine gets an equal square cell of the farm area, s = sqrt(area / N)
                              # B: the outer turbines of the square lie on the edges of the square farm
                              #    area, s = sqrt(area) / (n - 1) (extra columns outside the area)
+  # Turbines beyond the largest full square (CHANGED 2026-12-27, user, L1 item 7: an option):
+  #   across (as before 2026-12-27): extra columns beside the square (fewer turbines behind each other)
+  #   along: extra rows behind the square (downwind)
+  #   mehta_across / mehta_along: nearest square as in all layout files of Mehta et al. (2024)
+  #     (WINDOW code; paper Sect. 2.4.2 / 2.6): one new line beside / behind first, the rest in a
+  #     new line on the other side. The paper does not say on which side relative to the wind
+  extra_turbines: across     # TO DECIDE (user, L1 item 7)
   wind_direction_column: wind_direction_100m   # ERA5 direction at 100 m (deg, where the wind comes from)
-  wind_rose_sectors: 16      # DECISION 2026-12-25 (user, for now; L1 table): 16 sectors of 22.5 deg
+  # Wind rose used only for the dominant wind direction (layout orientation and start of the cable
+  # sweep; FLORIS / WAVES use the hourly data). CHANGED 2026-12-27 (user, L1 item 6, closed; was 16
+  # sectors of 22.5 deg -> 225 deg): 12 sectors of 30 deg, as in Mehta et al. (2024) (WINDOW code:
+  # options.samples.wind_sectors_angle = 30, example/Input/weibull_windrose_12unique.dat; there for
+  # the AEP; the paper, Sect. 2.6, orients the layout towards the dominant south-west wind).
+  # Result (ERA5 100 m, 2001-2025): 240 deg, 15.5 % of hours (16 sectors: 225 deg; 36: 230 deg).
+  # With 30 deg sectors the centres are 0, 30, ..., 330 deg, so exactly 225 deg is not possible
+  wind_rose_sectors: 12
   array_cables:
     method: thesis           # thesis | orbit (orbit = ORBIT grid strings and the 66 kV cables of
                              # array_system_design below, as before 2026-12-25; needs method above too)
     turbines_per_string: 5   # Mehta et al. (2024)
+    # DECISION 2026-12-27 (user, L1 item 12): a cable section that would cross one already placed
+    # is refused, as in Mehta et al. (2024) (WINDOW code, ElectricalCollection/hybrid_heuristic.py:
+    # an arc is accepted only if edge_crossings(...) is False). false = plain nearest neighbour
+    refuse_crossings: true
+    # Section length: ORBIT's rule, straight distance + 2 x water depth (DECISION 2026-12-27, user,
+    #   L1 item 10, closed). Mehta et al. (2024, WINDOW code) use the straight distance only; ORBIT's
+    #   rule is kept because the cable goes down to the seabed and up again at every turbine
+    #   (+45.4 m per section at 22.7 m, ~3 % of the array length). Details: layout_setup.py header
     # 132 kV three-core copper cables, ABB (2010); files in thesis/orbit_library/cables/. ORBIT uses the
     # smallest that carries the turbines behind each section (= the thesis rule, checked after the design)
     cables:
@@ -87,12 +120,14 @@ thesis_layout:
     rated_voltage_kV: 132
     power_factor: 0.83       # the power factor ORBIT calculates for its XLPE_500mm_132kV (L1 table)
     # Cost per km, Lundberg (2003) via Sanchez Arrizabalaga (2021), 2003 prices:
-    #   cost [kEUR/km] = a + b x exp(c x ampacity [A]); not converted to the model's currency year
-    #   (DECISION 2026-12-25, C2 option b; L1 table)
+    #   cost [kEUR/km] = a + b x exp(c x ampacity [A])
+    # CHANGED 2026-12-27 (user, L1 item 11; was C2 option b, 2003 prices kept): inflated to EUR 2025
+    #   with eur_2003_to_eur_2025 (empty = 2003 value kept, run_waves.py prints a warning)
     lundberg_cost:
       a_keur_per_km: 189.01
       b_keur_per_km: 19.85
       c_per_A: 379.53e-5
+      eur_2003_to_eur_2025: 1.7729   # EUR 2003 -> EUR 2025 (user, 2026-12-27)
 
 # --- Plant layout (ORBIT) -----------------------------------------------------
 # grid: one offshore substation on the left edge, halfway up; strings are rows of turbines (as
@@ -146,10 +181,22 @@ plant:
 #   (and the mirrored decommissioning) fuel. Not modelled, so not in the LCA: support vessels (tugs,
 #   anchor handlers, crew transfer vessels, guard vessels, survey and UXO vessels, walk-to-work
 #   vessels), onshore works and port operations (cranes, storage). Their fuel is left out.
+# CHANGED 2026-12-27 (user decision, six sizes 15-30 MW): the smallest WTIV that fits. Brave Tern up
+#   to 20 MW (hub 161 / 169 m <= hook 176.5 m); Wind Ally from 22 MW (hub 185 / 200 m at 25 / 30 MW
+#   is above Brave Tern's hook; Wind Ally 202 m). The vessel change between 20 and 22 MW causes a step
+#   in the weather delays (Wind Ally wave limit = ORBIT default 3.0 m vs Brave Tern 1.8 m; see above)
 thesis_vessels_by_size:
   15:
     wtiv: brave_tern
+  18:
+    wtiv: brave_tern
+  20:
+    wtiv: brave_tern
   22:
+    wtiv: wind_ally
+  25:
+    wtiv: wind_ally
+  30:
     wtiv: wind_ally
 
 # ADDED 2026-12-14 (thesis setting, not passed to ORBIT): blades stacked in racks on the WTIV deck,
