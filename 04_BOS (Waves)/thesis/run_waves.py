@@ -339,7 +339,7 @@ def main():
                                        orbit_settings["layout"], raw_weather, period)
         if layout_info:
             print(f"     Layout ({layout_info['spacing']}): {layout_info['n_turbines']} turbines = "
-                  f"{layout_info['square']} + {layout_info['extra']} extra ({layout_info['extra_turbines']}) "
+                  f"{layout_info['square']} + {layout_info['extra']} extra "
                   f"({layout_info['depth_along_wind']} deep, {layout_info['width_across_wind']} wide), spacing "
                   f"{layout_info['spacing_km']:.3f} km ({layout_info['spacing_D']:.2f} D), dominant wind from "
                   f"{layout_info['wind_from_deg']:.1f} deg ({layout_info['wind_sector_share']:.1%} of hours)")

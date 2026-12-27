@@ -52,8 +52,9 @@ site:
 # --- Farm layout (thesis setting, not passed to ORBIT) ------------------------
 # ADDED 2026-12-25 (L1). Thesis layout following Mehta et al. (2024), Sect. 2.4.2 and 2.6
 # (layout_setup.py; decisions to verify: L1 table):
-#   part 1, positions: largest full square of turbines first, the remaining turbines by
-#     extra_turbines below; columns facing the dominant wind direction (ERA5 wind rose at 100 m,
+#   part 1, positions: largest full square of turbines first, the remaining turbines as in
+#     Mehta et al. (2024): one new column beside the square, the rest in one new row behind it
+#     (DECISION 2026-12-27, L1 item 7 closed); columns facing the dominant wind direction (ERA5 wind rose at 100 m,
 #     operation years; DECISION 2026-12-27, L1 item 5 closed: as Mehta et al. 2024, Sect. 2.6);
 #     one offshore substation at the centre of the square (moved half a spacing across the wind if
 #     that point is a turbine; DECISION 2026-12-27, L1 item 14 closed: Mehta et al.'s code uses two
@@ -77,13 +78,9 @@ thesis_layout:
                              # A: every turbine gets an equal square cell of the farm area, s = sqrt(area / N)
                              # B: the outer turbines of the square lie on the edges of the square farm
                              #    area, s = sqrt(area) / (n - 1) (extra columns outside the area)
-  # Turbines beyond the largest full square (CHANGED 2026-12-27, user, L1 item 7: an option):
-  #   across (as before 2026-12-27): extra columns beside the square (fewer turbines behind each other)
-  #   along: extra rows behind the square (downwind)
-  #   mehta_across / mehta_along: nearest square as in all layout files of Mehta et al. (2024)
-  #     (WINDOW code; paper Sect. 2.4.2 / 2.6): one new line beside / behind first, the rest in a
-  #     new line on the other side. The paper does not say on which side relative to the wind
-  extra_turbines: across     # TO DECIDE (user, L1 item 7)
+  # Turbines beyond the largest full square: no setting (REMOVED 2026-12-27, user, L1 item 7 closed:
+  #   one option only). Always as Mehta et al. (2024): one new column beside the square, the rest
+  #   in one new row behind it (layout_setup.py, extra_cells; was: extra columns beside the square)
   wind_direction_column: wind_direction_100m   # ERA5 direction at 100 m (deg, where the wind comes from)
   # Wind rose used only for the dominant wind direction (layout orientation and start of the cable
   # sweep; FLORIS / WAVES use the hourly data). CHANGED 2026-12-27 (user, L1 item 6, closed; was 16

@@ -8,11 +8,16 @@
 #   - farm area (thesis_layout > farm_area_km2) and N = round(farm / P) turbines
 #     (01_inputs/other_inputs.yaml > FARM > farm_capacity_MW);
 #   - the largest full square of turbines (n x n, n = floor(sqrt(N))) first, then the remaining
-#     turbines by thesis_layout > extra_turbines (CHANGED 2026-12-27, L1 item 7; extra_cells):
-#     across (as before): extra columns of n beside the square (34 = 5 x 5 + 5 + 4: 7 wide across
-#     the wind, 5 deep along it), always on the left of the wind; along: extra rows of n behind the
-#     square (downwind); mehta_across / mehta_along: nearest square as in Mehta et al. (2024), one
-#     new line beside / behind first, the rest in one new line on the other side (34 = 6 x 6 - 2);
+#     turbines (extra_cells). DECISION 2026-12-27 (user, L1 item 7, closed): as all 101 layout
+#     files of Mehta et al. (2024; WINDOW code, example/Input/Square_layout_*.dat; paper Sect.
+#     2.4.2 "nearest possible square arrangement ... residual turbines added in an incomplete row"):
+#     first one new column of up to n turbines beside the square (across the wind, on the left of
+#     the wind looking downwind), the rest (at most n) in one new row behind the square (downwind);
+#     e.g. 34 = 5 x 5 + 5 + 4 (6 deep x 6 wide, 2 places empty). Mehta's farm is not turned to the
+#     wind (fixed -8 deg), so the paper and code give no side relative to the wind: beside first,
+#     then behind, chosen here. Before 2026-12-27: extra columns of n beside the square only
+#     (34: 5 deep x 7 wide); other options (along, mehta_along) removed with the setting
+#     thesis_layout > extra_turbines (user: one option only);
 #   - spacing A: every turbine gets an equal square cell of the farm area (s = sqrt(area / N));
 #     spacing B: the outer turbines of the square lie on the edges of the square farm area
 #     (s = sqrt(area) / (n - 1)); spacing mehta (DECISION 2026-12-27, user, L1 item 13, default):
@@ -29,7 +34,7 @@
 #     reference layout "is oriented towards the southwest direction", the dominant wind direction
 #     of their site (their code uses a fixed -8 deg rotation instead; not followed);
 #   - offshore substation at the centre of the square; if that point is a turbine (n odd), it is
-#     moved half a spacing across the wind (towards the extra columns), to the middle of the gap
+#     moved half a spacing across the wind (towards the new column), to the middle of the gap
 #     between two turbines. DECISION 2026-12-27 (user, L1 item 14, closed): one central
 #     substation. Mehta et al. (2024) give no rule in the paper; their WINDOW code
 #     (example/Input/farm_parameters.py, central_platform, number_substations = 2) uses two
@@ -90,7 +95,6 @@ COLUMNS     = ["id", "substation_id", "name", "latitude", "longitude", "string",
                "cable_type", "euclidean_distance", "cable_length"]
 METHODS     = ("thesis", "orbit")
 SPACINGS    = ("A", "B", "mehta")
-EXTRA_TURBINES = ("across", "along", "mehta_across", "mehta_along")           # extra_cells (L1 item 7)
 
 
 # =============================================================================
@@ -109,8 +113,6 @@ def check_settings(settings):
         return
     if settings["spacing"] not in SPACINGS:
         raise ValueError(f"orbit_parameters.yaml > thesis_layout > spacing must be one of {SPACINGS}")
-    if settings.get("extra_turbines", "across") not in EXTRA_TURBINES:
-        raise ValueError(f"orbit_parameters.yaml > thesis_layout > extra_turbines must be one of {EXTRA_TURBINES}")
     if not settings["farm_area_km2"] > 0:
         raise ValueError("orbit_parameters.yaml > thesis_layout > farm_area_km2 must be > 0")
     if int(settings["wind_rose_sectors"]) < 1:
@@ -145,28 +147,18 @@ def dominant_wind_direction(raw_weather, column, sectors, first_year, last_year)
     return best * width, float(counts[best] / counts.sum())
 
 
-def extra_cells(n, extra, how):
+def extra_cells(n, extra):
     """
     Cells (i = depth along the wind, j = width across the wind) of the turbines beyond the n x n
-    square, by thesis_layout > extra_turbines (CHANGED 2026-12-27, L1 item 7; see EXTRA_TURBINES):
-      across: extra columns of n beside the square (across the wind), only the last one incomplete;
-      along:  extra rows of n behind the square (downwind), only the last one incomplete;
-      mehta_across / mehta_along: nearest square, as in all 101 layout files of Mehta et al. (2024)
-        (WINDOW code, example/Input/Square_layout_*.dat; paper Sect. 2.4.2 and 2.6): first one new
-        line of up to n turbines on one side (mehta_across: beside, mehta_along: behind), the rest
-        (at most n) in one new line on the other side.
+    square, as in all 101 layout files of Mehta et al. (2024) (DECISION 2026-12-27, L1 item 7, see
+    the header): first one new column of up to n turbines beside the square (j = n), the rest
+    (at most n, since N < (n + 1)^2) in one new row behind it (i = n).
     """
-    if how == "across":
-        return [(k % n, n + k // n) for k in range(extra)]
-    if how == "along":
-        return [(n + k // n, k % n) for k in range(extra)]
     first = min(extra, n)
-    if how == "mehta_across":
-        return [(k, n) for k in range(first)] + [(n, k) for k in range(extra - first)]
-    return [(n, k) for k in range(first)] + [(k, n) for k in range(extra - first)]
+    return [(k, n) for k in range(first)] + [(n, k) for k in range(extra - first)]
 
 
-def farm_layout(n_turbines, area_km2, spacing, wind_from_deg, extra_turbines="across"):
+def farm_layout(n_turbines, area_km2, spacing, wind_from_deg):
     """
     Turbine and substation positions (km) of the thesis layout (see the header).
 
@@ -187,7 +179,7 @@ def farm_layout(n_turbines, area_km2, spacing, wind_from_deg, extra_turbines="ac
 
     # Local frame: u = downwind (depth, i), v = across the wind (width, j)
     cells = [(i, j) for j in range(n) for i in range(n)]                       # the square
-    cells += extra_cells(n, extra, extra_turbines)                             # the rest (L1 item 7)
+    cells += extra_cells(n, extra)                                             # the rest (L1 item 7)
     u = np.array([c[0] for c in cells], dtype=float) * s
     v = np.array([c[1] for c in cells], dtype=float) * s
     centre = (n - 1) / 2 * s
@@ -210,7 +202,7 @@ def farm_layout(n_turbines, area_km2, spacing, wind_from_deg, extra_turbines="ac
     rows = [["oss1", "oss1", "substation-1", oss[1], oss[0], "", "", "", "", ""]]
     rows += [[f"t{k}", "oss1", f"turbine-{k}", xy[k, 1], xy[k, 0], "", "", "", "", ""] for k in range(N)]
     df = pd.DataFrame(rows, columns=COLUMNS)
-    info = {"n_turbines": N, "square": f"{n} x {n}", "extra_turbines": extra_turbines, "extra": extra,
+    info = {"n_turbines": N, "square": f"{n} x {n}", "extra": extra,
             "depth_along_wind": max(c[0] for c in cells) + 1, "width_across_wind": max(c[1] for c in cells) + 1,
             "spacing_km": s, "substation_moved_half_spacing": shifted}
     return df, info
@@ -404,8 +396,7 @@ def build(P_MW, n_turbines, rotor_diameter_m, settings, raw_weather, period):
     direction, share = dominant_wind_direction(
         raw_weather, settings["wind_direction_column"], int(settings["wind_rose_sectors"]),
         period["operation_start_year"], period["operation_end_year"])
-    df, info = farm_layout(n_turbines, settings["farm_area_km2"], settings["spacing"], direction,
-                           settings.get("extra_turbines", "across"))
+    df, info = farm_layout(n_turbines, settings["farm_area_km2"], settings["spacing"], direction)
     if cables_thesis(settings):
         per = int(settings["array_cables"]["turbines_per_string"])
         refuse = bool(settings["array_cables"].get("refuse_crossings", False))
