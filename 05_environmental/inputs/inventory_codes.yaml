@@ -245,11 +245,44 @@ Manufacturing:
   27. Transformer: null                  # turbine transformer (the ecoinvent material is the whole transformer)
 
 # # =========================================================================
-# # TRANSPORT
+# # TRANSPORT (ADDED 2026-12-29, user, T1)
 # # =========================================================================
-# DISABLED: reserved for ground transport (factory -> port), not modelled yet.
-# Vessel sailing port <-> site is in Installation (ORBIT transit days).
-# Old sea-freight leaves (t·km), kept for reference:
+# Component manufacturer -> installation port (t*km = mass x distance, config.yaml >
+# TRANSPORT_DISTANCES_KM, Allekotte and Garrett 2024). One truck and one ship dataset for every row:
+# &truck and &ship are set once (the other leaves are aliases); both filled 2026-12-29 (user, T1
+# closed). Vessel sailing port <-> site is in Installation (ORBIT transit days).
+Transport:
+  1. Nacelle (incl. hub):
+    # Truck (FILLED 2026-12-29, user): market for transport, freight, lorry, unspecified | RER (t*km);
+    #   Europe (RER), the same region as Kroehnert et al. (2025)
+    1.1 Truck: &truck "7e52e577-6792-5c6d-a80a-cffbe928aba2_cfbce515-3f54-4411-ad9d-3d26b7faa15a"
+    # Ship (FILLED 2026-12-29, user): market for transport, freight, sea, bulk carrier for dry goods,
+    #   heavy fuel oil | GLO (t*km). Source: Brussa, Grosso and Rigamonti (2023), "Life cycle
+    #   assessment of a floating offshore wind farm in Italy" (the special course took it from there)
+    1.2 Ship: &ship "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
+  2. Blades:
+    2.1 Truck: *truck
+    2.2 Ship: *ship
+  3. Tower:
+    3.1 Truck: *truck
+    3.2 Ship: *ship
+  4. Foundation:
+    4.1 Truck: *truck
+    4.2 Ship: *ship
+  5. Offshore substation:
+    5.1 Truck: *truck
+    5.2 Ship: *ship
+  6. Site cables:
+    6.1 Truck: *truck
+    6.2 Ship: *ship
+  7. Onshore substation foundation:
+    7.1 Truck: *truck
+    7.2 Ship: *ship
+  8. Onshore substation equipment:
+    8.1 Truck: *truck
+    8.2 Ship: *ship
+
+# DISABLED (replaced 2026-12-29 by Transport above). Old sea-freight leaves (t·km), kept for reference:
 # Transport:
 #   1. Wind Turbine: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"
 #   2. Substructure: "f141bb4a-3876-5d97-a744-92830a6e4448_eeb68c18-502b-4117-a033-a5daf24322fc"

@@ -4,7 +4,8 @@
 # 1. Read the upscaled masses: 03_intermediate_results/technical_output_<P>MW.py
 #    (written by run_upscaled_parameters.py)
 # 2. Read the real masses: 01_inputs/real_turbine_22MW.yaml (REAL_RESULTS)
-# 3. For every reference turbine whose rated power was upscaled, print the
+# 3. For every reference turbine with a modelled size within 1 % of its rated power (CHANGED
+#    2026-12-29: the nearest one, e.g. IEA 22 MW vs the modelled 22.06 MW), print the
 #    rotor diameter and the mass of every component and of every validation
 #    group (upscaling_parameters.yaml > VALIDATION_GROUPS), upscaled vs real
 #
@@ -24,6 +25,7 @@ up    = importlib.import_module("02_upscaling")
 costs = importlib.import_module("06_economic.costs")
 
 KG_PER_T = 1000.0
+MATCH_TOLERANCE = 0.01   # ADDED 2026-12-29: reference vs nearest modelled size, at most 1 % apart
 
 
 def comparison_table(tech, reference, inputs):
@@ -125,12 +127,18 @@ def main():
     pd.set_option("display.width", 200)
     for name, ref in references.items():
         P = float(ref["rated_power_MW"])
-        if P not in techs:
-            print(f"\n[SKIPPED] {name}: {P:g} MW is not in UPSCALE_TO_MW")
+        # CHANGED 2026-12-29 (user): sizes = farm / N (22.06 MW, not 22 MW, is run), so a reference
+        # turbine is compared with the modelled size nearest to its rated power, if within
+        # MATCH_TOLERANCE (22 MW -> 22.06 MW, +0.27 %); was: only an exact match, else skipped
+        P_model = min(techs, key=lambda p: abs(p - P))
+        if abs(P_model / P - 1) > MATCH_TOLERANCE:
+            print(f"\n[SKIPPED] {name}: no modelled size within {MATCH_TOLERANCE:.0%} of {P:g} MW")
             continue
-        tech = techs[P]
-
-        print(f"\n{'=' * 80}\n{name} ({P:g} MW): upscaled vs real\n{'=' * 80}")
+        tech = techs[P_model]
+        if P_model != P:
+            print(f"\n[..] {name} ({P:g} MW) compared with the modelled {P_model:g} MW turbine "
+                  f"({(P_model / P - 1) * 100:+.2f} % rated power)")
+        print(f"\n{'=' * 80}\n{name} ({P:g} MW, real) vs upscaled {P_model:g} MW\n{'=' * 80}")
         D_up, D_real = tech["ROTOR_DIAMETER_M"], ref["rotor_diameter_m"]
         print(f"Rotor diameter: upscaled {D_up:.1f} m, real {D_real:g} m "
               f"({(D_up / D_real - 1) * 100:+.1f} %)\n")

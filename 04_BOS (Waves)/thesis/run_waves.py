@@ -335,8 +335,12 @@ def main():
     for P_MW, turbine in turbines.items():
         thesis = ro.load_thesis_inputs(turbine, inputs)
         # ADDED 2026-12-25 (L1): thesis farm layout (positions; strings when array_cables > method: thesis)
+        # CHANGED 2026-12-29 (L1 items 2 and 3): array cables and water depth passed for the cost of the strings
         layout, layout_info = ls.build(P_MW, thesis["n_turbines"], thesis["rotor_diameter_m"],
-                                       orbit_settings["layout"], raw_weather, period)
+                                       orbit_settings["layout"], raw_weather, period,
+                                       {n: ro.load_cable(n) for n in orbit_settings["layout"]["array_cables"]["cables"]}
+                                       if ls.cables_thesis(orbit_settings["layout"]) else None,
+                                       thesis["water_depth_m"])
         if layout_info:
             print(f"     Layout ({layout_info['spacing']}): {layout_info['n_turbines']} turbines = "
                   f"{layout_info['square']} + {layout_info['extra']} extra "
@@ -344,8 +348,10 @@ def main():
                   f"{layout_info['spacing_km']:.3f} km ({layout_info['spacing_D']:.2f} D), dominant wind from "
                   f"{layout_info['wind_from_deg']:.1f} deg ({layout_info['wind_sector_share']:.1%} of hours)")
             if "strings" in layout_info:
-                print(f"     Strings (sweep): {layout_info['strings']} (last one {layout_info['last_string']} turbines); "
-                      f"cable crossings: {len(layout_info['crossings'])}")
+                print(f"     Strings (Cazzaro sweep, {layout_info['sweep_tries']} tries, kept: start "
+                      f"{layout_info['sweep_start_turbine']} {layout_info['sweep_direction']}): {layout_info['strings']} "
+                      f"(last one {layout_info['last_string']} turbines), {layout_info['array_cable_length_km']:.1f} km, "
+                      f"{layout_info['array_cable_cost_meur_2025']:.1f} MEUR 2025; cable crossings: {len(layout_info['crossings'])}")
                 for c in layout_info["crossings"]:
                     print(f"[WARNING] cable crossing: {c}")
                 # ADDED 2026-12-27 (L1 item 11): printed here, ORBIT's set-up below runs without output

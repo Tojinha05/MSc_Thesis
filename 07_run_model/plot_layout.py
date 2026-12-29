@@ -152,7 +152,7 @@ def main():
                                   label="Cable crossing"))
     fig.legend(handles=handles, loc="lower center", ncol=min(len(handles), 6), frameon=False, fontsize=8.5,
                labelcolor=TEXT_PRIMARY, bbox_to_anchor=(0.5, 0.0))
-    fig.suptitle("Thesis farm layout and array cable strings (sweep, 5 turbines per string)",
+    fig.suptitle("Thesis farm layout and array cable strings (Cazzaro et al. 2020 sweep, 5 turbines per string)",
                  fontsize=12, color=TEXT_PRIMARY, x=0.06, ha="left")
     fig.tight_layout(rect=(0, 0.07 if len(handles) > 6 else 0.04, 1, 0.97), h_pad=3.0)
     os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)

@@ -512,13 +512,33 @@ def reference_component_masses(P_MW, inputs):
 # =============================================================================
 
 def n_turbines(P_MW, inputs):
-    """Number of turbines in the farm: whole turbines, round(farm_capacity_MW / P_MW)."""
+    """Number of turbines in the farm: whole turbines, round(farm_capacity_MW / P_MW). Since 2026-12-29
+    the sizes are farm / N (UPSCALE_TO_MW), so N x P = farm_capacity_MW (farm_capacity_check)."""
     return round(inputs["FARM"]["farm_capacity_MW"] / P_MW)
 
 
 def farm_capacity_MW(P_MW, inputs):
     """Installed farm capacity with whole turbines: N_TURBINES x P (e.g. 50 x 15 = 750 MW)."""
     return n_turbines(P_MW, inputs) * P_MW
+
+
+def farm_capacity_check(inputs, powers_MW=None, tolerance=0.0005):
+    """
+    ADDED 2026-12-29 (user decision: constant farm size, whole turbines, sizes = farm / N; see
+    upscaling_parameters.yaml > UPSCALE_TO_MW). Warnings for every target power whose farm
+    (N x P) is more than `tolerance` (0.05 %) off FARM > farm_capacity_MW.
+
+    Returns:
+        list: warning texts (empty = every size gives the target farm)
+    """
+    farm = float(inputs["FARM"]["farm_capacity_MW"])
+    out = []
+    for P in target_powers(inputs, powers_MW):
+        N = n_turbines(P, inputs)
+        if abs(N * P / farm - 1) > tolerance:
+            out.append(f"{P:g} MW x {N} turbines = {N * P:g} MW, not {farm:g} MW: use {farm / N:.2f} MW "
+                       f"(upscaling_parameters.yaml > UPSCALE_TO_MW)")
+    return out
 
 
 def group_totals(comp_df, inputs):

@@ -30,6 +30,9 @@ def main():
 
     path = up.write_upscaled_turbines(inputs, comp_df, inv_df)
     print(f"[OK] Saved {os.path.relpath(path, ROOT)} (turbine source: {up.turbine_source(inputs)})")
+    # ADDED 2026-12-29 (user): constant farm size, sizes = farm / N
+    for w in up.farm_capacity_check(inputs):
+        print(f"[WARNING] {w}")
 
     pd.set_option("display.width", 200)
     print("\nSize variables:")

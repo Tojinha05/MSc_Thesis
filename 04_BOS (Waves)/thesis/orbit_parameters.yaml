@@ -61,13 +61,15 @@ site:
 #     hand-placed substations, one outside a corner, the paper gives no rule; a corner one would
 #     lengthen the array cables by ~25-60 %; details: layout_setup.py header).
 #     Positions -> 03_intermediate_results/farm_layout_<P>MW.csv (FLORIS).
-#   part 2, array cables: sweep around the substation (clockwise, from the dominant wind direction),
-#     strings of turbines_per_string as chains from the substation outwards (nearest neighbour,
-#     no crossings); the last group of the sweep is the short string. ORBIT's custom layout
-#     (CustomArraySystemDesign) installs them with the cables below. DECISIONS 2026-12-27 (user,
-#     L1 items 1 and 4, closed): sweep instead of Mehta et al.'s Esau-Williams (branched strings,
-#     which ORBIT's custom layout cannot model; ORBIT has no Esau-Williams option); short string =
-#     last group of the sweep (no rule in the literature). Details: layout_setup.py header.
+#   part 2, array cables: Sweep multistart of Cazzaro et al. (2020, Applied Energy 278, 115617,
+#     Sect. 3): turbines ordered by their angle around the substation, cut into strings of
+#     turbines_per_string; every starting turbine and both directions are tried and the cheapest
+#     result is kept (total cost = sum of length x cost per km; ORBIT's section length); inside each
+#     string the cheapest chain from the substation, no crossings. DECISION 2026-12-29 (user, L1
+#     items 2 and 3, closed). Chains instead of Cazzaro's spanning trees (ORBIT's custom layout,
+#     CustomArraySystemDesign, cannot model branches; L1 item 1) and 5 turbines per string (Mehta et
+#     al. 2024). ORBIT's custom layout installs them with the cables below. Details: layout_setup.py
+#     header.
 thesis_layout:
   method: thesis             # thesis | orbit (orbit = ORBIT grid positions and cables, as before 2026-12-25)
   farm_area_km2: 93.7        # Hollandse Kust (noord), RVO (2019)
@@ -94,10 +96,11 @@ thesis_layout:
     method: thesis           # thesis | orbit (orbit = ORBIT grid strings and the 66 kV cables of
                              # array_system_design below, as before 2026-12-25; needs method above too)
     turbines_per_string: 5   # Mehta et al. (2024)
-    # DECISION 2026-12-27 (user, L1 item 12): a cable section that would cross one already placed
-    # is refused, as in Mehta et al. (2024) (WINDOW code, ElectricalCollection/hybrid_heuristic.py:
-    # an arc is accepted only if edge_crossings(...) is False). false = plain nearest neighbour
-    refuse_crossings: true
+    # Crossings: never allowed (DECISION 2026-12-27, user, L1 item 12, as Mehta et al. 2024, WINDOW
+    #   code: an arc is accepted only if edge_crossings(...) is False). REMOVED 2026-12-29 (L1 items
+    #   2 and 3): the setting refuse_crossings (was true); the Cazzaro sweep always ranks crossings
+    #   first (layout_setup.py, cazzaro_sweep)
+    # Strings: Sweep multistart, Cazzaro et al. (2020), see part 2 above (no setting)
     # Section length: ORBIT's rule, straight distance + 2 x water depth (DECISION 2026-12-27, user,
     #   L1 item 10, closed). Mehta et al. (2024, WINDOW code) use the straight distance only; ORBIT's
     #   rule is kept because the cable goes down to the seabed and up again at every turbine
@@ -182,14 +185,16 @@ plant:
 #   to 20 MW (hub 161 / 169 m <= hook 176.5 m); Wind Ally from 22 MW (hub 185 / 200 m at 25 / 30 MW
 #   is above Brave Tern's hook; Wind Ally 202 m). The vessel change between 20 and 22 MW causes a step
 #   in the weather delays (Wind Ally wave limit = ORBIT default 3.0 m vs Brave Tern 1.8 m; see above)
+# CHANGED 2026-12-29 (user): keys = the sizes of upscaling_parameters.yaml > UPSCALE_TO_MW (farm / N:
+#   17.86, 19.74, 22.06 MW, were 18, 20, 22); same vessels
 thesis_vessels_by_size:
   15:
     wtiv: brave_tern
-  18:
+  17.86:
     wtiv: brave_tern
-  20:
+  19.74:
     wtiv: brave_tern
-  22:
+  22.06:
     wtiv: wind_ally
   25:
     wtiv: wind_ally

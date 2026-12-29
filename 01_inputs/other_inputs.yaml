@@ -5,8 +5,10 @@
 # model is complete.
 
 
-# Target farm size: every size gets whole turbines, round(farm_capacity_MW / P)
-# (15 MW: 50 = 750 MW; 22 MW: 34 = 748 MW). Energy and capacity factor per size:
+# Target farm size: every size gets whole turbines, round(farm_capacity_MW / P).
+# CHANGED 2026-12-29 (user): the sizes are chosen as farm / N (02_upscaling/upscaling_parameters.yaml
+# > UPSCALE_TO_MW: 17.86, 19.74, 22.06 MW; Mehta et al. 2024, WINDOW code), so every size gives
+# 750 MW (was 18 / 20 / 22 MW = 756 / 760 / 748 MW). Energy and capacity factor per size:
 # WAVES (04_BOS (Waves)/thesis/run_waves.py). Lifetime: 25 years (user decision 2026-12-21; was 20, special course).
 # CHANGED 2026-12-15 (user decision): 740 MW, the farm of Kröhnert et al. (2025) whose offshore and
 # onshore substation material shares the LCA uses (thesis 6.3.12; HKN 759 MW). Was 1,000 MW

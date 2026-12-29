@@ -7,7 +7,20 @@
 # CHANGED 2026-12-27 (user): six sizes 15, 18, 20, 22, 25, 30 MW (was 15 + 22). Results of all sizes:
 # 07_run_model/plot_results.py and plot_layout.py (08_outputs/). Vessel per size:
 # 04_BOS (Waves)/thesis/orbit_parameters.yaml > thesis_vessels_by_size
-UPSCALE_TO_MW: [18, 20, 22, 25, 30]
+# CHANGED 2026-12-29 (user decision): the farm stays at exactly farm_capacity_MW (750 MW,
+#   01_inputs/other_inputs.yaml) with whole turbines, so the size of each turbine is
+#   farm / N, N = round(farm / nominal size), rounded to 2 decimals:
+#     18 -> 750 / 42 = 17.86 MW;  20 -> 750 / 38 = 19.74 MW;  22 -> 750 / 34 = 22.06 MW;
+#     15 (50), 25 (30) and 30 MW (25 turbines) give 750 MW already.
+#   As Mehta et al. (2024) do in their WINDOW code (example/Input/farm_parameters.py: for a fixed
+#   1 GW farm, power = [10.0, 10.99, 12.05, ... 22.73] with n_t = [100, 91, 83, ... 44], i.e.
+#   power = 1000 / n_t rounded to 2 decimals). ORBIT, WOMBAT and FLORIS need whole turbines
+#   (positions, installation and failures per turbine), so N stays whole and the rating takes the
+#   fraction. Farm with the 2-decimal sizes: 750.0-750.1 MW (17.86 x 42 = 750.12). Was before
+#   2026-12-29: round sizes 18, 20, 22 MW with whole turbines, farm 756 / 760 / 748 MW.
+#   run_upscaling.py warns when a size gives a farm more than 0.05 % off farm_capacity_MW
+#   (upscaling.farm_capacity_check). If farm_capacity_MW changes, these sizes must be recomputed.
+UPSCALE_TO_MW: [17.86, 19.74, 22.06, 25, 30]
 
 # upscaled: sizes and masses from the rules and laws below (the thesis approach)
 # reference: the real turbine of the same power (01_inputs/real_turbine_22MW.yaml)

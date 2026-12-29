@@ -36,8 +36,8 @@ RESULTS = os.path.join(ROOT, "03_intermediate_results")
 OUT_DIR = os.path.join(ROOT, "08_outputs")
 OUT_CSV = os.path.join(OUT_DIR, "results_by_size.csv")
 OUT_PNG = os.path.join(OUT_DIR, "results_by_size.png")
-LCA_STAGES = ["Materials", "Manufacturing", "Installation", "Operation and Maintenance",
-              "Decommissioning", "End of life"]
+LCA_STAGES = ["Materials", "Manufacturing", "Transport", "Installation", "Operation and Maintenance",
+              "Decommissioning", "End of life"]   # Transport ADDED 2026-12-29 (T1)
 
 # Colours (dataviz reference palette): one series per chart -> one hue; text in the text inks
 SERIES = "#1b64be"

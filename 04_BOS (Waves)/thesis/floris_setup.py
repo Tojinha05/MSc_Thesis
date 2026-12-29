@@ -102,7 +102,9 @@ def floris_turbine(P_MW, size, cf_inputs, params):
     # new_table.update({"ref_air_density": cf_inputs.site.air_density,
     #                   "wind_speed": ws.tolist(), "power": curve["power_kw"].tolist(),
     #                   "thrust_coefficient": ct.tolist()})
-    return {"turbine_type": f"thesis_{P_MW:g}MW", "hub_height": float(size["hub_height_m"]),
+    # CHANGED 2026-12-29 (sizes = farm / N, e.g. 17.86 MW): no dot in the name, FLORIS finds the file
+    # with Path(name).with_suffix(".yaml"), which cuts the name at a dot (thesis_17.86MW -> thesis_17.yaml)
+    return {"turbine_type": f"thesis_{P_MW:g}MW".replace(".", "p"), "hub_height": float(size["hub_height_m"]),
             "rotor_diameter": float(size["rotor_diameter_m"]), "TSR": base["TSR"],
             "operation_model": base["operation_model"], "power_thrust_table": new_table}
 

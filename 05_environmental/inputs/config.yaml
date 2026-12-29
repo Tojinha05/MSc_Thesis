@@ -10,7 +10,7 @@
 #   vessel fuel), Operation and Maintenance (WOMBAT: vessel fuel and turbine material
 #   replacements), Decommissioning (mirror of the installation: same vessel fuel),
 #   End of life (EOL_RECIPES, EOL_ASSIGNMENT).
-# Not modelled yet: Transport (reserved for ground transport, factory -> port).
+#   Transport (ADDED 2026-12-29: manufacturer -> installation port, truck and ship, TRANSPORT_DISTANCES_KM).
 # =============================================================================
 
 
@@ -109,6 +109,46 @@ EXPORT_CABLE_FRACTIONS:
   Polyethylene: 0.244231   # 25.4 / 104.0 (PP/PE)
   Steel:        0.183654   # 19.1 / 104.0
   Bitumen:      0.050000   #  5.2 / 104.0
+
+
+# =========================================================================
+# TRANSPORT (ADDED 2026-12-29, user, T1)
+# =========================================================================
+# Transport stage = stage 2 of the report (Sect. 6.6, Carbon Trust 2024 module A4): component
+# manufacturer -> installation port, by truck and by ship. Stage 1 (material producer ->
+# manufacturer, A2) is in the Materials datasets (every material code is an ecoinvent "market for"
+# dataset, which includes the average transport to the consumer; checked 2026-12-29); stage 3 (port
+# -> site, A4-A5) is the ORBIT vessel fuel in Installation (transit included). No transport is
+# counted twice.
+# Leaf = mass of the component (t) x distance (km) = t*km, one leaf per mode (truck, ship).
+# Distances: Allekotte and Garrett (2024), average European manufacturing (report Table 26); input
+# parameters, to be updated when project data are available.
+# Mass per row (user, 2026-12-29): the Materials of the parts below + the parts replaced in O&M
+# (WOMBAT; same factory -> port transport, user 2026-12-29):
+#   Nacelle (incl. hub)             1.1.2 Hub + 1.2 Nacelle (all its parts)
+#   Blades                          1.1.1 Blades
+#   Tower                           1.3 Tower
+#   Foundation                      2.1 Monopile + 2.2 Transition piece
+#   Offshore substation             4. Offshore Substation
+#   Site cables                     3. Electrical Infrastructure (array cables of every size + export
+#                                   cables) + array cables replaced in O&M
+#   Onshore substation foundation   0 t for now: the inventory has no onshore foundation materials
+#                                   (row kept for when it has, user 2026-12-29)
+#   Onshore substation equipment    5. Onshore Substation
+# Not covered: 2.3 Scour protection (rock): no distance in Table 26 (main problem table, T2).
+# End-of-life transport (C2: site / port -> recycling, incineration, landfill) is not here: to be part of
+# the End of life stage (user, 2026-12-29); not modelled yet (main problem table, T3).
+# Codes: inventory_codes.yaml > Transport (truck: lorry, unspecified | RER; ship: bulk carrier, HFO |
+# GLO, Brussa et al. 2023; filled 2026-12-29, user).
+TRANSPORT_DISTANCES_KM:
+  Nacelle (incl. hub):            {truck: 0,   ship: 1000}
+  Blades:                         {truck: 0,   ship: 2800}
+  Tower:                          {truck: 100, ship: 1000}
+  Foundation:                     {truck: 0,   ship: 1000}
+  Offshore substation:            {truck: 0,   ship: 1000}
+  Site cables:                    {truck: 0,   ship: 1000}
+  Onshore substation foundation:  {truck: 50,  ship: 0}     # transported directly to the onshore site
+  Onshore substation equipment:   {truck: 600, ship: 0}     # transported directly to the onshore site
 
 
 # =========================================================================

@@ -466,7 +466,7 @@ def build_library(P_MW, turbine, inputs, params, raw_weather, cf_inputs, unit_co
     period = cfp.project_period()
     start, end = period["operation_start_year"], period["operation_end_year"]
     config = {
-        "name": f"thesis_{P_MW:g}MW",
+        "name": f"thesis_{P_MW:g}MW".replace(".", "p"),   # CHANGED 2026-12-29: no dot (17.86 -> 17p86; log file names)
         "weather": weather_file,
         "service_equipment": service_equipment,
         "layout": layout_file,

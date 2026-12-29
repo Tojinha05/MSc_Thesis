@@ -19,7 +19,8 @@
 # array cable sections replaced) and End of life (recovered mass x recycling / incineration /
 # landfill fractions, config.yaml > EOL_RECIPES; replaced parts included).
 # Decommissioning (vessels): a mirror of the Installation (same fuel per ORBIT phase; decision
-# 2026-12-09). Transport is reserved for ground transport, not modelled yet: kept commented out ("DISABLED").
+# 2026-12-09). Transport (ADDED 2026-12-29, T1): component manufacturer -> installation port, truck and
+# ship (config.yaml > TRANSPORT_DISTANCES_KM); the old sea-freight version stays commented out ("DISABLED").
 #
 # Scopes: full_farm = whole farm, lifetime; per_FU = full_farm x FU_FACTOR; per_turbine (R6, decision
 # 2026-12-09) = the turbine only, balance of plant left out: turbine materials, their manufacturing,
@@ -88,6 +89,7 @@ SUBSTATION_MATERIAL_SHARES     = _cfg["SUBSTATION_MATERIAL_SHARES"]
 # ADDED 2026-12-15: turbine materials with an ecoinvent process per m3 (kg -> m3 with this density)
 MATERIAL_DENSITY_KG_PER_M3     = _cfg.get("MATERIAL_DENSITY_KG_PER_M3") or {}
 ONS_TOTAL_MASS_T               = _cfg["ONS_TOTAL_MASS_T"]
+TRANSPORT_DISTANCES_KM         = _cfg["TRANSPORT_DISTANCES_KM"]   # ADDED 2026-12-29 (T1)
 # Substation material of each Materials leaf "<code> <material>" (same names in inventory_codes.yaml)
 # CHANGED 2026-12-25 (L1, part 2): array cable leaves for every size of the 132 kV ABB (2010) cables
 # (any size ORBIT may pick; sizes not used have 0 kg). Leaf names without the voltage, so the 66 kV
@@ -602,6 +604,75 @@ def build_inventory_masses(tech):
     # )
 
     # =========================================================================
+    # Preliminary calculations - Transport (ADDED 2026-12-29, user, T1)
+    # =========================================================================
+    # Component manufacturer -> installation port (report Sect. 6.6, stage 2; Carbon Trust 2024
+    # module A4): mass (t) x distance (km) per mode, distances Allekotte and Garrett (2024),
+    # config.yaml > TRANSPORT_DISTANCES_KM (mapping and scope: see there). Parts replaced in O&M
+    # travel the same way (user, 2026-12-29). Scopes as the other stages: per_turbine = the turbine
+    # rows (turbine + its O&M replacements / N), None for the balance of plant.
+
+    def _turbine_row(row):
+        """Row of Table 26 of a turbine component (by its code), None if not a turbine row."""
+        code = row.split(" ")[0]
+        if code == "1.1.1":
+            return "Blades"
+        if code == "1.1.2" or code.startswith("1.2."):
+            return "Nacelle (incl. hub)"
+        if code.startswith("1.3."):
+            return "Tower"
+        return None
+
+    _unmapped = [c for c in _T if _turbine_row(c) is None]
+    if _unmapped:
+        raise ValueError(f"Transport: turbine component(s) {_unmapped} in no row of TRANSPORT_DISTANCES_KM "
+                         "(inventory_masses.py > _turbine_row)")
+
+    def _turbine_transport_kg(row):
+        """(kg per turbine, kg whole farm) of a turbine row: Materials + O&M replacements."""
+        comps = [c for c in _T if _turbine_row(c) == row]
+        pt = sum(_pt(e) for c in comps for e in _T[c].values())
+        pt += sum(_pt(e) for c in comps for e in _OM_T.get(c, {}).values())
+        ff = sum(_ff(e) for c in comps for e in _T[c].values())
+        ff += sum(_ff(e) for c in comps for e in _OM_T.get(c, {}).values())
+        return pt, ff
+
+    def _node_kg(*nodes):
+        """kg, whole farm, of every Materials leaf below the given nodes."""
+        return sum(_ff(e) for n in nodes for e in _leaves(n).values())
+
+    TRANSPORT_MASS_KG = {                                  # row: (kg per turbine or None, kg whole farm)
+        "Nacelle (incl. hub)":           _turbine_transport_kg("Nacelle (incl. hub)"),
+        "Blades":                        _turbine_transport_kg("Blades"),
+        "Tower":                         _turbine_transport_kg("Tower"),
+        "Foundation":                    (None, _node_kg(_SUB["2.1 Monopile"], _SUB["2.2 Transitioning piece"])),
+        "Offshore substation":           (None, _node_kg(_OSS)),
+        "Site cables":                   (None, _node_kg(_EI, _OM_CABLES)),
+        # 0 for now: no onshore foundation materials in the inventory (row kept, user 2026-12-29)
+        "Onshore substation foundation": (None, 0.0),
+        "Onshore substation equipment":  (None, _node_kg(_ONS)),
+    }
+    if set(TRANSPORT_MASS_KG) != set(TRANSPORT_DISTANCES_KM):
+        raise ValueError(f"config.yaml > TRANSPORT_DISTANCES_KM rows {sorted(TRANSPORT_DISTANCES_KM)} must be "
+                         f"{sorted(TRANSPORT_MASS_KG)}")
+
+    def _tkm(row, mode):
+        """Transport leaf (metric ton*km) of a row and mode (truck / ship)."""
+        km = float(TRANSPORT_DISTANCES_KM[row][mode])
+        pt_kg, ff_kg = TRANSPORT_MASS_KG[row]
+        ff = ff_kg / TON_TO_KG * km
+        return {
+            "per_turbine": (pt_kg / TON_TO_KG * km if pt_kg is not None else None, "metric ton*km"),
+            "full_farm":   (ff,                                                     "metric ton*km"),
+            "per_FU":      (ff * FU_FACTOR,                                         "metric ton*km"),
+        }
+
+    TRANSPORT = {
+        f"{i}. {row}": {f"{i}.1 Truck": _tkm(row, "truck"), f"{i}.2 Ship": _tkm(row, "ship")}
+        for i, row in enumerate(TRANSPORT_MASS_KG, start=1)
+    }
+
+    # =========================================================================
     # Preliminary calculations - Manufacturing
     # =========================================================================
     # Processing of the materials (e.g. steel: sheet rolling), grouped by material over
@@ -842,8 +913,13 @@ def build_inventory_masses(tech):
         # =========================================================================
         "Manufacturing": MANUFACTURING,
 
-        # DISABLED: Transport = ground transport (factory -> port), not modelled yet;
-        # port <-> site sailing is in Installation. Old sea-freight version kept for reference:
+        # =========================================================================
+        # TRANSPORT — component manufacturer -> installation port (ADDED 2026-12-29, T1)
+        # =========================================================================
+        "Transport": TRANSPORT,
+
+        # DISABLED (replaced 2026-12-29 by the Transport above): old sea-freight version (mass x
+        # ORBIT port -> site distance), kept for reference; port <-> site sailing is in Installation:
         # # =========================================================================
         # # TRANSPORT
         # # =========================================================================

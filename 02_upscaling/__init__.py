@@ -7,7 +7,7 @@ from .upscaling import (
     component_masses, run_upscaling, group_totals, target_powers,
     describe_rule, rule_parameters,
     inputs_overview_table, scaling_settings_table, component_rules_table, component_mass_table,
-    n_turbines, farm_capacity_MW,
+    n_turbines, farm_capacity_MW, farm_capacity_check,
     turbine_source, reference_turbine, reference_size_variables, reference_component_masses,
 )
 from .materials import (
