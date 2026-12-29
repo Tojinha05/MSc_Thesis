@@ -677,7 +677,9 @@ def build_inventory_masses(tech):
     # =========================================================================
     # Processing of the materials (e.g. steel: sheet rolling), grouped by material over
     # all parts. Turbine: upscaled turbine (per turbine) + parts replaced in O&M (WOMBAT).
-    # Entries 1-7: special course; 8-27: added, no process yet (null code in inventory_codes.yaml).
+    # Entries 1-7: special course; 8-27: added in the thesis. Processes (CHANGED 2026-12-29, M1):
+    # Kröhnert et al. (2025), Annex; entries without a processing step have a null code with the
+    # reason in inventory_codes.yaml > Manufacturing (impact 0, the mass is still computed).
 
     def _turbine_kg(materials):
         """kg per turbine of the given turbine materials (all components)."""

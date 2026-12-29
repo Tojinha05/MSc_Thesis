@@ -10,7 +10,9 @@ Files (since 2026-12-21, E1):
 
 - `XLPE_<size>mm_132kV_ABB.yaml` (ADDED 2026-12-25, L1 part 2): 132 kV three-core copper array
   cables, 185-1000 mm2, ampacity and mass from ABB (2010); resistance, inductance and capacitance
-  copied from ORBIT's `XLPE_500mm_132kV` (power factor 0.83, decision C1); cost per km set by
+  copied from ORBIT's `XLPE_500mm_132kV` (decision C1) and NOT USED since 2026-12-29 (L1 items 8
+  and 9: fixed power factor 1, `orbit_parameters.yaml > thesis_layout > array_cables >
+  power_factor`; kept only because ORBIT requires the keys); cost per km set by
   `orbit_setup.py` from Lundberg (2003). Used when `orbit_parameters.yaml > thesis_layout >
   array_cables > method: thesis`.
 

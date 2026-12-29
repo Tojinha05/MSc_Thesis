@@ -41,6 +41,19 @@ thesis_weather:
                               # Reason (user, 2026-12-22): wait for more favourable weather conditions
                               # and take into account legislation on animal protection from (piling) noise.
 
+# ADDED 2026-12-29 (user decision, L1 item 17): AC grid frequency of the farm, Hz. ORBIT's Cable class
+# uses 60 Hz unless the cable file has line_frequency (ORBIT/ORBIT/phases/design/_cables.py, line 86;
+# the US grid). The farm is in Europe (50 Hz grid), and ABB (2010), the source of the array cable
+# data, gives its values at 50 Hz (charging current per phase at 50 Hz, Tables 41-50).
+# orbit_setup.py adds line_frequency to every thesis cable passed to ORBIT (the 132 kV array cables
+# and the 220 kV export cable); the cable files and the ORBIT library are not changed. ORBIT uses the
+# frequency for: the power factor of each cable (from R, L, C: cable power in MW, so the cable choice
+# per section) and the export cable compensation (shunt reactor cost, electrical_export.py).
+# NOTE 2026-12-29 (L1 item 8): the array cables now use the fixed thesis_layout > array_cables >
+# power_factor, so the frequency only changes the export cable (power per cable, compensation).
+# Was (until 2026-12-29): 60 Hz (ORBIT default).
+thesis_line_frequency_Hz: 50
+
 # --- Site -------------------------------------------------------------------
 site:
   distance: 25               # km, port -> site. CHANGED 2026-12-21 (user, reference case; was 100, placeholder).
@@ -118,7 +131,23 @@ thesis_layout:
     - XLPE_1000mm_132kV_ABB
     # Current of a section = turbines behind x rated power / (sqrt(3) x rated_voltage_kV x power_factor)
     rated_voltage_kV: 132
-    power_factor: 0.83       # the power factor ORBIT calculates for its XLPE_500mm_132kV (L1 table)
+    power_factor: 1.0
+    # DECISION 2026-12-29 (user, L1 items 8 and 9): power factor 1, as Mehta et al. (2024), WINDOW code
+    #   (RNA_modified/scaler.py: turbine_rated_current = P / (collection_voltage x sqrt(3)), no power
+    #   factor; ElectricalCollection/POS_electrical.py, choose_cables: smallest cable with turbines x
+    #   turbine current <= cable capacity [A]; their cable capacities are the same ABB (2010) values).
+    #   Meaning: the turbines send active power only (no reactive power), so the cable is sized for
+    #   the MW alone; the cable choice depends only on the current limit (ampacity) of each cable.
+    # The same fixed value is used by ORBIT (orbit_setup.py, ThesisCustomArraySystemDesign): ORBIT's own
+    #   power factor, calculated from each cable's R, L, C (_cables.py, calc_power_factor), is NOT used.
+    #   Reason: that formula takes the cable's shunt conductance as 1/R (a real XLPE cable leaks almost
+    #   nothing), so thicker cables (lower R) get a lower power factor and fewer MW. With the per-size
+    #   ABB (2010) R, L, C values (L1 item 9) the 1000 mm2 cable would carry only 146 MW in ORBIT, less
+    #   than the 150 MW of 5 x 30 MW, and ORBIT stops; with its current limit (825 A) it carries 188.6 MW
+    #   at power factor 1. So R, L, C no longer change any result (cable files: kept only because
+    #   ORBIT requires the keys).
+    # Was (until 2026-12-29): 0.83, the power factor ORBIT calculated for its XLPE_500mm_132kV at
+    #   60 Hz (no literature source); ORBIT used its own value (0.8458 at 50 Hz) at the same time.
     # Cost per km, Lundberg (2003) via Sanchez Arrizabalaga (2021), 2003 prices:
     #   cost [kEUR/km] = a + b x exp(c x ampacity [A])
     # CHANGED 2026-12-27 (user, L1 item 11; was C2 option b, 2003 prices kept): inflated to EUR 2025
@@ -242,10 +271,12 @@ export_system_design:
                                   # Source: Hollandse Kust (noord) Wind Farm Zone, Project and Site Description,
                                   # October 2019.
                                   # Read by ThesisElectricalDesign (orbit_setup.py); ORBIT's own rule would give 3
-                                  # (ceil(capacity / cable power), 293.6 MW per cable at 825 A).
-                                  # LIMITATION: each cable carries ~370 MW (740 MW / 2), above the power of one
-                                  # cable by ORBIT's rule (293.6 MW at 825 A; 334.6 MW at 940 A, 359.5 MW at
+                                  # (ceil(capacity / cable power), 298.4 MW per cable at 825 A).
+                                  # LIMITATION: each cable carries ~375 MW (750 MW / 2), above the power of one
+                                  # cable by ORBIT's rule (298.4 MW at 825 A; 339.9 MW at 940 A, 365.3 MW at
                                   # 1,010 A overload): the rating is not checked.
+                                  # CHANGED 2026-12-29 (L1 item 17): powers at 50 Hz (power factor 0.949);
+                                  # at 60 Hz they were 293.6, 334.6 and 359.5 MW (power factor 0.934).
   percent_added_length: 0.0
   landfall:
     interconnection_distance: 1.8 # km, onshore part (landfall -> onshore substation). CHANGED 2026-12-22 (user,

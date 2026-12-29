@@ -13,9 +13,18 @@ conductor_size: 400         # mm2. ABB (2010)
 current_capacity: 590        # A, ampacity. ABB (2010)
 rated_voltage: 132            # kV. ABB (2010)
 linear_density: 51.1        # t/km (= kg/m), cable mass. ABB (2010)
-# ac_resistance, inductance and capacitance: COPIED from ORBIT's XLPE_500mm_132kV.yaml (DECISION
-# 2026-12-25, C1, option A; to verify: L1 table). ORBIT uses them only for the power factor; with
-# these values it is 0.83 for every cable (the power factor of the user's current formula).
+# ac_resistance, inductance and capacitance: NOT USED (DECISION 2026-12-29, user, L1 items 8 and 9).
+# ORBIT uses them only to calculate the power factor; the thesis replaces it with the fixed
+# orbit_parameters.yaml > thesis_layout > array_cables > power_factor (1, as Mehta et al. 2024), so
+# they change no result. Kept only because ORBIT's Cable class requires the three keys (it stops if
+# one is missing). Values COPIED from ORBIT's XLPE_500mm_132kV.yaml (decision C1, 2026-12-25), the
+# same for every size; per-size values exist in ABB (2010) (L and C: XLPE Submarine Cable Systems,
+# Table 47; R: XLPE Land Cable Systems, Table 20, DC at 20 C) but are not needed.
 ac_resistance: 0.06           # ohm/km. ORBIT XLPE_500mm_132kV
 inductance: 0.4               # mH/km. ORBIT XLPE_500mm_132kV
 capacitance: 200              # nF/km. ORBIT XLPE_500mm_132kV
+# For reference only (ADDED 2026-12-29, user: kept as comments, NOT USED): per-size values of ABB (2010)
+# ac_resistance: 0.047    # ohm/km. DC at 20 C, copper, XLPE Land Cable Systems, Rev 5, Table 20 (IEC 60228, class 2)
+#                0.0599   # ohm/km. Same at 90 C: R20 x [1 + 0.00393 x (90 - 20)] (IEC 60287-1-1, Table 1); no skin/proximity effect
+# inductance:    0.4      # mH/km. XLPE Submarine Cable Systems, Rev 5, Table 47 (three-core, 132 kV)
+# capacitance:   180      # nF/km. Same table (0.18 uF/km)

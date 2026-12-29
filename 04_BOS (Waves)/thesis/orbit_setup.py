@@ -207,7 +207,8 @@ def load_parameters():
         tuple: (orbit_config, {"weather": thesis_weather block,
                                "vessels_by_size": thesis_vessels_by_size block,
                                "blade_stack_height": thesis_blade_stack_height,
-                               "layout": thesis_layout block})
+                               "layout": thesis_layout block,
+                               "line_frequency_Hz": thesis_line_frequency_Hz})
     """
     config = copy.deepcopy(_load_yaml(PARAMETERS_FILE))
     settings = {"weather":         config.pop("thesis_weather", {"include": False}),
@@ -215,7 +216,9 @@ def load_parameters():
                 # ADDED 2026-12-14: blades stacked on the WTIV deck (1 = flat, ORBIT as delivered)
                 "blade_stack_height": int(config.pop("thesis_blade_stack_height", 1) or 1),
                 # ADDED 2026-12-25 (L1): thesis farm layout (layout_setup.py); method orbit = ORBIT grid
-                "layout": config.pop("thesis_layout", None) or {"method": "orbit"}}
+                "layout": config.pop("thesis_layout", None) or {"method": "orbit"},
+                # ADDED 2026-12-29 (L1 item 17): grid frequency of the thesis cables (empty = ORBIT's 60 Hz)
+                "line_frequency_Hz": config.pop("thesis_line_frequency_Hz", None)}
     if settings["blade_stack_height"] < 1:
         raise ValueError("orbit_parameters.yaml > thesis_blade_stack_height must be 1 or more")
     return config, settings
@@ -264,6 +267,17 @@ def load_cable(name):
     raise FileNotFoundError(f"Cable file '{name}.yaml' not found in {THESIS_LIBRARY}/cables or {ORBIT_LIBRARY}/cables")
 
 
+def set_line_frequency(specs, settings):
+    """
+    ADDED 2026-12-29 (user decision, L1 item 17): the grid frequency (orbit_parameters.yaml >
+    thesis_line_frequency_Hz, 50 Hz in Europe) added to a cable's specs before they go to ORBIT,
+    which otherwise uses 60 Hz (Cable.line_frequency). Empty setting = ORBIT's default kept.
+    """
+    if settings.get("line_frequency_Hz") is not None:
+        specs["line_frequency"] = float(settings["line_frequency_Hz"])
+    return specs
+
+
 class ThesisElectricalDesign(ElectricalDesign):
     """
     ADDED 2026-12-21 (E1, user decision): ORBIT's ElectricalDesign, unchanged except the number of
@@ -284,6 +298,34 @@ class ThesisElectricalDesign(ElectricalDesign):
 ELECTRICAL_DESIGN = ThesisElectricalDesign.__name__   # name of the phase in orbit_parameters.yaml > design_phases
 if ELECTRICAL_DESIGN not in [c.__name__ for c in ProjectManager._design_phases]:   # once per Python session
     ProjectManager.register_design_phase(ThesisElectricalDesign)
+
+
+class ThesisCustomArraySystemDesign(CustomArraySystemDesign):
+    """
+    ADDED 2026-12-29 (user decision, L1 item 8): ORBIT's CustomArraySystemDesign, unchanged except the
+    power factor of the array cables. ORBIT calculates it per cable from R, L, C (Cable.calc_power_factor)
+    and from it the cable power in MW, which sets how many turbines a cable carries. Here every array
+    cable gets the fixed array_system_design > thesis_power_factor (orbit_parameters.yaml > thesis_layout
+    > array_cables > power_factor, 1 as Mehta et al. 2024) and ORBIT's own calc_cable_power is rerun,
+    so ORBIT and the thesis rule (layout_setup.required_cable) use the same value. Reason and source:
+    orbit_parameters.yaml, power_factor. Without thesis_power_factor ORBIT's own value is kept.
+    The class keeps ORBIT's name, because WAVES looks the array phase up by that name
+    (WAVES/waves/project.py); it replaces ORBIT's class in ProjectManager._design_phases (below), as
+    register_design_phase refuses a second phase with the same name. ORBIT's code is not changed.
+    """
+
+    def _compute_maximum_turbines_per_cable(self):
+        power_factor = self._design.get("thesis_power_factor")
+        if power_factor is not None:
+            for cable in self.cables.values():
+                cable.power_factor = float(power_factor)
+                cable.calc_cable_power()          # ORBIT: sqrt(3) x rated_voltage x current_capacity x pf / 1000
+        super()._compute_maximum_turbines_per_cable()
+
+
+ThesisCustomArraySystemDesign.__name__ = ThesisCustomArraySystemDesign.__qualname__ = CUSTOM_ARRAY_DESIGN
+ProjectManager._design_phases = tuple(ThesisCustomArraySystemDesign if c is CustomArraySystemDesign else c
+                                      for c in ProjectManager._design_phases)
 
 
 def load_vessel(name):
@@ -322,14 +364,16 @@ def thesis_array_cables(config, settings, layout, layout_info):
         to_2025 = 1.0
     cables = {}
     for name in ac["cables"]:
-        specs = load_cable(name)
+        specs = set_line_frequency(load_cable(name), settings)   # ADDED 2026-12-29: 50 Hz (L1 item 17)
         specs["cost_per_km"] = (ls.lundberg_cost_per_km(specs["current_capacity"], ac["lundberg_cost"])
                                 * float(to_2025) / usd_to_eur)
         cables[name] = specs
     location = layout.drop(columns=["cable_type", "euclidean_distance"])     # ORBIT's columns only
     location["cable_length"] = location["cable_length"].replace("", 0.0)    # 0 = ORBIT computes it
     location["bury_speed"] = [""] + [0.0] * (len(location) - 1)
-    config["array_system_design"] = {"cables": cables, "location_data": location, "distance": True}
+    config["array_system_design"] = {"cables": cables, "location_data": location, "distance": True,
+                                     # ADDED 2026-12-29 (L1 item 8): fixed power factor, see ThesisCustomArraySystemDesign
+                                     "thesis_power_factor": ac["power_factor"]}
     config["design_phases"] = [CUSTOM_ARRAY_DESIGN if p == GRID_ARRAY_DESIGN else p for p in config["design_phases"]]
     plant = config["plant"]
     for key in ("row_spacing", "substation_distance"):
@@ -357,7 +401,8 @@ def build_config(thesis, layout=None, layout_info=None):
     # ADDED 2026-12-21 (E1): export cable file passed as its contents ({name: specs}, as ORBIT accepts)
     export = config["export_system_design"]
     if isinstance(export["cables"], str):
-        export["cables"] = {export["cables"]: load_cable(export["cables"])}
+        # CHANGED 2026-12-29 (L1 item 17): with the grid frequency (50 Hz), see set_line_frequency
+        export["cables"] = {export["cables"]: set_line_frequency(load_cable(export["cables"]), settings)}
     config["site"]["depth"] = thesis["water_depth_m"]
     config["site"]["mean_windspeed"] = thesis["hub_wind"]["mean_speed_m_s"]
     # FIXED 2026-12-15 (O1): the Weibull scale is passed too. Without it ORBIT's MonopileDesign

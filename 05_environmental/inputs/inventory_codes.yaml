@@ -37,7 +37,8 @@ Materials:
   #   Electronics               market for electronics, for control units (user, 2026-12-14)
   #   Aluminium                 market for aluminium, primary, ingot (user, 2026-12-14)
   #   Paint                     market for alkyd paint, white, without water, in 60% solution state (user, 2026-12-15)
-  #   Balsa                     sawnwood, beam, hardwood, dried (u=10%), planed {RER} (user, 2026-12-15): per m3,
+  #   Balsa                     market for sawnwood, beam, hardwood, dried (u=10%), planed {Europe without Switzerland}
+  #                             (user, 2026-12-15; geography corrected in this comment 2026-12-29, was {RER}): per m3,
   #                             mass converted with 96.4 kg/m3 (config.yaml > MATERIAL_DENSITY_KG_PER_M3)
   #   Electrical steel          market for grain oriented electrical steel, 0.23 mm coil {RER} (user, 2026-12-21, M1;
   #                             no non-oriented electrical steel in this ecoinvent version; blank 2026-12-14 to 2026-12-21)
@@ -202,47 +203,58 @@ Materials:
 # =========================================================================
 # Processing of the materials, grouped by material over all parts (turbine incl. parts
 # replaced in O&M, substructure, substations; cables in 6 and 7). Masses: inventory_masses.py
-# > MANUFACTURING_MATERIALS. 1-7: special course codes. Added in the thesis, no process
-# chosen yet (null): 6.4, 6.5, 7.4, 7.5, 8-27 — the mass is computed, the impact is 0 until a code is set.
+# > MANUFACTURING_MATERIALS. 1-7: special course codes.
+# CHANGED 2026-12-29 (user, M1, Tessa's mapping): processing steps follow Kröhnert et al. (2025),
+# Annex (Processing rows); all processes are {RER}, per kg. Every entry shows its process name.
+# null = no processing step, with the reason next to it (impact 0, the mass is still computed):
+#   - already processed or finished product (the material dataset is the processed form);
+#   - no suitable process (none in Kröhnert et al. 2025 or ecoinvent);
+#   - not processed (as in Kröhnert et al. 2025).
 # Substations (since 2026-12-15): low-alloyed steel in 1, copper 3, aluminium 13, ceramics 17, oil 20, other 22.
 Manufacturing:
-  1. Steel: "910c985e-62f4-50b4-9d19-dc87af4d7a26_e2f62697-57d4-42fe-95bf-c85fd32a9cf0"
-  2. Chromium Steel: "61d42ce8-5b44-58e7-bc4d-fe1195f28d79_68b4fdd4-d341-4ac5-9dbc-59eb34653dab"
-  3. Copper: "ca9cfc51-da30-5466-8bb9-1fb9cfdbb798_cdb7b939-f508-49ed-80f3-b39f6137fe1c"
-  4. Cast Iron: "3c435556-1652-50d6-a692-c4f6dd5af647_8aa5cd19-c1ca-49f1-8efb-c7a28f5ad71f"
+  1. Steel: "910c985e-62f4-50b4-9d19-dc87af4d7a26_e2f62697-57d4-42fe-95bf-c85fd32a9cf0"            # sheet rolling, steel {RER}
+  2. Chromium Steel: "61d42ce8-5b44-58e7-bc4d-fe1195f28d79_68b4fdd4-d341-4ac5-9dbc-59eb34653dab"   # sheet rolling, chromium steel {RER}
+  # CHANGED 2026-12-29 (user, M1, Kröhnert et al. 2025): turbine + substation copper is metal working,
+  # not wire drawing (kept for the cable conductors, 6.1 / 7.1). Was: wire drawing, copper {RER}
+  3. Copper: "c03fcdbd-c37d-5d39-87b1-c3ab1d00ddbd_ec161f58-adae-4afc-ba38-14659925b080"           # metal working, average for copper product manufacturing {RER}
+  # CHANGED 2026-12-29 (user, M1): no processing step. Cast iron is cast, not rolled; the casting is
+  # already in the material process. Was: section bar rolling, steel {RER}
+  4. Cast Iron: null                     # casting already in the material process
   # REMOVED 2026-12-15 (substations now Kröhnert et al. 2025, no polyethylene; cables: 6.3 / 7.3):
   # 5. Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"
   6. Inter-array cables:
-    6.1 Copper: "ca9cfc51-da30-5466-8bb9-1fb9cfdbb798_cdb7b939-f508-49ed-80f3-b39f6137fe1c"
-    6.2 Steel: "224b5c29-a28e-5d0b-aab3-d51d31ef0f5f_444d81a0-13e0-41a4-8f63-e691b0133c04"
-    6.3 Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"
-    6.4 Lead: null
-    6.5 Liquids/other: null   # was 6.5 Glass until 2026-12-14 (array cable mix, Table B)
+    6.1 Copper: "ca9cfc51-da30-5466-8bb9-1fb9cfdbb798_cdb7b939-f508-49ed-80f3-b39f6137fe1c"            # wire drawing, copper {RER}
+    6.2 Steel: "224b5c29-a28e-5d0b-aab3-d51d31ef0f5f_444d81a0-13e0-41a4-8f63-e691b0133c04"             # wire drawing, steel {RER}
+    6.3 Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"   # extrusion, plastic pipes {RER}
+    6.4 Lead: null                       # not processed (as in Kröhnert et al. 2025)
+    6.5 Liquids/other: null              # not processed (as in Kröhnert et al. 2025); was 6.5 Glass until 2026-12-14
   7. Export Cables:
-    7.1 Copper: "ca9cfc51-da30-5466-8bb9-1fb9cfdbb798_cdb7b939-f508-49ed-80f3-b39f6137fe1c"
-    7.2 Steel: "224b5c29-a28e-5d0b-aab3-d51d31ef0f5f_444d81a0-13e0-41a4-8f63-e691b0133c04"
-    7.3 Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"
-    7.4 Lead: null
-    7.5 Bitumen: null   # ADDED 2026-12-14 (export cable mix, Table B)
-  8. Electrical steel: null              # turbine generators
-  9. NdFeB: null                         # turbine magnets
-  10. Epoxy resin: null                  # turbine blades (was 10. Resin until 2026-12-14)
-  11. Glass fibre: null                  # turbine blades
-  12. Balsa: null                        # turbine blades (was 12. Foam/balsa until 2026-12-14)
-  13. Aluminium: null                    # substations, tower
+    7.1 Copper: "ca9cfc51-da30-5466-8bb9-1fb9cfdbb798_cdb7b939-f508-49ed-80f3-b39f6137fe1c"            # wire drawing, copper {RER}
+    7.2 Steel: "224b5c29-a28e-5d0b-aab3-d51d31ef0f5f_444d81a0-13e0-41a4-8f63-e691b0133c04"             # wire drawing, steel {RER}
+    7.3 Polyethylene PE: "7e5a8c97-439f-5fca-921a-860ad94d4593_406ae9de-8894-4c8b-a601-40b7e849b66d"   # extrusion, plastic pipes {RER}
+    7.4 Lead: null                       # not processed (as in Kröhnert et al. 2025)
+    7.5 Bitumen: null                    # not processed (as in Kröhnert et al. 2025); added 2026-12-14
+  8. Electrical steel: null              # turbine generators. Already processed (material is 0.23 mm coil)
+  9. NdFeB: null                         # turbine magnets. Finished product (material is the finished magnet)
+  10. Epoxy resin: null                  # turbine blades. No suitable process (none in Kröhnert et al. 2025 or ecoinvent)
+  11. Glass fibre: null                  # turbine blades. No suitable process (none in Kröhnert et al. 2025 or ecoinvent)
+  12. Balsa: null                        # turbine blades. Already processed (material is planed sawnwood)
+  # CHANGED 2026-12-29 (user, M1, Kröhnert et al. 2025): was null
+  13. Aluminium: "74796df0-c376-591a-b9d0-dfcf877e6b7b_8c3b8032-b310-4dfe-9a9b-93fbd369142d"   # metal working, average for aluminium product manufacturing {RER}; substations, tower
   # CHANGED 2026-12-15 (substations: Kröhnert et al. 2025 materials): 14 Zinc alloys, 15 Kraft paper,
   # 16 Vegetable oil methyl ester, 18 Concrete, 19 SF6 Gas removed (no longer in any part);
   # 17 Ceramic / glass -> 17 Ceramics, 20 Lubricating oil -> 20 Oil, 22 Unspecified -> 22 Other
-  17. Ceramics: null                     # substations
-  20. Oil: null                          # substations (transformer oil)
-  21. Electronics: null                  # turbine converter (was 21. Electronics and electrics, substations too)
-  22. Other: null                        # substations 'Other' (turbine 'Unspecified': none since 2026-12-14)
-  # ADDED 2026-12-14 (turbine material mix, Table B): no process chosen yet
-  23. Carbon fibre: null                 # turbine blades
-  24. Polymers: null                     # turbine blades (polyester, PVC and other polymers)
-  25. Paint: null                        # turbine bedplate, HVAC, nacelle cover
-  26. GFRP: null                         # turbine nacelle cover
-  27. Transformer: null                  # turbine transformer (the ecoinvent material is the whole transformer)
+  17. Ceramics: null                     # substations. Finished product (material is ceramic tile)
+  20. Oil: null                          # substations (transformer oil). Not processed (as in Kröhnert et al. 2025)
+  21. Electronics: null                  # turbine converter. Finished product
+  22. Other: null                        # substations 'Other'. No suitable process (none in Kröhnert et al. 2025 or ecoinvent)
+  # ADDED 2026-12-14 (turbine material mix, Table B)
+  23. Carbon fibre: null                 # turbine blades. Already processed (material is injection moulded)
+  # CHANGED 2026-12-29 (user, M1, Kröhnert et al. 2025): was null
+  24. Polymers: "4a4d5f11-100e-5803-83e3-809b2120fc2b_68d6dfcf-2089-4586-9bbf-ad75591105cf"     # injection moulding {RER}; turbine blades (polyester, PVC and other polymers)
+  25. Paint: null                        # turbine bedplate, HVAC, nacelle cover. Not processed (as in Kröhnert et al. 2025)
+  26. GFRP: null                         # turbine nacelle cover. Already processed (material is injection moulded)
+  27. Transformer: null                  # turbine transformer. Finished product (the ecoinvent material is the whole transformer)
 
 # # =========================================================================
 # # TRANSPORT (ADDED 2026-12-29, user, T1)
