@@ -113,6 +113,14 @@ def main():
             ax.annotate(f"crossing (S{k1[0]})", (x, y), xytext=(10, 8), textcoords="offset points",
                         fontsize=8, color=TEXT_PRIMARY, zorder=6,
                         bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=CRITICAL, lw=1))
+        # Cables over a turbine (counted as crossings, ADDED 2026-12-30, user), same marking
+        over = ls.cables_over_turbines(df)
+        n_cross += len(over)
+        for (k1, turbine, (x, y)) in over:
+            ax.scatter([x], [y], s=260, facecolor="none", edgecolor=CRITICAL, linewidth=2, zorder=5)
+            ax.annotate(f"over {turbine} (S{k1[0]})", (x, y), xytext=(10, 8), textcoords="offset points",
+                        fontsize=8, color=TEXT_PRIMARY, zorder=6,
+                        bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=CRITICAL, lw=1))
 
         # Dominant wind direction (arrow pointing downwind, in the upper-left corner)
         wd = info.get("wind_from_deg")

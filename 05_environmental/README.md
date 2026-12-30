@@ -181,6 +181,19 @@ Leaf format in the masses tree:
 | Label | Method | Category | Indicator | Unit |
 |---|---|---|---|---|
 | `GWP100 (kg CO2-Eq)` | IMPACT World+ v2.1, footprint | climate change | carbon footprint | kg CO2-Eq |
+| `IW+ human health (DALYs)` | IMPACT World+ v2.1, footprint version | human health | remaining human health damage | DALYs |
+| `IW+ ecosystem quality (PDF.m2.yr)` | IMPACT World+ v2.1, footprint version | ecosystem quality | remaining ecosystem quality damage | PDF.m2.yr |
+| `IW+ water scarcity (m3 world Eq deprived)` | IMPACT World+ v2.1, footprint version | water use | water scarcity footprint | m3 world Eq deprived |
+| `IW+ fossil and nuclear energy (MJ deprived)` | IMPACT World+ v2.1, footprint version | energy resources: non-renewable | fossil and nuclear energy use | MJ deprived |
+| `ReCiPe human health (DALYs)` | ReCiPe 2016 v1.03, endpoint (H) | total: human health | human health | DALYs |
+| `ReCiPe ecosystem quality (species.yr)` | ReCiPe 2016 v1.03, endpoint (H) | total: ecosystem quality | ecosystem quality | species.yr |
+| `ReCiPe natural resources (USD 2013)` | ReCiPe 2016 v1.03, endpoint (H) | total: natural resources | natural resources | USD 2013 |
+
+ADDED 2026-12-30 (task E1): the indicators below GWP100, chosen in `07_run_model/run_model.ipynb`
+(part 3, *Impact methods*). Normalization factors (PLACEHOLDER, to verify) are in
+`inputs/config.yaml > NORMALIZATION_FACTORS` (normalized = result x factor, no weighting).
+The engine prefers the column that matches all four strings exactly (`endpoint (H)` is also
+contained in `endpoint (H) no LT`).
 
 To add another impact category, add an entry under `IMPACT_COLUMNS` in `inputs/config.yaml`
 matching the exact method / category / indicator / unit strings in the ecoinvent sheet headers.

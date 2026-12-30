@@ -77,9 +77,13 @@ def _find_impact_column_index(raw_df, impact_def):
         print(f"\n  [DEBUG] Multiple columns matched for '{impact_def.get('indicator')}' — listing all:")
         for idx, r0, r1, r2, r3 in all_matches:
             print(f"    col {idx:>4}: method='{r0}' | category='{r1}' | indicator='{r2}' | unit='{r3}'")
-        print(f"  [DEBUG] Using first match: col {all_matches[0][0]}\n")
+        print(f"  [DEBUG] Using the exact match if there is one, otherwise the first\n")
 
-    chosen = all_matches[0]
+    # CHANGED 2026-12-30 (task E1): prefer the column whose four fields equal the config exactly,
+    # e.g. "ReCiPe 2016 v1.03, endpoint (H)" is also contained in "... endpoint (H) no LT", which
+    # comes first in the file. Without an exact match: the first match, as before.
+    exact = [m for m in all_matches if m[1:] == (method, category, indicator, unit)]
+    chosen = exact[0] if exact else all_matches[0]
     print(f"  [DEBUG] Column selected for '{impact_def.get('indicator')}': col {chosen[0]} "
           f"| method='{chosen[1]}' | category='{chosen[2]}' | indicator='{chosen[3]}' | unit='{chosen[4]}'")
     return chosen[0]

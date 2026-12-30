@@ -40,8 +40,32 @@ G_PER_KG = 1000.0
 
 
 def gwp_label():
-    """Label of the (single) impact category, e.g. 'GWP100 (kg CO2-Eq)'."""
+    """Label of the GWP100 impact category (the first in IMPACT_COLUMNS), e.g. 'GWP100 (kg CO2-Eq)'."""
     return list(IMPACT_COLUMNS.keys())[0]
+
+
+# ADDED 2026-12-30 (user, task E1): more impact indicators and normalization (config.yaml)
+def impact_labels():
+    """All impact labels of config.yaml > IMPACT_COLUMNS (GWP100 first)."""
+    return list(IMPACT_COLUMNS.keys())
+
+
+def impact_groups():
+    """{method group: [labels]} from IMPACT_COLUMNS > group (e.g. 'IMPACT World+', 'ReCiPe 2016')."""
+    groups = {}
+    for label, d in IMPACT_COLUMNS.items():
+        groups.setdefault(d.get("group", d["method"]), []).append(label)
+    return groups
+
+
+def impact_unit(label):
+    """Unit of an impact label (IMPACT_COLUMNS > unit)."""
+    return IMPACT_COLUMNS[label]["unit"]
+
+
+def normalization_factors():
+    """{label: {'factor': float, 'set': str}} from config.yaml > NORMALIZATION_FACTORS (PLACEHOLDER values)."""
+    return lca_engine._cfg.get("NORMALIZATION_FACTORS") or {}
 
 
 def load_inventory_codes():
@@ -67,7 +91,11 @@ def ecoinvent_available():
 def _file_signature(path):
     """Size and modification time, used to detect a stale cache."""
     st = os.stat(path)
-    return {"file": os.path.basename(path), "size": st.st_size, "mtime": st.st_mtime}
+    # CHANGED 2026-12-30 (task E1): the impact columns are part of the signature, so the cache is
+    # rebuilt when IMPACT_COLUMNS changes (it only holds the columns of the config it was made with)
+    return {"file": os.path.basename(path), "size": st.st_size, "mtime": st.st_mtime,
+            "impacts": {k: {f: v[f] for f in ("method", "category", "indicator", "unit")}
+                        for k, v in IMPACT_COLUMNS.items()}}
 
 
 def load_ecoinvent(use_cache=True, verbose=True):
@@ -207,7 +235,8 @@ def results_long(run, P_MW):
 
     Returns:
         DataFrame: P_MW, scope, life_stage, lca_component, material,
-                   component_name, path, quantity, unit, ef_kgCO2e_per_unit, gwp_kgCO2e
+                   component_name, path, quantity, unit, ef_kgCO2e_per_unit, gwp_kgCO2e,
+                   + one column per impact label (impact_labels(), own unit)
     """
     leaves = {l["leaf"]: l for l in turbine_leaves(run["codes"], run["masses"])}
     gwp = gwp_label()
@@ -232,6 +261,8 @@ def results_long(run, P_MW):
                 "unit":               comp["unit"],
                 "ef_kgCO2e_per_unit": run["resolved_efs"][comp["process_code"]][gwp],
                 "gwp_kgCO2e":         comp[gwp],
+                # ADDED 2026-12-30 (task E1): every impact of IMPACT_COLUMNS, in its own unit
+                **{label: comp.get(label, 0.0) for label in impact_labels()},
             })
     return pd.DataFrame(rows)
 

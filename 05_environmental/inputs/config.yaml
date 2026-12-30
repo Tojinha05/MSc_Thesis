@@ -29,12 +29,85 @@ REF_UNIT_COLUMN:       "Reference Product Unit"
 REF_AMOUNT_COLUMN:     "Reference Product Amount"
 
 # --- IMPACT CATEGORIES ---
+# The first entry must stay GWP100: lca_runner.gwp_label() and lca_analysis.ipynb take the first key.
+# ADDED 2026-12-30 (user, task E1): more indicators, grouped by `group` (used by run_model.ipynb,
+# part 3 "Impact methods"; the engine reads only method, category, indicator, unit). Names exactly
+# as in the ecoinvent LCIA file (rows Method / Category / Indicator / unit). The engine matches by
+# "contains", so the ReCiPe (H) entries would also match "(H) no LT": lca_engine now prefers the
+# exact match (the version without "no LT", as asked).
 IMPACT_COLUMNS:
+  # --- IMPACT World+ v2.1, footprint version (the method GWP already uses) ---
   "GWP100 (kg CO2-Eq)":
+    group:     "IMPACT World+"
     method:    "IMPACT World+ v2.1, footprint"
     category:  "climate change"
     indicator: "carbon footprint"
     unit:      "kg CO2-Eq"
+  "IW+ human health (DALYs)":
+    group:     "IMPACT World+"
+    method:    "IMPACT World+ v2.1, footprint version"
+    category:  "human health"
+    indicator: "remaining human health damage"
+    unit:      "DALYs"
+  "IW+ ecosystem quality (PDF.m2.yr)":
+    group:     "IMPACT World+"
+    method:    "IMPACT World+ v2.1, footprint version"
+    category:  "ecosystem quality"
+    indicator: "remaining ecosystem quality damage"
+    unit:      "PDF.m2.yr"
+  "IW+ water scarcity (m3 world Eq deprived)":
+    group:     "IMPACT World+"
+    method:    "IMPACT World+ v2.1, footprint version"
+    category:  "water use"
+    indicator: "water scarcity footprint"
+    unit:      "m3 world Eq deprived"
+  "IW+ fossil and nuclear energy (MJ deprived)":
+    group:     "IMPACT World+"
+    method:    "IMPACT World+ v2.1, footprint version"
+    category:  "energy resources: non-renewable"
+    indicator: "fossil and nuclear energy use"
+    unit:      "MJ deprived"
+  # --- ReCiPe 2016 v1.03, endpoint (H) (the version without "no LT") ---
+  "ReCiPe human health (DALYs)":
+    group:     "ReCiPe 2016"
+    method:    "ReCiPe 2016 v1.03, endpoint (H)"
+    category:  "total: human health"
+    indicator: "human health"
+    unit:      "DALYs"
+  "ReCiPe ecosystem quality (species.yr)":
+    group:     "ReCiPe 2016"
+    method:    "ReCiPe 2016 v1.03, endpoint (H)"
+    category:  "total: ecosystem quality"
+    indicator: "ecosystem quality"
+    unit:      "species.yr"
+  "ReCiPe natural resources (USD 2013)":
+    group:     "ReCiPe 2016"
+    method:    "ReCiPe 2016 v1.03, endpoint (H)"
+    category:  "total: natural resources"
+    indicator: "natural resources"
+    unit:      "USD 2013"
+
+# --- NORMALIZATION (ADDED 2026-12-30, user, task E1) ---
+# normalized = result x factor (no weighting). PLACEHOLDER (to verify, open problem N1): read by the
+# user from SimaPro screens (2026-12-30); the SimaPro method versions may not match the ecoinvent
+# versions above. Indicators without a factor (carbon footprint, water scarcity, fossil and nuclear
+# energy) are shown but not normalized.
+NORMALIZATION_FACTORS:
+  "ReCiPe human health (DALYs)":
+    factor: 41.7         # PLACEHOLDER. SimaPro: ReCiPe 2016 Endpoint (H), set "World (2010) H/Official"
+    set:    "ReCiPe 2016 Endpoint (H), World (2010) H/Official (SimaPro)"
+  "ReCiPe ecosystem quality (species.yr)":
+    factor: 676          # PLACEHOLDER. SimaPro: ReCiPe 2016 Endpoint (H), set "World (2010) H/Official"
+    set:    "ReCiPe 2016 Endpoint (H), World (2010) H/Official (SimaPro)"
+  "ReCiPe natural resources (USD 2013)":
+    factor: 5.97e-5      # PLACEHOLDER. SimaPro: ReCiPe 2016 Endpoint (H), set "World (2010) H/Official"
+    set:    "ReCiPe 2016 Endpoint (H), World (2010) H/Official (SimaPro)"
+  "IW+ human health (DALYs)":
+    factor: 13.7         # PLACEHOLDER. SimaPro: IMPACT World+ Endpoint V1.04, set "Stepwise 2006 values"
+    set:    "IMPACT World+ Endpoint V1.04, Stepwise 2006 values (SimaPro)"
+  "IW+ ecosystem quality (PDF.m2.yr)":
+    factor: 0.000101     # PLACEHOLDER. SimaPro: IMPACT World+ Endpoint V1.04, set "Stepwise 2006 values"
+    set:    "IMPACT World+ Endpoint V1.04, Stepwise 2006 values (SimaPro)"
 
 # =========================================================================
 # MATERIALS - PARAMETERS

@@ -65,25 +65,41 @@
 #     (orbit_section_length_km: straight distance + 2 x water depth, DECISION 2026-12-29, user, as
 #     L1 item 10; Cazzaro et al. use the straight distance), so the chosen strings are the cheapest
 #     in what ORBIT then costs;
-#   - inside a group: the cheapest chain from the substation through the group's turbines (all
-#     orders of the turbines are tried; 5 turbines = 120 orders). Cazzaro et al. use a minimum
-#     spanning tree (Prim) inside each group, which can branch; ORBIT's custom layout
-#     (CustomArraySystemDesign) can only model chains (each turbine has one position on a string,
-#     counted from the substation), so the cheapest chain is used instead (a difference from
-#     Cazzaro et al. to state in the thesis). Was before 2026-12-29: nearest neighbour from the
-#     turbine nearest the substation (L1 item 3);
-#   - crossings: not allowed (L1 item 12, as Mehta et al. 2024). The groups are connected in sweep
-#     order and each group takes its cheapest chain that crosses no section already placed;
-#     a try is ranked first by its number of crossings and then by cost, so a try with a crossing is
-#     kept only if every try has one (Cazzaro et al. add a very large penalty per crossing, M3 =
-#     1e9, Sect. 2.3, step 5: same effect). Every pair of sections is checked again afterwards
-#     (cable_crossings) and reported;
+#   - inside a group (CHANGED 2026-12-30, user, task L1 "nearest-neighbour chain"): a nearest-
+#     neighbour chain, closer to Cazzaro et al. (Sect. 3), who connect each group with the shortest
+#     links (minimum spanning tree, Prim): first section substation -> the group's turbine nearest
+#     to the substation, then from the last connected turbine -> the nearest turbine of the group
+#     not yet connected, until the group is done. Always from the last turbine (no branches),
+#     because ORBIT's custom layout (CustomArraySystemDesign) can only model chains (each turbine has
+#     one position on a string, counted from the substation): a difference from Cazzaro et al. to
+#     state in the thesis. Distance = ORBIT's section length (straight distance + 2 x water depth).
+#     Ties (two turbines at the same distance; DECISION 2026-12-30, user): the first in sweep order;
+#     distances closer than 1 cm count as equal (TIE_TOL_KM, a technical tolerance: positions are
+#     rounded to 1 mm). Step back (DECISION 2026-12-30, user, "way 1"; own rule, not in Cazzaro et
+#     al. or Mehta et al., to state in the thesis): the plain nearest-neighbour chain left a
+#     crossing in every size (mostly the last section running back over a turbine of its own
+#     string, as a chain cannot branch); so, if a section would cross (a section of the chain or of
+#     the groups placed before, or run over a turbine), the next nearest turbine is tried instead,
+#     stepping back as far as needed (the first turbine stays the one nearest the substation): the
+#     chain = the first crossing-free chain in nearest-neighbour order; if there is none, the plain
+#     nearest-neighbour chain (its crossings get the penalty below). Was 2026-12-29: the cheapest
+#     chain of all orders of the group (120 orders for 5 turbines, cost = length x cost per km),
+#     avoiding sections already placed;
+#   - crossings (CHANGED 2026-12-30, user): penalty of Cazzaro et al. (Sect. 2.3, step 5): score of a
+#     try = cable cost (EUR) + M3 x number of crossings, M3 = 1e9 (CROSSING_PENALTY); the try with
+#     the lowest score is kept. Crossings of a try = every pair of sections that cross or overlap
+#     (touching at a shared end does not count) + every section that runs over a turbine that is not
+#     one of its ends (within 1 cm; DECISION 2026-12-30, user). Mehta et al. (2024) do not allow
+#     crossings (L1 item 12): a kept try with a crossing is reported (run_waves.py warning). Was
+#     2026-12-29: ranked first by the number of crossings, then by cost (same ranking, as the
+#     array cable costs ~4e7 EUR << 1e9). Every section is checked again afterwards
+#     (cable_crossings, cables_over_turbines) and reported;
 #   - turbines per string: fixed at turbines_per_string = 5 (Mehta et al. 2024; user, 2026-12-29).
 #     Cazzaro et al. also try every number between n/C and the largest cable's capacity: not done
 #     here. Their limit C on the cables at the substation is not used (no such limit in the model);
 #   - ties (DECISION 2026-12-29, user): tries are made clockwise first, then anticlockwise, the
 #     starting turbines in clockwise order from the dominant wind direction; of tries with the same
-#     cost the first is kept (the same result every run). Was before 2026-12-29: one sweep, clockwise
+#     score the first is kept (the same result every run). Was before 2026-12-29: one sweep, clockwise
 #     from the dominant wind direction (L1 item 2: start without a reason linked to the cables, up
 #     to +11 % array cable at 25 MW);
 #   - DECISION 2026-12-27 (user, L1 item 1, closed): a sweep instead of Mehta et al.'s
@@ -111,7 +127,6 @@
 # are > 0: ORBIT's CustomArraySystemDesign treats a coordinate of exactly 0 as "no turbine".
 # =============================================================================
 
-import itertools
 import math
 import os
 
@@ -272,15 +287,21 @@ def string_cable_costs(per_string, P_MW, cables, cable_settings):
     return out
 
 
+TIE_TOL_KM = 1e-5      # 1 cm: two distances closer than this are equal (DECISION 2026-12-30, user; a
+                       # technical tolerance, not from the literature: positions are rounded to 1 mm,
+                       # so equal grid distances differ by up to ~1 mm in the computer)
+CROSSING_PENALTY = 1e9 # M3 of Cazzaro et al. (2020), Sect. 2.3, step 5 (EUR per crossing)
+
+
 def cazzaro_sweep(df, wind_from_deg, per_string, costs, water_depth_m):
     """
-    String and order of every turbine (Sweep multistart of Cazzaro et al. 2020 with chains, see the
-    header), written into df (a copy). costs: string_cable_costs.
+    String and order of every turbine (Sweep multistart of Cazzaro et al. 2020 with a nearest-
+    neighbour chain per group, see the header), written into df (a copy). costs: string_cable_costs.
 
     Returns:
         tuple: (DataFrame: df with string (0, 1, ...) and order (0 = next to the substation),
                 dict: the kept try: direction, start turbine, tries, cost EUR 2025, ORBIT length km,
-                crossings)
+                crossings, score)
     """
     df = df.copy()
     oss = df[df["id"] == df["substation_id"]].iloc[0]
@@ -297,27 +318,60 @@ def cazzaro_sweep(df, wind_from_deg, per_string, costs, water_depth_m):
     def section(a, b):                                                         # (length km ORBIT, (a, b))
         return orbit_section_length_km(math.hypot(b[0] - a[0], b[1] - a[1]), water_depth_m)
 
-    cache = {}
+    def nearest_first(here, left):
+        """Turbines of `left` (in sweep order) from the nearest to the farthest to `here` (ORBIT section
+        length); distances within TIE_TOL_KM are equal, then the first in sweep order comes first."""
+        left, out = list(left), []
+        while left:
+            d = [section(here, xy[k]) for k in left]
+            i = next(i for i, L in enumerate(d) if L <= min(d) + TIE_TOL_KM)
+            out.append(left.pop(i))
+        return out
 
-    def chains(group):
-        """All chains of a group from the substation, cheapest first: [(self crossings, cost, length, order, sections)]."""
-        key = tuple(sorted(group))
-        if key not in cache:
-            out = []
-            for perm in itertools.permutations(key):
-                here, secs, cost, length = o, [], 0.0, 0.0
-                for pos, k in enumerate(perm):
-                    L = section(here, xy[k])
-                    cost += L * costs[len(perm) - pos][1]
-                    length += L
-                    secs.append((here, xy[k]))
-                    here = xy[k]
-                self_x = sum(_segments_cross(*secs[i], *secs[j])
-                             for i in range(len(secs)) for j in range(i + 1, len(secs)))
-                out.append((self_x, cost, length, perm, secs))
-            out.sort(key=lambda c: (c[0], c[1], c[3]))
-            cache[key] = out
-        return cache[key]
+    def crosses(a, b, secs):
+        """Section a-b crosses or overlaps a section of secs, or runs over a turbine (DECISION 2026-12-30)."""
+        return (any(_segments_cross(a, b, p, q) for p, q in secs)
+                or any(_passes_over(a, b, p) for p in xy))
+
+    def chain_result(group, chain):
+        """(cost EUR, length km, order, sections) of a chain from the substation."""
+        here, secs, cost, length = o, [], 0.0, 0.0
+        for pos, k in enumerate(chain):
+            L = section(here, xy[k])
+            cost += L * costs[len(group) - pos][1]                             # cable for the turbines behind
+            length += L
+            secs.append((here, xy[k]))
+            here = xy[k]
+        return cost, length, tuple(chain), secs
+
+    def nn_chain(group, placed):
+        """
+        Nearest-neighbour chain of a group (in sweep order) with step back (DECISION 2026-12-30, user,
+        "way 1"): substation -> the group's turbine nearest to it (fixed), then from the last
+        connected turbine -> the nearest one not yet connected. If a section would cross (see
+        crosses; sections of this chain and of the groups placed before), step back and try the
+        next nearest, and so on: the first crossing-free chain in nearest-neighbour order. If there
+        is none, the plain nearest-neighbour chain (its crossings get the penalty).
+        """
+        first = nearest_first(o, group)[0]
+        plain = [first]
+        while len(plain) < len(group):
+            plain.append(nearest_first(xy[plain[-1]], [k for k in group if k not in plain])[0])
+
+        def search(chain, secs):
+            if len(chain) == len(group):
+                return chain
+            here = xy[chain[-1]]
+            for k in nearest_first(here, [k for k in group if k not in chain]):
+                if not crosses(here, xy[k], secs):
+                    found = search(chain + [k], secs + [(here, xy[k])])
+                    if found:
+                        return found
+            return None
+
+        ok = not crosses(o, xy[first], placed)
+        found = search([first], placed + [(o, xy[first])]) if ok else None
+        return chain_result(group, found or plain)
 
     starts = sorted(range(N), key=lambda k: ((bearing[k] - wind_from_deg) % 360.0, dist[k]))
     best, seen, n_tries = None, set(), 0
@@ -329,22 +383,22 @@ def cazzaro_sweep(df, wind_from_deg, per_string, costs, water_depth_m):
                 continue
             seen.add(order)
             n_tries += 1
-            placed, picked, crossings, cost, length = [], [], 0, 0.0, 0.0
+            secs, picked, cost, length = [], [], 0.0, 0.0
             for g in range(0, N, per_string):
-                cands = chains(order[g:g + per_string])
-                pick = next((c for c in cands if c[0] == 0 and
-                             not any(_segments_cross(a, b, p, q) for a, b in c[4] for p, q in placed)), None)
-                if pick is None:                                               # every chain crosses: fewest crossings
-                    pick = min(cands, key=lambda c: (c[0] + sum(_segments_cross(a, b, p, q) for a, b in c[4]
-                                                                for p, q in placed), c[1], c[3]))
-                    crossings += pick[0] + sum(_segments_cross(a, b, p, q) for a, b in pick[4] for p, q in placed)
-                placed += pick[4]
-                picked.append(pick[3])
-                cost += pick[1]
-                length += pick[2]
-            if best is None or (crossings, cost) < (best["crossings"], best["cost_eur"] - 1e-6):
+                c, L, chain, s = nn_chain(order[g:g + per_string], secs)
+                cost, length = cost + c, length + L
+                picked.append(chain)
+                secs += s
+            # crossings of the try: every pair of sections that cross or overlap + every section
+            # over a turbine that is not one of its ends (DECISION 2026-12-30, user)
+            crossings = sum(_segments_cross(*secs[i], *secs[j])
+                            for i in range(len(secs)) for j in range(i + 1, len(secs)))
+            crossings += sum(_passes_over(a, b, p) for a, b in secs for p in xy)
+            score = cost + CROSSING_PENALTY * crossings                        # Cazzaro et al., Sect. 2.3, step 5
+            if best is None or score < best["score"] - 1e-6:                   # ties: the first try is kept
                 best = {"direction": "clockwise" if direction == 1 else "anticlockwise", "start": ids[k0],
-                        "crossings": crossings, "cost_eur": cost, "length_km": length, "chains": picked}
+                        "crossings": crossings, "cost_eur": cost, "length_km": length, "score": score,
+                        "chains": picked}
     string = np.zeros(N, dtype=int)
     order_in = np.zeros(N, dtype=int)
     for s_i, chain in enumerate(best["chains"]):
@@ -394,6 +448,18 @@ def _segments_cross(p1, p2, q1, q2, tol=1e-9):
     return False
 
 
+def _passes_over(a, b, p, tol=TIE_TOL_KM):
+    """
+    True if section a-b runs over turbine p (p within tol of the section, not at one of its ends).
+    ADDED 2026-12-30 (user): counted as a crossing.
+    """
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    if L <= tol or math.hypot(p[0] - a[0], p[1] - a[1]) <= tol or math.hypot(p[0] - b[0], p[1] - b[1]) <= tol:
+        return False
+    along = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L
+    return 0.0 < along < L and abs(_cross(a, b, p)) / L <= tol
+
+
 def cable_crossings(df):
     """Pairs of cable sections that cross: [((string, order), (string, order))]."""
     sec = cable_sections(df)
@@ -404,6 +470,14 @@ def cable_crossings(df):
             if _segments_cross(a1, b1, a2, b2):
                 out.append(((s1, o1), (s2, o2)))
     return out
+
+
+def cables_over_turbines(df):
+    """Cable sections over a turbine that is not one of their ends: [((string, order), turbine id, (x, y))]."""
+    t = df[df["id"] != df["substation_id"]]
+    pts = [(r["id"], (float(r["longitude"]), float(r["latitude"]))) for _, r in t.iterrows()]
+    return [((s, o_), k, p) for s, o_, a, b in cable_sections(df) for k, p in pts
+            if _passes_over((float(a[0]), float(a[1])), (float(b[0]), float(b[1])), p)]
 
 
 def required_cable(n_behind, P_MW, cables, voltage_kV, power_factor):
@@ -461,15 +535,16 @@ def build(P_MW, n_turbines, rotor_diameter_m, settings, raw_weather, period, cab
         per = int(ac["turbines_per_string"])
         costs = string_cable_costs(per, P_MW, cables, ac)
         df, best = cazzaro_sweep(df, direction, per, costs, water_depth_m)
-        crossings = cable_crossings(df)
+        crossings = [f"string {a[0]} order {a[1]} x string {b[0]} order {b[1]}" for a, b in cable_crossings(df)]
+        crossings += [f"string {s[0]} order {s[1]} over turbine {k}" for s, k, _ in cables_over_turbines(df)]
         info.update({"strings": int(math.ceil(n_turbines / per)), "turbines_per_string": per,
-                     "string_method": "Sweep multistart, Cazzaro et al. (2020), cheapest chain per group",
+                     "string_method": "Sweep multistart, Cazzaro et al. (2020), nearest-neighbour chain per group",
                      "sweep_tries": best["tries"], "sweep_direction": best["direction"],
                      "sweep_start_turbine": best["start"],
                      "array_cable_cost_meur_2025": round(best["cost_eur"] / 1e6, 3),
                      "array_cable_length_km": round(best["length_km"], 3),
                      "last_string": n_turbines - per * (math.ceil(n_turbines / per) - 1),
-                     "crossings": [f"string {a[0]} order {a[1]} x string {b[0]} order {b[1]}" for a, b in crossings]})
+                     "crossings": crossings})
     path = LAYOUT_FILE.format(P=P_MW)
     df.to_csv(path, index=False)
     info.update({"spacing": settings["spacing"], "spacing_D": info["spacing_km"] * 1000.0 / rotor_diameter_m,

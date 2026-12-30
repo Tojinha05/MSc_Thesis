@@ -77,9 +77,12 @@ site:
 #   part 2, array cables: Sweep multistart of Cazzaro et al. (2020, Applied Energy 278, 115617,
 #     Sect. 3): turbines ordered by their angle around the substation, cut into strings of
 #     turbines_per_string; every starting turbine and both directions are tried and the cheapest
-#     result is kept (total cost = sum of length x cost per km; ORBIT's section length); inside each
-#     string the cheapest chain from the substation, no crossings. DECISION 2026-12-29 (user, L1
-#     items 2 and 3, closed). Chains instead of Cazzaro's spanning trees (ORBIT's custom layout,
+#     result is kept (total cost = sum of length x cost per km; ORBIT's section length); DECISION
+#     2026-12-29 (user, L1 items 2 and 3, closed). Inside each string a nearest-neighbour chain from
+#     the substation, with a step back to the next nearest turbine where a section would cross
+#     (CHANGED 2026-12-30, user; was the cheapest chain); crossings and cables over
+#     turbines get Cazzaro's penalty M3 = 1e9 EUR each (Sect. 2.3, step 5; CHANGED 2026-12-30,
+#     user). Chains instead of Cazzaro's spanning trees (ORBIT's custom layout,
 #     CustomArraySystemDesign, cannot model branches; L1 item 1) and 5 turbines per string (Mehta et
 #     al. 2024). ORBIT's custom layout installs them with the cables below. Details: layout_setup.py
 #     header.
@@ -111,8 +114,9 @@ thesis_layout:
     turbines_per_string: 5   # Mehta et al. (2024)
     # Crossings: never allowed (DECISION 2026-12-27, user, L1 item 12, as Mehta et al. 2024, WINDOW
     #   code: an arc is accepted only if edge_crossings(...) is False). REMOVED 2026-12-29 (L1 items
-    #   2 and 3): the setting refuse_crossings (was true); the Cazzaro sweep always ranks crossings
-    #   first (layout_setup.py, cazzaro_sweep)
+    #   2 and 3): the setting refuse_crossings (was true). CHANGED 2026-12-30 (user): each crossing
+    #   (and each cable over a turbine) adds M3 = 1e9 EUR to the score of a try (Cazzaro et al. 2020,
+    #   Sect. 2.3, step 5; layout_setup.py, cazzaro_sweep); a kept try with a crossing is reported
     # Strings: Sweep multistart, Cazzaro et al. (2020), see part 2 above (no setting)
     # Section length: ORBIT's rule, straight distance + 2 x water depth (DECISION 2026-12-27, user,
     #   L1 item 10, closed). Mehta et al. (2024, WINDOW code) use the straight distance only; ORBIT's
