@@ -45,37 +45,83 @@ SITE:
   air_density_kg_m3:         1.225   # standard atmosphere (ISA, sea level); not in the weather file
 
 
-# Fuel per ORBIT VESSEL FILE (t/day). CHANGED 2026-12-14 (vessel update): keyed by vessel file
-# (04_BOS (Waves)/thesis/orbit_library/vessels/ or the ORBIT library), no longer by ORBIT vessel
-# role, because the WTIV now depends on the turbine size (orbit_parameters.yaml >
-# thesis_vessels_by_size). Which file each ORBIT vessel used: export_from_orbit.yaml > VESSELS.
-# A value is either one number (same rate for every activity) or the rate per activity
-# {transit, standby, crane_work}; INSTALLATION_FUEL_ACTIVITY_RATE says which ORBIT time uses which.
+# =============================================================================
+# VESSEL FUEL (installation: ORBIT vessels; O&M: WOMBAT vessels)
+# =============================================================================
+# CHANGED 2026-12-31 (user, R23): the placeholder rates (DTU special course values and own
+# conversions; ORBIT and WOMBAT vessel files have no fuel data) are replaced by:
+#   - Brave Tern / Wind Ally (WTIVs, and the O&M heavy lift vessel matched to them): their own
+#     specification data (unchanged, see below);
+#   - the other vessels: Arvesen, A., Birkeland, C., & Hertwich, E. G. (2013). The importance of
+#     ships and spare parts in LCAs of offshore wind power. Environmental Science & Technology,
+#     47, 2948-2956. https://doi.org/10.1021/es304509r, Supporting Information, Table 32
+#     ("Overview of marine vessel operations"): one average rate per vessel, = engine power P x
+#     specific fuel consumption 190 g/kWh x average load 30 % / fuel density.
+# Every vessel has a fuel type (MGO or HFO): density (l/h -> kg) and energy content (kg -> MJ) per
+# fuel in 05_environmental/inputs/config.yaml > FUELS; both fuels use the same ecoinvent process.
+# LIMITATIONS (R23, user 2026-12-30/31, to state in the thesis):
+#   - our vessels are matched to Arvesen et al.'s vessels by their job only: the ORBIT and WOMBAT
+#     vessel files give no engine power, so the vessel size cannot be compared (ORBIT's example
+#     heavy lift vessel, 5,500 t crane, is much larger than Arvesen's 2,750 kW crane vessel);
+#   - Arvesen et al.'s rates are averages over the whole work time (30 % load, slow cruise and
+#     manoeuvring): the same rate is used for every vessel time, except where stated;
+#   - vessels and machines in Arvesen et al. that ORBIT does not model, so not counted: tugboats
+#     (transport of foundations, turbines and jack-up vessels), the seabed excavator and its barge,
+#     the vessel for the cable tie-in (pull-through J-tubes); also port and onshore machinery.
+
+# Installation: fuel per ORBIT VESSEL FILE (04_BOS (Waves)/thesis/orbit_library/vessels/ or the ORBIT
+# library; which file each ORBIT vessel used: export_from_orbit.yaml > VESSELS; the WTIV depends on
+# the turbine size, orbit_parameters.yaml > thesis_vessels_by_size). CHANGED 2026-12-31 (R23; was
+# INSTALLATION_VESSEL_FUEL_T_PER_DAY, all in t/day): each file gives
+#   fuel: MGO | HFO, and either t_per_day or l_per_h,
+#   one number (the same rate for every vessel time) or the rate per activity
+#   {transit, standby, crane_work}; INSTALLATION_FUEL_ACTIVITY_RATE says which ORBIT time uses which.
+# l/h is turned into t/day with the density of the fuel (03_intermediate_results/upscaled_parameters.py).
 # ORBIT's "Onshore Construction" is not a vessel: no fuel (0 h).
-INSTALLATION_VESSEL_FUEL_T_PER_DAY:
+INSTALLATION_VESSEL_FUEL:
   # ADDED 2026-12-14. Sources: user's table "ORBIT vessel inputs - Brave Tern vs Wind Ally", page 2
-  brave_tern:   # WTIV 15 MW. Fred. Olsen Windcarrier, Brave Tern specification sheet v6
-    transit:    50.0   # 50 t/24 h at 10 kn (published)
-    standby:    5.5    # elevated standby: (5 + 6) / 2, range 5-6 t/24 h (published range)
-    crane_work: 7.0    # elevated crane work: (6 + 8) / 2, range 6-8 t/24 h (published range)
-  wind_ally:    # WTIV 22 MW. ESTIMATED: Brave Tern x 21.6 / 17.1 (installed genset power, MW: Maritime Reporter,
+  brave_tern:   # WTIV 15-20 MW. Fred. Olsen Windcarrier, Brave Tern specification sheet v6
+    fuel: MGO   # ASSUMPTION (user, 2026-12-31): fuel type not in the specification sheet
+    t_per_day:
+      transit:    50.0   # 50 t/24 h at 10 kn (published)
+      standby:    5.5    # elevated standby: (5 + 6) / 2, range 5-6 t/24 h (published range)
+      crane_work: 7.0    # elevated crane work: (6 + 8) / 2, range 6-8 t/24 h (published range)
+  wind_ally:    # WTIV 22-30 MW. ESTIMATED: Brave Tern x 21.6 / 17.1 (installed genset power, MW: Maritime Reporter,
                 # "Great Ships of 2025: Wind Ally", Dec 2025 / Brave Tern sheet v6); method: Nykiel, Zmuda &
                 # Abramowski (2025), Sustainability 17(6):2752, Eq. 23 and 27 (fuel scales with installed power)
-    transit:    63.2   # 50 x 21.6 / 17.1
-    standby:    6.9    # 5.5 x 21.6 / 17.1
-    crane_work: 8.8    # 7 x 21.6 / 17.1
-  # ORBIT example vessels (kept, still selectable). All PLACEHOLDERS (special course values)
-  example_wtiv:                     17    # PLACEHOLDER; was the WTIV of every size until 2026-12-14
-  example_scour_protection_vessel:  10    # PLACEHOLDER; scour protection
-  example_cable_lay_vessel:         10    # PLACEHOLDER; array cables, export cables and their burial
-  example_heavy_lift_vessel:        20    # PLACEHOLDER; offshore substation
-  example_heavy_feeder:             20    # PLACEHOLDER; offshore substation feeder
+    fuel: MGO   # user, 2026-12-31: Wind Ally runs on MGO
+    t_per_day:
+      transit:    63.2   # 50 x 21.6 / 17.1
+      standby:    6.9    # 5.5 x 21.6 / 17.1
+      crane_work: 8.8    # 7 x 21.6 / 17.1
+  # ORBIT example vessels. CHANGED 2026-12-31 (R23): Arvesen et al. (2013), Table 32 (above).
+  # Was (all PLACEHOLDERS, DTU special course values): scour protection 10, cable lay 10, heavy lift
+  # 20, heavy feeder 20 t/day.
+  example_cable_lay_vessel:         # array cables, export cables and their burial (ORBIT)
+    fuel: MGO
+    l_per_h: 450       # "cable lay vessel with plough (33 kV and 132 kV cables)": central value for cable laying
+  example_scour_protection_vessel:  # scour protection (ORBIT: one vessel loads, carries and dumps the rock)
+    fuel: HFO
+    l_per_h:           # Arvesen et al. use two vessels for this job: one per activity of the ORBIT vessel
+      transit:    360  # "vessel, transport of rock for scour protection" (P = 6,250 kW)
+      crane_work: 210  # (= ORBIT operating time: dumping) "vessel, dumping of rock for scour protection" (P = 3,700 kW)
+      standby:    210  # (= ORBIT delay, weather) DECISION 2026-12-31 (user): the dumping rate is also used
+                       # for the delay (waiting at site); Arvesen et al. give no rate for waiting
+  example_heavy_lift_vessel:        # offshore substation: lifts the monopile and the topside off the feeder
+    fuel: HFO
+    l_per_h: 160       # "crane vessel, installation of substation topside" (P = 2,750 kW)
+  example_heavy_feeder:             # offshore substation: jack-up barge, carries monopile + topside to site
+    fuel: HFO
+    l_per_h: 87        # "jack-up vessel, transp. and install. of foundations (substation)" (P = 1,500 kW)
+  example_wtiv:                     # not used since 2026-12-14 (kept, still selectable)
+    fuel: MGO
+    t_per_day: 17      # PLACEHOLDER (special course value)
 
 # ADDED 2026-12-14 (decision Q5): rate used for each ORBIT vessel time when a vessel gives rates per
 # activity (one number: that number for all). transit (+ mobilization, not counted since R5b
 # 2026-12-14: 05_environmental config.yaml > INSTALLATION_FUEL_TIME) = sailing; operating (lifts,
-# jacking, positioning, loading) = crane work; delay (waiting for weather, taken as at site,
-# 05_environmental config.yaml > INSTALLATION_FUEL_TIME) = elevated standby.
+# jacking, positioning, loading; for the scour vessel: dumping) = crane work; delay (waiting for
+# weather, taken as at site, 05_environmental config.yaml > INSTALLATION_FUEL_TIME) = elevated standby.
 INSTALLATION_FUEL_ACTIVITY_RATE:
   transit:      transit
   mobilization: transit
@@ -83,21 +129,27 @@ INSTALLATION_FUEL_ACTIVITY_RATE:
   delay:        standby
 
 
-# Fuel per WOMBAT O&M vessel (l/h) while sailing / working; names = WOMBAT vessels
-# without their number. All PLACEHOLDERS: crew transfer vessel assumed; the others
-# = the installation rates above (t/day) / 24 h / 0.84 kg/l.
+# O&M: fuel per WOMBAT vessel (l/h) while sailing / working; names = WOMBAT vessels without their
+# number. CHANGED 2026-12-31 (R23): Arvesen et al. (2013), Table 32 (above), one average rate for
+# sailing and working. Was (PLACEHOLDERS): crew transfer vessel 300 / 60 l/h (assumed), cable laying
+# and diving support vessel 496 l/h (= special course 10 t/day / 24 h / 0.84 kg/l).
 OM_VESSEL_FUEL_L_PER_H:
-  Crew Transfer Vessel:   {sailing: 300, working: 60}    # PLACEHOLDER (assumed)
+  # "support vessel, maintenance of wind turbines": 99 l/h as published. OPEN CHECK (V1): the table
+  # gives P = 2,000 kW, which would give 133 l/h; 99 l/h = 1,500 kW (as the seabed excavator)
+  Crew Transfer Vessel:   {fuel: MGO, sailing: 99, working: 99}
   # CHANGED 2026-12-15 (R14, user OK): the heavy lift vessel burns the fuel of the ORBIT WTIV it is matched
-  # to (export_from_wombat.yaml > GENERAL > heavy_lift_vessel_matched_to_orbit_wtiv: brave_tern 15 MW,
-  # wind_ally 22 MW), from INSTALLATION_VESSEL_FUEL_T_PER_DAY (t/day -> l/h with the LCA fuel density,
-  # 05_environmental/inputs/config.yaml > FUEL_DENSITY_KG_PER_L): sailing = transit, working = crane_work,
+  # to (export_from_wombat.yaml > GENERAL > heavy_lift_vessel_matched_to_orbit_wtiv: brave_tern 15-20 MW,
+  # wind_ally 22-30 MW), from INSTALLATION_VESSEL_FUEL (t/day -> l/h with the density of the WTIV's fuel,
+  # 05_environmental/inputs/config.yaml > FUELS): sailing = transit, working = crane_work,
   # standby = standby (03_intermediate_results/upscaled_parameters.py > om_vessel_fuel). Its day rate and
-  # weather limits already followed the WTIV (2026-12-14). Was: {sailing: 843, working: 843} for both
-  # sizes (PLACEHOLDER = old example_wtiv 17 t/day).
+  # weather limits already followed the WTIV (2026-12-14). Its fuel type = the WTIV's (MGO).
   Heavy Lift Vessel:      from_orbit_wtiv
-  Cable Laying Vessel:    {sailing: 496, working: 496}   # PLACEHOLDER (= cable vessel 10 t/day)
-  Diving Support Vessel:  {sailing: 496, working: 496}   # PLACEHOLDER (= 10 t/day)
+  # "cable lay vessel with plough": the same vessel type as the installation cable lay vessel (WOMBAT: cable repairs)
+  Cable Laying Vessel:    {fuel: MGO, sailing: 450, working: 450}
+  # "vessel, inspection of cables" (= support vessel for maintenance, 99 l/h): WOMBAT uses the diving support
+  # vessel only for the "structural subsea inspection" (every 2 years). DECISION 2026-12-31 (user): an
+  # inspection job, close enough (Arvesen et al. have no diving vessel)
+  Diving Support Vessel:  {fuel: MGO, sailing: 99, working: 99}
 
 
 # Material mix (mass %) of every component group, the same for every turbine size

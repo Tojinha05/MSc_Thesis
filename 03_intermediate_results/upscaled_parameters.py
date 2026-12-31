@@ -204,7 +204,7 @@ def orbit_offshore_substation_t(block):
 
 
 def vessel_type(agent):
-    """ORBIT agent -> vessel type of INSTALLATION_VESSEL_FUEL_T_PER_DAY ('Feeder 0' -> 'Feeder')."""
+    """ORBIT agent -> vessel type ('Feeder 0' -> 'Feeder')."""
     return re.sub(r"\s+\d+$", "", agent)
 
 
@@ -233,30 +233,50 @@ def orbit_installation_days(block):
     return days
 
 
-# ADDED 2026-12-15 (R14): O&M rate <- installation rate of the WTIV (INSTALLATION_VESSEL_FUEL_T_PER_DAY)
+# ADDED 2026-12-15 (R14): O&M rate <- installation rate of the WTIV (INSTALLATION_VESSEL_FUEL)
 OM_RATE_FROM_WTIV = {"sailing": "transit", "working": "crane_work", "standby": "standby"}
-# Fuel density (kg/l) of the LCA (05_environmental/inputs/config.yaml), used to turn t/day into l/h:
-# the LCA multiplies back by the same density, so the WTIV t/day rate is kept exactly
+# Fuel properties of the LCA (05_environmental/inputs/config.yaml > FUELS): density used to turn l/h into
+# t/day (installation) and t/day into l/h (O&M heavy lift vessel); the LCA multiplies back by the same density
 _ENV_CONFIG = os.path.join(_ROOT, "05_environmental", "inputs", "config.yaml")
 
 
-def _fuel_density_kg_per_l():
+def _fuels():
+    """{fuel: {density_kg_per_l, energy_MJ_per_kg}} (config.yaml > FUELS; CHANGED 2026-12-31, R23)."""
     with open(_ENV_CONFIG, "r", encoding="utf-8") as f:
-        return float(yaml.safe_load(f)["FUEL_DENSITY_KG_PER_L"])
+        return yaml.safe_load(f)["FUELS"]
+
+
+def vessel_fuel_t_per_day(entry, name):
+    """
+    ADDED 2026-12-31 (R23): one vessel of other_inputs.yaml > INSTALLATION_VESSEL_FUEL ->
+    (fuel, rate in t/day: one number or {activity: t/day}). l_per_h x density x 24 h / 1000.
+    """
+    fuels = _fuels()
+    if not isinstance(entry, dict) or entry.get("fuel") not in fuels or ("t_per_day" in entry) == ("l_per_h" in entry):
+        raise ValueError(f"other_inputs.yaml > INSTALLATION_VESSEL_FUEL > {name}: give fuel ({' | '.join(fuels)}) "
+                         "and either t_per_day or l_per_h")
+    fuel = entry["fuel"]
+    if "t_per_day" in entry:
+        return fuel, entry["t_per_day"]
+    to_t_day = fuels[fuel]["density_kg_per_l"] * HOURS_PER_DAY / KG_PER_T
+    rate = entry["l_per_h"]
+    return fuel, ({a: float(r) * to_t_day for a, r in rate.items()} if isinstance(rate, dict) else float(rate) * to_t_day)
 
 
 def om_vessel_fuel(inputs, om_vessel_hours, wombat_block=None):
     """
-    Fuel rates (l/h: sailing / working, and standby for the heavy lift vessel) per WOMBAT vessel
-    type from 01_inputs/other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H. CHANGED 2026-12-15 (R14): a vessel
+    Fuel rates (l/h: sailing / working, and standby for the heavy lift vessel) and fuel type per WOMBAT
+    vessel type from 01_inputs/other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H. CHANGED 2026-12-15 (R14): a vessel
     given as "from_orbit_wtiv" (heavy lift vessel) takes the rates of the ORBIT WTIV WOMBAT matched it
     to (export_from_wombat.yaml > GENERAL > heavy_lift_vessel_matched_to_orbit_wtiv), from
-    INSTALLATION_VESSEL_FUEL_T_PER_DAY (t/day / 24 h x 1000 / density = l/h; OM_RATE_FROM_WTIV).
+    INSTALLATION_VESSEL_FUEL (t/day / 24 h x 1000 / density of its fuel = l/h; OM_RATE_FROM_WTIV).
+    CHANGED 2026-12-31 (R23): every vessel has a fuel type ("fuel": MGO | HFO).
 
     Raises:
         ValueError: a WOMBAT vessel has no fuel rate, or no matched WTIV with fuel rates
     """
     rates = inputs["OM_VESSEL_FUEL_L_PER_H"]
+    fuels = _fuels()
     missing = sorted({vessel_type(v) for v in om_vessel_hours} - set(rates))
     if missing:
         raise ValueError(f"WOMBAT vessel(s) {missing} have no fuel rate in other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H")
@@ -264,18 +284,21 @@ def om_vessel_fuel(inputs, om_vessel_hours, wombat_block=None):
     for v, r in rates.items():
         if r == "from_orbit_wtiv":
             wtiv = ((wombat_block or {}).get("GENERAL") or {}).get("heavy_lift_vessel_matched_to_orbit_wtiv")
-            t_day = inputs["INSTALLATION_VESSEL_FUEL_T_PER_DAY"].get(wtiv)
-            if t_day is None:
+            entry = inputs["INSTALLATION_VESSEL_FUEL"].get(wtiv)
+            if entry is None:
                 if not om_vessel_hours:
                     continue   # WOMBAT not run: no O&M hours, no rate needed
                 raise ValueError(f"OM_VESSEL_FUEL_L_PER_H > {v}: from_orbit_wtiv, but the WTIV WOMBAT matched it to "
-                                 f"({wtiv}) has no rate in INSTALLATION_VESSEL_FUEL_T_PER_DAY: rerun run_waves.py")
-            l_per_h = KG_PER_T / HOURS_PER_DAY / _fuel_density_kg_per_l()
+                                 f"({wtiv}) has no rate in INSTALLATION_VESSEL_FUEL: rerun run_waves.py")
+            fuel, t_day = vessel_fuel_t_per_day(entry, wtiv)
+            l_per_h = KG_PER_T / HOURS_PER_DAY / fuels[fuel]["density_kg_per_l"]
             out[v] = {k: float((t_day[src] if isinstance(t_day, dict) else t_day) * l_per_h)
                       for k, src in OM_RATE_FROM_WTIV.items()}
-            out[v]["from_orbit_wtiv"] = wtiv
+            out[v].update({"fuel": fuel, "from_orbit_wtiv": wtiv})
         else:
-            out[v] = {k: float(x) for k, x in r.items()}
+            if r.get("fuel") not in fuels:
+                raise ValueError(f"other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H > {v}: fuel must be one of {list(fuels)}")
+            out[v] = {k: (x if k == "fuel" else float(x)) for k, x in r.items()}
     return out
 
 
@@ -287,10 +310,11 @@ def installation_vessel_fuel(inputs, installation_days, block):
     """
     Fuel rate (t/day) per ORBIT vessel type and vessel time (operating, transit, mobilization,
     delay). CHANGED 2026-12-14 (vessel update): the rates are given per vessel FILE in
-    01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY, either one number (all
+    01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL, either one number (all
     times) or per activity {transit, standby, crane_work}, mapped to the ORBIT times by
     INSTALLATION_FUEL_ACTIVITY_RATE. The file each ORBIT vessel used: export_from_orbit.yaml >
-    VESSELS (the WTIV depends on the turbine size).
+    VESSELS (the WTIV depends on the turbine size). CHANGED 2026-12-31 (R23): with the fuel type
+    and in t/day or l/h (vessel_fuel_t_per_day).
 
     Args:
         inputs (dict): 01_inputs/other_inputs.yaml
@@ -298,13 +322,13 @@ def installation_vessel_fuel(inputs, installation_days, block):
         block (dict): orbit_results() of the rated power (None: no vessels)
 
     Returns:
-        dict: {vessel_type: {"file": vessel file, "operating": t/day, "transit": t/day,
-                             "mobilization": t/day, "delay": t/day}}
+        dict: {vessel_type: {"file": vessel file, "fuel": MGO | HFO (None: not a vessel),
+                             "operating": t/day, "transit": t/day, "mobilization": t/day, "delay": t/day}}
 
     Raises:
         ValueError: a vessel has no file in the ORBIT export, or its file no fuel rate
     """
-    rates = inputs["INSTALLATION_VESSEL_FUEL_T_PER_DAY"]
+    rates = inputs["INSTALLATION_VESSEL_FUEL"]
     activity_rate = inputs["INSTALLATION_FUEL_ACTIVITY_RATE"]
     if set(activity_rate) != set(INSTALLATION_TIME_KEYS):
         raise ValueError(f"other_inputs.yaml > INSTALLATION_FUEL_ACTIVITY_RATE must give {sorted(INSTALLATION_TIME_KEYS)}")
@@ -312,23 +336,24 @@ def installation_vessel_fuel(inputs, installation_days, block):
     out = {}
     for vessel in sorted({v for vessels in installation_days.values() for v in vessels}):
         if vessel in NON_VESSEL_AGENTS:
-            out[vessel] = {"file": None, **{t: 0.0 for t in INSTALLATION_TIME_KEYS}}
+            out[vessel] = {"file": None, "fuel": None, **{t: 0.0 for t in INSTALLATION_TIME_KEYS}}
             continue
         if vessel not in files:
             raise ValueError(f"ORBIT vessel {vessel} has no vessel file in export_from_orbit.yaml > VESSELS "
                              "(rerun 04_BOS (Waves)/thesis/run_waves.py)")
-        rate = rates.get(files[vessel])
-        if rate is None:
+        entry = rates.get(files[vessel])
+        if entry is None:
             raise ValueError(f"Vessel file {files[vessel]} ({vessel}) has no fuel rate in other_inputs.yaml > "
-                             "INSTALLATION_VESSEL_FUEL_T_PER_DAY")
+                             "INSTALLATION_VESSEL_FUEL")
+        fuel, rate = vessel_fuel_t_per_day(entry, files[vessel])
         if isinstance(rate, dict):
             missing = sorted(set(activity_rate.values()) - set(rate))
             if missing:
-                raise ValueError(f"other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY > {files[vessel]}: "
+                raise ValueError(f"other_inputs.yaml > INSTALLATION_VESSEL_FUEL > {files[vessel]}: "
                                  f"missing {missing}")
-            out[vessel] = {"file": files[vessel], **{t: float(rate[a]) for t, a in activity_rate.items()}}
+            out[vessel] = {"file": files[vessel], "fuel": fuel, **{t: float(rate[a]) for t, a in activity_rate.items()}}
         else:
-            out[vessel] = {"file": files[vessel], **{t: float(rate) for t in INSTALLATION_TIME_KEYS}}
+            out[vessel] = {"file": files[vessel], "fuel": fuel, **{t: float(rate) for t in INSTALLATION_TIME_KEYS}}
     return out
 
 
@@ -589,7 +614,7 @@ def _render(tech, inputs, P_MW):
         f"{'OSS_TOTAL_MASS_T':<31} = {tech['OSS_TOTAL_MASS_T']!r}",
         "",
         "# Installation (ORBIT), whole farm: vessel days per phase (operating, transit, mobilization,",
-        "# delay); fuel t/day per vessel and time (vessel file: export_from_orbit.yaml > VESSELS)",
+        "# delay); fuel type and t/day per vessel and time (vessel file: export_from_orbit.yaml > VESSELS)",
         "INSTALLATION_DAYS = " + pprint.pformat(tech["INSTALLATION_DAYS"], indent=4, width=100, sort_dicts=False),
         "",
         "INSTALLATION_VESSEL_FUEL_T_PER_DAY = " + pprint.pformat(tech["INSTALLATION_VESSEL_FUEL_T_PER_DAY"],
@@ -610,7 +635,7 @@ def _render(tech, inputs, P_MW):
         "OM_VESSEL_HOURS = " + pprint.pformat(tech["OM_VESSEL_HOURS"], indent=4, width=100, sort_dicts=False),
         "",
         "OM_VESSEL_FUEL_L_PER_H = " + pprint.pformat(tech["OM_VESSEL_FUEL_L_PER_H"], indent=4, width=100,
-                                                     sort_dicts=False) + "   # placeholders",
+                                                     sort_dicts=False) + "   # l/h and fuel type (R23: Arvesen et al. 2013; HLV = its WTIV)",
         "",
         "# O&M replacements (WOMBAT per Carroll group x replacement_material, W1): turbine materials replaced, kg, whole farm, lifetime",
         "OM_REPLACED_MATERIALS_KG = " + pprint.pformat(tech["OM_REPLACED_MATERIALS_KG"], indent=4, width=100,

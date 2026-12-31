@@ -74,7 +74,9 @@ EOL_ASSIGNMENT                 = _cfg["EOL_ASSIGNMENT"]
 #  activity; replaced by ORBIT vessel days per phase x fuel rate per phase)
 # Installation fuel: energy content and vessel time counted (the fuel rate per
 # vessel comes from 01_inputs through technical_output)
-ENERGY_CONTENT_FUEL_MJ_PER_KG  = _cfg["ENERGY_CONTENT_FUEL_MJ_PER_KG"]
+# CHANGED 2026-12-31 (R23): density and energy content per fuel type (MGO, HFO) instead of one
+# ENERGY_CONTENT_FUEL_MJ_PER_KG (42.7) and FUEL_DENSITY_KG_PER_L (0.84) for all vessels
+FUELS                          = _cfg["FUELS"]
 INSTALLATION_FUEL_TIME         = _cfg["INSTALLATION_FUEL_TIME"]
 # Cable material fractions (lengths, kg/m and export mass come from ORBIT through technical_output)
 CABLE_FRACTION_COPPER          = _cfg["CABLE_FRACTION_COPPER"]
@@ -105,8 +107,7 @@ ARRAY_CABLE_MATERIALS = ("Copper", "Polyethylene", "Lead", "Steel", "Liquids/oth
 SUBSTATION_LEAVES = {"Low-alloyed steel": "1", "Copper": "2", "Aluminium": "3",
                      "Oil": "4", "Ceramics": "5", "Other": "6"}
 EXPORT_CABLE_FRACTIONS         = _cfg["EXPORT_CABLE_FRACTIONS"]
-# O&M vessel fuel: density and which WOMBAT activities burn fuel (rates from technical_output)
-FUEL_DENSITY_KG_PER_L          = _cfg["FUEL_DENSITY_KG_PER_L"]
+# O&M vessel fuel: which WOMBAT activities burn fuel (rates and fuel type from technical_output)
 OM_FUEL_ACTIVITIES             = _cfg["OM_FUEL_ACTIVITIES"]
 OM_FUEL_EXCLUDED               = _cfg["OM_FUEL_EXCLUDED"]
 # O&M fuel leaf of every WOMBAT vessel type (same names in inventory_codes.yaml)
@@ -339,7 +340,8 @@ def build_inventory_masses(tech):
         return tree
 
     # O&M vessel fuel (MJ, whole farm, lifetime): WOMBAT hours per vessel and activity x
-    # fuel rate (sailing / working, l/h) x kg/l x MJ/kg; activities in OM_FUEL_EXCLUDED burn none
+    # fuel rate (sailing / working, l/h) x kg/l x MJ/kg of the vessel's fuel (FUELS; CHANGED 2026-12-31,
+    # R23); activities in OM_FUEL_EXCLUDED burn none
     OM_VESSEL_HOURS        = tech.get("OM_VESSEL_HOURS", {})
     OM_VESSEL_FUEL_L_PER_H = tech.get("OM_VESSEL_FUEL_L_PER_H", {})
     OM_FUEL_MJ = {leaf: 0.0 for leaf in OM_FUEL_LEAVES.values()}
@@ -357,7 +359,8 @@ def build_inventory_masses(tech):
             rates = OM_VESSEL_FUEL_L_PER_H[vtype]
             # CHANGED 2026-12-15 (R14): no standby rate (all but the heavy lift vessel) -> working rate
             l_per_h = rates.get(OM_FUEL_ACTIVITIES[activity], rates["working"])
-            OM_FUEL_MJ[OM_FUEL_LEAVES[vtype]] += h * l_per_h * FUEL_DENSITY_KG_PER_L * ENERGY_CONTENT_FUEL_MJ_PER_KG
+            fuel = FUELS[rates["fuel"]]
+            OM_FUEL_MJ[OM_FUEL_LEAVES[vtype]] += h * l_per_h * fuel["density_kg_per_l"] * fuel["energy_MJ_per_kg"]
 
     # O&M material replacements (WOMBAT): whole farm, lifetime -> kg per turbine equivalent
     OM_REPLACED_MATERIALS_KG = tech.get("OM_REPLACED_MATERIALS_KG", {})
@@ -532,16 +535,18 @@ def build_inventory_masses(tech):
     # =========================================================================
 
     # Installation fuel energy (MJ) per ORBIT phase: sum over its vessels and over the time types
-    # in INSTALLATION_FUEL_TIME of vessel days × vessel t/day of that time × kg/t × MJ/kg.
+    # in INSTALLATION_FUEL_TIME of vessel days × vessel t/day of that time × kg/t × MJ/kg of the
+    # vessel's fuel (FUELS; CHANGED 2026-12-31, R23: was 42.7 MJ/kg for all; non-vessels: 0).
     # CHANGED 2026-12-14 (vessel update, Q5): the t/day depends on the time type (transit:
     # transit rate; operating: crane work; delay: standby; mobilization not counted since R5b), see
     # 01_inputs/other_inputs.yaml > INSTALLATION_FUEL_ACTIVITY_RATE; vessels with one rate use it for all.
     # (original module: sum over INSTALLATION_ACTIVITIES of t/day × days × kg/t × MJ/kg)
     INSTALLATION_ENERGY_MJ = {
-        phase: sum(days[t] * INSTALLATION_VESSEL_FUEL_T_PER_DAY[vessel][t]
+        phase: sum(days[t] * INSTALLATION_VESSEL_FUEL_T_PER_DAY[vessel][t] * TON_TO_KG
+                   * (FUELS[INSTALLATION_VESSEL_FUEL_T_PER_DAY[vessel]["fuel"]]["energy_MJ_per_kg"]
+                      if INSTALLATION_VESSEL_FUEL_T_PER_DAY[vessel].get("fuel") else 0.0)
                    for vessel, days in INSTALLATION_DAYS.get(phase, {}).items()
                    for t in INSTALLATION_FUEL_TIME)
-               * TON_TO_KG * ENERGY_CONTENT_FUEL_MJ_PER_KG
         for phase in INSTALLATION_LEAVES
     }
     INSTALLATION_ENERGY_TOTAL_MJ = sum(INSTALLATION_ENERGY_MJ.values())

@@ -190,7 +190,7 @@ plant:
 #   Values and sources: thesis/orbit_library/vessels/<file>.yaml and its README.md.
 # thesis_vessels_by_size (thesis setting, not passed to ORBIT): vessel per turbine size (MW), it
 # replaces the ORBIT key of the same name below for that size; sizes not listed use the keys below.
-# Fuel per vessel file: 01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY.
+# Fuel per vessel file: 01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL (renamed 2026-12-31, R23; was _T_PER_DAY).
 # ADDED 2026-12-14: orbit_setup.vessel_checks warns when a vessel cannot do its jobs in theory
 # (crane capacity, hook height, one set on deck, water depth...) although ORBIT runs with it;
 # results in export_from_orbit.yaml > VESSELS and printed by run_waves.py.

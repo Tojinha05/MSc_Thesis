@@ -228,11 +228,11 @@ TRANSPORT_DISTANCES_KM:
 # INSTALLATION AND DECOMMISSIONING
 # =========================================================================
 
-# Installation fuel = vessel days (ORBIT) x fuel rate (t/day) x 1000 x energy content (MJ/kg),
+# Installation fuel = vessel days (ORBIT) x fuel rate (t/day) x 1000 x energy content of its fuel (MJ/kg, FUELS),
 # per vessel time counted (INSTALLATION_FUEL_TIME below: operating, transit, delay).
 # Decommissioning = the same fuel (mirror of the installation, decision 2026-12-09).
 # Vessel days per installation phase and vessel come from ORBIT and the fuel
-# rate per vessel file from 01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY
+# rate per vessel file from 01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL (l/h -> t/day there)
 # (both through technical_output). CHANGED 2026-12-14 (vessel update, Q5): a vessel can give rates
 # per activity (Brave Tern, Wind Ally: transit / standby / crane work), mapped to the ORBIT times by
 # other_inputs.yaml > INSTALLATION_FUEL_ACTIVITY_RATE; the other vessels keep one rate for all.
@@ -240,7 +240,22 @@ TRANSPORT_DISTANCES_KM:
 # anchor handlers, crew transfer, guard, survey / UXO, walk-to-work), onshore works and port
 # operations are not modelled (see 04_BOS (Waves)/thesis/orbit_parameters.yaml > Vessels NOTES).
 
-ENERGY_CONTENT_FUEL_MJ_PER_KG: 42.7   # MJ/kg, marine diesel (special course)
+# Vessel fuels (CHANGED 2026-12-31, user, R23; was one fuel for all: ENERGY_CONTENT_FUEL_MJ_PER_KG 42.7
+# MJ/kg, "marine diesel (special course)", and FUEL_DENSITY_KG_PER_L 0.84, PLACEHOLDER). Each vessel has
+# a fuel type (01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL, OM_VESSEL_FUEL_L_PER_H):
+#   density (kg/l): Arvesen, Birkeland & Hertwich (2013), Environ. Sci. Technol. 47, 2948-2956,
+#     Supporting Information, Table 32, note a ("conversion factors 0.86 kg/l (MGO) and 0.983 kg/l (HFO)");
+#   energy content (lower calorific value, MJ/kg): IMO (2022), 2022 Guidelines on the method of
+#     calculation of the attained Energy Efficiency Design Index (EEDI) for new ships, Resolution
+#     MEPC.364(79), Annex 9, para. 2.2.1, p. 4: Diesel/Gas Oil (ISO 8217 grades DMX to DMB) 42,700 kJ/kg;
+#     Heavy Fuel Oil (ISO 8217 grades RME to RMK) 40,200 kJ/kg.
+# Both fuels use the same ecoinvent process (diesel, burned in fishing vessel, per MJ; inventory_codes.yaml):
+# LIMITATION (R23): HFO is burned with the emissions per MJ of diesel (our ecoinvent file has no process
+# for heavy fuel oil burned in a ship engine). OPEN (F2): check whether another process (e.g. market for
+# heavy fuel oil) should be used for HFO.
+FUELS:
+  MGO: {density_kg_per_l: 0.86,  energy_MJ_per_kg: 42.7}   # marine gas oil
+  HFO: {density_kg_per_l: 0.983, energy_MJ_per_kg: 40.2}   # heavy fuel oil
 
 # ORBIT vessel time counted for fuel (decision 2026-12-09, R5): operating, transit and delay.
 # Transit (vessel sailing port <-> site) belongs to Installation, not to Transport.
@@ -261,9 +276,8 @@ INSTALLATION_FUEL_TIME: [operating, transit, delay]
 
 # O&M vessel fuel (MJ) = WOMBAT vessel hours per activity x fuel rate (l/h, sailing or
 # working: 01_inputs/other_inputs.yaml > OM_VESSEL_FUEL_L_PER_H, through technical_output)
-# x density x ENERGY_CONTENT_FUEL_MJ_PER_KG. Replaces the original VESSEL_PARAMETERS
+# x density x energy content of the vessel's fuel (FUELS above). Replaces the original VESSEL_PARAMETERS
 # (CTV / LLCN, all 0): WOMBAT gives the hours per activity, so no time fractions.
-FUEL_DENSITY_KG_PER_L: 0.84   # PLACEHOLDER (marine diesel, typical)
 
 # WOMBAT activity -> fuel rate it uses (decision 2026-12-09, R5: weather delay at site burns fuel,
 # waiting in port does not; CHANGED 2026-12-14, R5b: mobilization burns no fuel again, see below)

@@ -18,7 +18,7 @@ installation and decommissioning fuel and end of life; no substructure, cables, 
 | | Substructure (monopile, transition piece) | ORBIT |
 | | Array cables (185 and 630 mm², 66 kV), export cables | ORBIT length / mass × material fractions (`config.yaml`) |
 | | Offshore and onshore substation | Kröhnert et al. (2025), 740 MW (thesis farm 750 MW since 2026-12-25; onshore mass not scaled), Table 18 material shares (`config.yaml > SUBSTATION_MATERIAL_SHARES`): offshore × ORBIT `ElectricalDesign` mass (topside + substructure), onshore × 703 t (literature; electrical equipment only, SF6-free). Not upscaled. Other: no code yet (CHANGED 2026-12-15) |
-| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days (operating, transit port ↔ site, delay; mobilization = a cost, no fuel since 2026-12-14) × fuel rate of that time (`01_inputs/other_inputs.yaml`: per vessel file; Brave Tern / Wind Ally per activity since 2026-12-14, the rest placeholders) × 42.7 MJ/kg |
+| **Installation** | One leaf per ORBIT installation phase | ORBIT vessel days (operating, transit port ↔ site, delay; mobilization = a cost, no fuel since 2026-12-14) × fuel rate of that time (`01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL`: per vessel file; Brave Tern / Wind Ally per activity since 2026-12-14; the others Arvesen et al. 2013, since 2026-12-31) × energy content of the vessel's fuel (`config.yaml > FUELS`: MGO 42.7, HFO 40.2 MJ/kg, IMO 2022) |
 | **Operation and Maintenance** | Vessel fuel per WOMBAT vessel type; material replacements | WOMBAT vessel hours × fuel rate; turbine parts replaced (WOMBAT replacements × `replacement_mapping`); array cable sections replaced (ADDED 2026-12-14, R13: one whole section per WOMBAT "array cable replacement", same kg/m and materials as installed; also counted in Manufacturing and End of life) |
 
 Transport is reserved for ground transport (factory → port), not modelled yet: vessel sailing
@@ -202,9 +202,10 @@ matching the exact method / category / indicator / unit strings in the ecoinvent
 
 ## TODO
 
-- Literature fuel rates for the installation vessels other than the WTIVs (placeholders in
-  `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`; Brave Tern and Wind Ally
-  have sourced rates per activity since 2026-12-14).
+- (DONE 2026-12-31, R23) Literature fuel rates for the vessels other than the WTIVs: Arvesen et al.
+  (2013), `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL` and `OM_VESSEL_FUEL_L_PER_H`;
+  fuel type per vessel (MGO / HFO, `config.yaml > FUELS`). Open: V1 (crew transfer vessel rate),
+  F1 (fuel per activity), F2 (ecoinvent process for HFO).
 - Turbine and cable UIDs still blank (2026-12-15): Electrical steel ("UUID pending"),
   cable Liquids/other. (Balsa filled 2026-12-15: sawnwood per m3, 96.4 kg/m3.)
 - Substation UIDs blank (2026-12-15, Kröhnert et al. 2025 materials): Other (Materials 4.6 / 5.6) and

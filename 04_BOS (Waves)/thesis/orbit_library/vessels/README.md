@@ -36,7 +36,7 @@ Energy 298:117189 (25 % day-rate premium, Sec. 2.5.3; mobilization, Table 6).
   (`wombat_setup.match_hlv_to_wtiv`).
 - **Wind Ally transit speed** 10 kn (18.52 km/h), the speed of the fuel figure it is scaled from
   (maximum design speed 11 kn).
-- **Fuel** (not in these files): `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL_T_PER_DAY`,
+- **Fuel** (not in these files): `01_inputs/other_inputs.yaml > INSTALLATION_VESSEL_FUEL` (fuel MGO; renamed 2026-12-31),
   per activity (transit / elevated standby / elevated crane work), mapped to ORBIT's vessel times
   by `INSTALLATION_FUEL_ACTIVITY_RATE` (transit + mobilization → transit, operating → crane work,
   delay → standby).
