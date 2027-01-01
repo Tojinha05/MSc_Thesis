@@ -321,9 +321,12 @@ EOL_RECIPES:
   jacket_pin_piles:         {recovered: 0.20, recycled: 0.98, incineration: 0.00, landfill: 0.02}  # was 11: jacket/pin piles (80 % left in the seabed)
   concrete:                 {recovered: 1.00, recycled: 0.54, incineration: 0.00, landfill: 0.46}  # was 12: concrete
   ceramic_glass:            {recovered: 1.00, recycled: 0.00, incineration: 0.00, landfill: 1.00}  # was 13: other materials (ceramic/glass)
-  # ADDED 2026-12-14 (R10): scour protection rock (ORBIT). TO FILL (user): share recovered at
-  # decommissioning and its treatment; while blank the rock end of life has no mass (no impact).
-  scour_rock:               {recovered: null, recycled: null, incineration: null, landfill: null}  # was 14
+  # ADDED 2026-12-14 (R10): scour protection rock (ORBIT).
+  # CHANGED 2027-01-01 (R29, user): recovered 0 - the rock stays on the seabed, no decommissioning and no
+  # waste treatment (Kröhnert et al. 2025, Sect. 3.5, pp. 32-33; common in wind LCAs, DETECT toolchain:
+  # Kainz 2025, Milne et al. 2021; Vestas V236 2024 p. 36 leaves scour protection out). The treatment
+  # shares below then carry no mass (kept so they sum to 1). Was: recovered 1.00, landfill 1.00 (R25).
+  scour_rock:               {recovered: 0.00, recycled: 0.00, incineration: 0.00, landfill: 1.00}  # was 14
 
 # Which recipe each part uses (names from EOL_RECIPES).
 # Turbine: per material, and per component where it differs. ASSUMPTION (to check): assigned

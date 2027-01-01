@@ -19,7 +19,7 @@
 # array cable sections replaced) and End of life (recovered mass x recycling / incineration /
 # landfill fractions, config.yaml > EOL_RECIPES; replaced parts included).
 # Decommissioning (vessels): a mirror of the Installation (same fuel per ORBIT phase; decision
-# 2026-12-09). Transport (ADDED 2026-12-29, T1): component manufacturer -> installation port, truck and
+# 2026-12-09), except scour protection, which stays on the seabed (R29, 2027-01-01). Transport (ADDED 2026-12-29, T1): component manufacturer -> installation port, truck and
 # ship (config.yaml > TRANSPORT_DISTANCES_KM); the old sea-freight version stays commented out ("DISABLED").
 #
 # Scopes: full_farm = whole farm, lifetime; per_FU = full_farm x FU_FACTOR; per_turbine (R6, decision
@@ -167,6 +167,11 @@ DECOMMISSIONING_LEAVES = {
     "ExportCableInstallation":        "5. Export Cable Decommissioning",
     "OffshoreSubstationInstallation": "6. Offshore Substation Decommissioning",
 }
+
+# ADDED 2027-01-01 (R29, user): phases left out of the decommissioning mirror (0 MJ). Scour protection
+# stays on the seabed: no removal, no vessel time and no waste treatment (Kröhnert et al. 2025,
+# Sect. 3.5, pp. 32-33, as in the DETECT toolchain: Kainz 2025; Milne et al. 2021).
+DECOMMISSIONING_NOT_REMOVED = {"ScourProtectionInstallation"}
 
 # End of life treatments: leaf name suffix in inventory_codes.yaml -> EOL_RECIPES key
 EOL_TREATMENTS = {"Recycling": "recycled", "Incineration": "incineration", "Landfill": "landfill"}
@@ -414,9 +419,9 @@ def build_inventory_masses(tech):
                 },
             },
             # Scour protection rock around each monopile (ORBIT ScourProtectionDesign). Its
-            # placement is in Installation (2. Scour Protection Installation, vessel fuel) and its
-            # removal in Decommissioning (mirror); End of life: ADDED 2026-12-14 (R10), recipe scour_rock
-            # and codes to fill; cost in the ORBIT balance of plant (06_economic).
+            # placement is in Installation (2. Scour Protection Installation, vessel fuel). CHANGED 2027-01-01
+            # (R29): it stays on the seabed (Kröhnert et al. 2025, Sect. 3.5): no decommissioning vessel fuel and
+            # recovered = 0 in recipe scour_rock (no end-of-life mass). Cost in the ORBIT balance of plant (06_economic).
             "2.3 Scour protection": {
                 "2.3.1 Scour protection Rock": {
                     "per_turbine": (None,                                             "kg"),
@@ -1026,7 +1031,11 @@ def build_inventory_masses(tech):
         # DECOMMISSIONING — mirror of the installation (decision 2026-12-09, S2): the same
         # vessel fuel per ORBIT phase as Installation (whole farm, MJ)
         # =========================================================================
-        "Decommissioning": {leaf: _vessel_fuel(phase) for phase, leaf in DECOMMISSIONING_LEAVES.items()},
+        # CHANGED 2027-01-01 (R29): phases in DECOMMISSIONING_NOT_REMOVED get 0 MJ (scour protection stays on
+        # the seabed). Was: every phase mirrored.
+        "Decommissioning": {leaf: (_vessel_fuel(phase) if phase not in DECOMMISSIONING_NOT_REMOVED else
+                                   {"per_turbine": (None, "MJ"), "full_farm": (0.0, "MJ"), "per_FU": (0.0, "MJ")})
+                            for phase, leaf in DECOMMISSIONING_LEAVES.items()},
 
         # # =========================================================================
         # # DECOMMISSIONING — original module (special course), kept for reference

@@ -207,6 +207,10 @@ def cost_summary_table(techs, costs):
 # 4. Farm CAPEX (turbines + ORBIT) and OPEX
 # =============================================================================
 
+# ADDED 2027-01-01 (R29, user): installation phases not mirrored in decommissioning (same set as
+# 05_environmental/inventory_masses.py): scour protection stays on the seabed.
+DECOMMISSIONING_NOT_REMOVED = {"ScourProtectionInstallation"}
+
 CAPEX_COLUMNS = ["P_MW", "category", "item", "cost_usd_2024", "cost_eur"]
 
 
@@ -215,7 +219,8 @@ def farm_capex_table(tech, costs):
     Farm CAPEX in EUR 2025, one row per item: turbines (cost_table()), ORBIT
     balance of plant, ORBIT installation per phase (2024 USD x usd_2024_to_eur_2025)
     (onshore substation included: ORBIT ElectricalDesign of the farm, CHANGED 2026-12-15)
-    and decommissioning = a mirror of the installation (the same cost per phase).
+    and decommissioning = a mirror of the installation (the same cost per phase), except
+    scour protection, which stays on the seabed (R29, 2027-01-01).
     LIMITATION: the decommissioning cost is counted like the other CAPEX (no discounting
     of a cost paid after the lifetime, 25 years), so in the LCOE it is on the high side.
     Onshore substation (CHANGED 2026-12-15, user decision): ORBIT's ElectricalDesign of the farm
@@ -235,6 +240,11 @@ def farm_capex_table(tech, costs):
                           ("Installation (ORBIT)", "INSTALLATION_CAPEX_USD"),
                           ("Decommissioning (mirror of installation)", "INSTALLATION_CAPEX_USD")):
         for item, usd in tech.get(key, {}).items():
+            # ADDED 2027-01-01 (R29, user): scour protection stays on the seabed, so it is not
+            # decommissioned (no cost), as in the LCA (Kröhnert et al. 2025, Sect. 3.5).
+            # Was: every installation phase mirrored.
+            if category.startswith("Decommissioning") and item in DECOMMISSIONING_NOT_REMOVED:
+                continue
             rows.append({"category": category, "item": item, "cost_usd_2024": usd, "cost_eur": usd * fx})
         # CHANGED 2026-12-15: the onshore substation is in BOP_CAPEX_USD (ORBIT ElectricalDesign);
         # the BNEF rate (unit_costs.yaml > onshore_substation_usd_per_mw) is no longer used
